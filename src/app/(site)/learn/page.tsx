@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
-import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { getAllProgress, type WordProgress } from "@/lib/vocabulary-progress";
 import { loadVocabulary, loadVersePageMap, filterByScope, type VocabularyWord } from "@/lib/vocabulary";
@@ -35,7 +34,6 @@ interface SurahMastery {
 }
 
 export default function LearnPage() {
-  const router = useRouter();
   const [view, setView] = useState<View>("menu");
   const [scope, setScope] = useState<Scope>({ type: "surah", value: 1 });
   const [questionCount, setQuestionCount] = useState(10);
@@ -222,7 +220,7 @@ export default function LearnPage() {
   return (
     <>
       <Sky aura="sage" />
-      <Screen title="Learn Quranic Vocabulary" aura="sage" onBack={() => router.back()} wide>
+      <Screen title="Learn Quranic Vocabulary" aura="sage" wide>
         <div className="flex flex-col gap-3 md:grid md:grid-cols-2 md:items-start">
           <div className="contents md:flex md:flex-col md:gap-3">
             {overallTotal > 0 && (

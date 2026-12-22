@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { SURAH_NAMES } from "@/lib/qcf4";
 import AuthModal from "@/components/AuthModal";
@@ -36,7 +35,6 @@ import {
 type View = "select" | "quiz" | "saved" | "hidden" | "browse" | "discover";
 
 export default function MushtabihatPage() {
-  const router = useRouter();
   const [view, setView] = useState<View>("select");
   const [startJuz, setStartJuz] = useState(29);
   const [endJuz, setEndJuz] = useState(30);
@@ -349,7 +347,7 @@ export default function MushtabihatPage() {
   return (
     <>
       <Sky aura="orchid" />
-      <Screen title="Mushtabihat" aura="orchid" onBack={() => router.back()} wide={view !== "select"}>
+      <Screen title="Similar verses" aura="orchid" wide={view !== "select"}>
         <div className="mx-auto mb-4 max-w-[560px]">
           <Segments
             label="Mushtabihat"

@@ -70,7 +70,7 @@ export default function Sky({ aura, still = false }: { aura: AuraName; still?: b
   useEffect(() => {
     if (still) return;
     const follow = (e: Event) => {
-      if (e.target instanceof HTMLElement) scroll.current = e.target.scrollTop;
+      if (e.target === document) scroll.current = window.scrollY;
     };
     document.addEventListener("scroll", follow, { capture: true, passive: true });
     return () => document.removeEventListener("scroll", follow, { capture: true });

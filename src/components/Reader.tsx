@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { SITE_NAME } from "@/lib/site";
 import { useState, useCallback, useEffect, useRef, useMemo } from "react";
 import MushafPage from "@/components/MushafPage";
 import AudioPlayer from "@/components/AudioPlayer";
@@ -23,7 +25,11 @@ import { THEMES } from "@/lib/theme";
 
 const THEME_NAMES: Record<Theme, string> = { light: "Light", creme: "Parchment", dark: "Dark" };
 
-export default function Home() {
+/** The page in an address such as /page/50. NaN at any other. */
+const pageInAddress = () => parseInt(/^\/page\/(\d+)/.exec(window.location.pathname)?.[1] ?? "");
+
+/** The mushaf, at the page in the address or else where it was left. */
+export default function Reader() {
   const [currentPage, setCurrentPage] = useState(1);
   const [pageData, setPageData] = useState<ApiPageData | null>(null);
   const [pageDataRight, setPageDataRight] = useState<ApiPageData | null>(null);
@@ -122,8 +128,7 @@ export default function Home() {
 
   useEffect(() => {
     try {
-      const searchParams = new URLSearchParams(window.location.search);
-      const urlPage = parseInt(searchParams.get("page") || "");
+      const urlPage = pageInAddress();
       const savedPage = parseInt(localStorage.getItem("quran-page") || "1");
       const targetPage = (!isNaN(urlPage) && urlPage >= 1 && urlPage <= TOTAL_PAGES) ? urlPage : savedPage;
       if (targetPage >= 1 && targetPage <= TOTAL_PAGES) setCurrentPage(targetPage);
@@ -192,6 +197,12 @@ export default function Home() {
           setPageData(data);
           setLoading(false);
           try { localStorage.setItem("quran-page", currentPage.toString()); } catch {}
+          // The address follows the pages, and may name either one of two that are open.
+          const named = pageInAddress();
+          if (named !== currentPage && !(effectiveTwoPageMode && named === currentPage + 1)) {
+            window.history.replaceState(null, "", `/page/${currentPage}`);
+            document.title = `Page ${currentPage} of the mushaf | ${SITE_NAME}`;
+          }
           if (simpleMode) {
             window.scrollTo({ top: 0, behavior: "smooth" });
           }
@@ -479,6 +490,9 @@ export default function Home() {
     <div className="mobile-layout">
       <header className="mobile-header">
         <div className="glass min-w-0 pr-4 pl-px">
+          <Link href="/" className="icon-btn" aria-label="Quran home" title="Quran home">
+            <Qalam name="ornament" size={21} nuqta="var(--accent)" />
+          </Link>
           <IconButton icon="lines" label="Open menu" onClick={() => setSidebarOpen(true)} />
           <p className="min-w-0 truncate text-[14px] font-bold tracking-tight">
             {surahName ?? "Quran"}

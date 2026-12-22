@@ -1,6 +1,7 @@
-const CACHE_NAME = "quran-easy-v22";
+const CACHE_NAME = "quran-easy-v23";
 const PRECACHE_URLS = [
   "/",
+  "/mushaf",
   "/manifest.json",
   "/malayalam-wbw.json",
   "/verse-page-map.json",

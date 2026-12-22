@@ -1,0 +1,44 @@
+import type { Metadata } from "next";
+import Sky from "@/components/glass/Sky";
+import { auraStyle } from "@/lib/aura";
+import { SITE_DESCRIPTION, SITE_NAME } from "@/lib/site";
+import { EDITIONS } from "@/lib/translations";
+import { RECITERS } from "@/lib/types";
+
+export const metadata: Metadata = {
+  title: "About and sources",
+  description: `What ${SITE_NAME} is, and where its translations and recitations come from.`,
+  alternates: { canonical: "/about" },
+};
+
+export default function AboutPage() {
+  return (
+    <article className="prose card mx-auto mt-8 max-w-[760px]" style={auraStyle("sage")}>
+      <Sky aura="sage" />
+      <h1>About {SITE_NAME}</h1>
+      <p>{SITE_DESCRIPTION}</p>
+
+      <h2>Translations</h2>
+      <p>A translation carries meanings of the Quran, not the Quran itself. For rulings or study, ask a qualified teacher.</p>
+      <ul>
+        {Object.values(EDITIONS).map((e) => <li key={e.id}>{e.name}: {e.by}</li>)}
+      </ul>
+      <p>Both are supplied by <a href="https://alquran.cloud">Al Quran Cloud</a>.</p>
+
+      <h2>Recitations</h2>
+      <ul>
+        {RECITERS.map((r) => <li key={r.id}>{r.name}</li>)}
+      </ul>
+      <p>
+        The Arabic recordings are streamed from the Islamic Network and <a href="https://quran.com">Quran.com</a>. The Malayalam ones, in the mushaf,
+        are from <a href="https://lalithasaram.net">Lalithasaram</a>.
+      </p>
+
+      <h2>What is kept about you</h2>
+      <p>
+        Bookmarks, settings and the place you reached are kept in your own browser. If you sign in under Learn or Similar verses, your progress there is
+        also saved to your account.
+      </p>
+    </article>
+  );
+}

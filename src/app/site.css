@@ -1,0 +1,439 @@
+/* The website around the mushaf: its header, its pages of ayahs, its footer. */
+
+html[data-en="off"] .in-en,
+html[data-ml="off"] .in-ml {
+  display: none;
+}
+
+.site {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 100dvh;
+}
+/* Room for the player over the end of the page. */
+.site:has(~ .site-player) {
+  padding-bottom: calc(100px + env(safe-area-inset-bottom, 0px));
+}
+.site :is(a, button, summary, select):focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: 2px;
+}
+
+/* ---------------------------------------------------------------- header */
+
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  padding: calc(8px + env(safe-area-inset-top, 0px)) 14px 0;
+}
+.site-bar {
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 1152px;
+  height: 56px;
+  margin-inline: auto;
+  padding: 0 8px 0 18px;
+  border-radius: 100px;
+}
+.wordmark {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.site-nav {
+  display: flex;
+  gap: 2px;
+  margin-left: 10px;
+}
+.site-nav a {
+  padding: 8px 12px;
+  border-radius: 100px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background 0.2s, color 0.2s;
+}
+.site-nav a[aria-current] {
+  color: var(--foreground);
+  background: var(--track);
+}
+.site-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 14px;
+  left: 14px;
+  padding: 6px;
+  border-radius: 28px;
+  background: var(--surface);
+  box-shadow: 0 16px 40px -8px var(--shade);
+  animation: appear 0.16s;
+}
+.site-menu .row {
+  border-radius: 22px;
+  font-size: 15px;
+}
+.site-menu .row[aria-current] {
+  background: var(--track);
+}
+.skip-link {
+  position: absolute;
+  left: 20px;
+  z-index: 5;
+  padding: 10px 16px;
+  border-radius: 100px;
+  color: var(--on-pill);
+  background: var(--pill);
+  transform: translateY(-200%);
+}
+.skip-link:focus {
+  transform: none;
+}
+
+/* ---------------------------------------------------------------- search */
+
+.search-box {
+  position: relative;
+}
+.search-box .field {
+  min-height: 40px;
+}
+.search-box .field > input {
+  min-height: 38px;
+}
+.search-box input::-webkit-search-cancel-button {
+  display: none;
+}
+.search-box.large .field {
+  min-height: 58px;
+  padding: 0 22px;
+  background: var(--surface);
+  box-shadow: 0 10px 30px -8px var(--card-shade);
+}
+.search-box.large .field > input {
+  min-height: 56px;
+  font-size: 17px;
+}
+.search-options {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 50;
+  width: 100%;
+  min-width: min(360px, 90vw);
+  padding: 6px;
+  border-radius: 26px;
+  background: var(--surface);
+  box-shadow: 0 18px 44px -8px var(--shade), 0 0 0 1px var(--hairline);
+  font-size: 15px;
+  text-align: left;
+}
+.search-options > li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 6px 14px;
+  border-radius: 20px;
+  cursor: pointer;
+}
+.search-options > li[aria-selected="true"] {
+  background: var(--track);
+}
+
+/* ---------------------------------------------------------------- surahs */
+
+.surah-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px 12px 12px;
+  border-radius: 24px;
+}
+.surah-number {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--tint) 17%, var(--bead));
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.dark .surah-number {
+  background: color-mix(in srgb, var(--tint) 34%, #1c1c20);
+}
+.with-aside {
+  display: grid;
+  gap: 8px;
+  max-width: 1180px;
+  margin-inline: auto;
+  padding: 12px 14px 0;
+}
+.surah-nav {
+  display: none;
+}
+@media (min-width: 1024px) {
+  .with-aside {
+    grid-template-columns: 236px minmax(0, 1fr);
+    align-items: start;
+  }
+  .surah-nav {
+    position: sticky;
+    top: 76px;
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - 90px);
+    overflow: hidden;
+  }
+}
+.surah-nav a {
+  display: flex;
+  align-items: center;
+  min-height: 38px;
+  padding: 0 10px;
+  border-radius: 18px;
+  font-size: 14px;
+}
+.surah-nav a[aria-current] {
+  background: var(--track);
+  font-weight: 700;
+}
+
+/* On coloured glass, which is light in every theme. */
+.aura-card :is(.chip.on-aura, .ayah-jump) {
+  min-height: 48px;
+  color: #1e141c;
+  background: #ffffff9e;
+  font-size: 15px;
+}
+.aura-card .ayah-jump > select {
+  min-height: 46px;
+  padding-right: 4px;
+  color: #1e141c;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* ----------------------------------------------------------------- ayahs */
+
+.reading {
+  padding: 0 24px;
+}
+/* A rim masked over a pane as long as a surah is slow to draw. */
+.reading::after {
+  display: none;
+}
+.basmala {
+  padding: 26px 0 10px;
+  text-align: center;
+  font-size: 30px;
+  line-height: 1.9;
+}
+.ayah {
+  position: relative;
+  padding: 18px 0 24px;
+}
+.reading .ayah::before {
+  content: "";
+  position: absolute;
+  inset: 4px -14px;
+  z-index: -1;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--mid) 20%, transparent);
+  opacity: var(--lit, 0);
+  transition: opacity 0.3s;
+}
+.reading {
+  isolation: isolate;
+}
+.reading .ayah:target::before {
+  opacity: 0.6;
+}
+.reading-ayahs .ayah + .ayah {
+  border-top: 1px solid var(--hairline);
+}
+.ayah-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ayah-ref {
+  padding: 5px 11px;
+  border-radius: 100px;
+  background: var(--track);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.ayah-actions {
+  position: relative;
+  display: flex;
+  margin-right: -10px;
+}
+.ayah-did:not(:empty) {
+  position: absolute;
+  top: 100%;
+  right: 10px;
+  z-index: 2;
+  padding: 5px 12px;
+  border-radius: 100px;
+  color: var(--on-pill);
+  background: var(--pill);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ayah-arabic {
+  padding: 8px 0 4px;
+  font-size: var(--arabic-size, 32px);
+  line-height: 2.15;
+  text-align: right;
+  overflow-wrap: break-word;
+}
+.ayah-end {
+  color: var(--accent);
+  white-space: nowrap;
+}
+.ayah-meaning {
+  max-width: 68ch;
+  margin-top: 10px;
+  font-size: var(--meaning-size, 17px);
+  line-height: 1.65;
+}
+.ayah-meaning.in-ml {
+  line-height: 1.85;
+}
+
+/* Arabic alone, running on. */
+html[data-flow="on"] .reading-ayahs {
+  direction: rtl;
+  padding: 18px 0 26px;
+  text-align: justify;
+  text-align-last: center;
+}
+html[data-flow="on"] .reading-ayahs :is(.ayah, .ayah-arabic) {
+  display: inline;
+  padding: 0;
+  border: 0;
+}
+html[data-flow="on"] .reading-ayahs .ayah {
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--mid) calc(var(--lit, 0) * 24%), transparent);
+}
+html[data-flow="on"] .reading-ayahs :is(.ayah::before, .ayah-head, .ayah-meaning) {
+  display: none;
+}
+
+.words {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.words > li {
+  padding: 4px 14px 10px;
+  border-radius: 18px;
+  background: var(--track);
+  text-align: center;
+}
+
+/* ---------------------------------------------------------------- player */
+
+.site-player {
+  position: fixed;
+  right: 0;
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  left: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(760px, 100% - 20px);
+  margin-inline: auto;
+  padding: 8px 10px;
+  border-radius: 100px;
+  animation: sheet-up 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ---------------------------------------------------------------- others */
+
+.site-footer {
+  margin-top: 56px;
+  border-top: 1px solid var(--hairline);
+}
+.site-footer a {
+  display: inline-block;
+  padding: 4px 0;
+  color: var(--muted);
+}
+.prose {
+  padding: 28px;
+  font-size: 16px;
+  line-height: 1.7;
+}
+.prose > :is(h1, h2) {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+.prose > h1 {
+  margin-bottom: 12px;
+  font-size: 30px;
+}
+.prose > h2 {
+  margin: 28px 0 6px;
+  font-size: 19px;
+}
+.prose > ul {
+  margin: 8px 0;
+  padding-left: 20px;
+  list-style: disc;
+}
+.prose a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (hover: hover) {
+  :is(.site-nav, .surah-nav) a:hover,
+  .search-options > li:hover {
+    background: var(--track);
+  }
+  .site-footer a:hover {
+    color: var(--foreground);
+  }
+}
+
+@media (max-width: 639px) {
+  .site-header {
+    padding-inline: 10px;
+  }
+  .site-menu {
+    right: 10px;
+    left: 10px;
+  }
+  .site-bar {
+    height: 52px;
+    padding-left: 14px;
+  }
+  .reading {
+    padding: 0 16px;
+  }
+  .reading .ayah::before {
+    inset: 4px -10px;
+  }
+  .site-player {
+    padding: 6px 8px;
+  }
+}

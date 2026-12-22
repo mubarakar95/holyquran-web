@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { auraStyle, type AuraName } from "@/lib/aura";
 import { IconButton } from "./kit";
 
-/** A page of its own that scrolls under a bar of glass. Its Sky is laid behind it separately. */
+/** A step within a page of the site, under its own title. Its Sky is laid behind it separately. */
 export default function Screen({
   title,
   aura,
@@ -13,21 +13,22 @@ export default function Screen({
 }: {
   title: string;
   aura: AuraName;
-  onBack: () => void;
-  /** At the end of the bar. */
+  /** Left out where there is nothing to go back to. */
+  onBack?: () => void;
+  /** At the end of the title. */
   actions?: ReactNode;
   wide?: boolean;
   children: ReactNode;
 }) {
   const width = wide ? "max-w-[980px]" : "max-w-[560px]";
   return (
-    <div className="screen" style={auraStyle(aura)}>
-      <header className={`screen-bar glass ${width}`}>
-        <IconButton icon="arrowLeft" label="Back" onClick={onBack} />
-        <h1 className="min-w-0 flex-1 truncate text-[16px] font-bold tracking-tight">{title}</h1>
+    <div className={`mx-auto w-full px-3.5 pt-5 ${width}`} style={auraStyle(aura)}>
+      <div className="screen-bar mb-3">
+        {onBack && <IconButton icon="arrowLeft" label="Back" onClick={onBack} />}
+        <h1 className={`min-w-0 flex-1 truncate font-bold tracking-tight ${onBack ? "text-[19px]" : "pl-1 text-[clamp(22px,4vw,34px)] tracking-[-0.03em]"}`}>{title}</h1>
         {actions}
-      </header>
-      <main className={`mx-auto w-full px-3.5 pt-5 pb-[calc(28px+env(safe-area-inset-bottom,0px))] ${width}`}>{children}</main>
+      </div>
+      {children}
     </div>
   );
 }

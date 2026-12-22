@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import { AURAS, auraStyle, rgb, type AuraName } from "@/lib/aura";
 import { moves } from "@/lib/light";
@@ -116,7 +117,7 @@ export default function AuraCard({ aura, core, radius = 32, className = "", onCl
   };
   const touch = { onPointerDown: hold, onPointerUp: release, onPointerLeave: release, onPointerCancel: release };
 
-  if (href) return <a href={href} onClick={onClick} {...touch} {...shared}>{inside}</a>;
+  if (href) return <Link href={href} onClick={onClick} {...touch} {...shared}>{inside}</Link>;
   if (onClick) return <button type="button" onClick={onClick} {...touch} {...shared}>{inside}</button>;
   return <div {...shared}>{inside}</div>;
 }

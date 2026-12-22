@@ -34,6 +34,7 @@ export async function middleware(request: NextRequest) {
   return supabaseResponse;
 }
 
+// Only these pages use an account. The rest are the same for everyone, and are served as they were built.
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"],
+  matcher: ["/learn", "/mushtabihat"],
 };

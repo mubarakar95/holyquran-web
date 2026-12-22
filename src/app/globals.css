@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./glass.css" layer(components);
+@import "./site.css" layer(components);
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
@@ -104,9 +105,15 @@
   --rose: #ef7f9b;
 }
 
-html, body {
+html {
+  scroll-padding-top: 80px;
+}
+
+/* The mushaf fills the window and turns its pages there. Every other page scrolls. */
+body:has(.mobile-layout) {
   height: 100%;
   height: 100dvh;
+  overflow: hidden;
 }
 
 html {
@@ -121,7 +128,6 @@ html.dark {
 /* Nothing lies behind the page but its sky, which the body must not cover. */
 body {
   margin: 0;
-  overflow: hidden;
   color: var(--foreground);
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
