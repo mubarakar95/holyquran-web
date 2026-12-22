@@ -35,7 +35,7 @@ export default function SiteHeader() {
         </Link>
         <SiteNav className="max-lg:hidden" />
         <div className="ml-auto flex items-center gap-0.5">
-          <SearchBox slash className="mr-1 w-[clamp(200px,24vw,380px)] max-md:hidden" />
+          <SearchBox slash className="mr-1 w-[clamp(150px,34vw-198px,380px)] max-md:hidden" />
           <Link href="/search" className="icon-btn md:hidden" aria-label="Search"><Qalam name="search" size={21} /></Link>
           <ReadingSettings />
           <IconButton

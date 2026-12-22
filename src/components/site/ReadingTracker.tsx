@@ -13,14 +13,18 @@ export default function ReadingTracker() {
     let timer = 0;
     const note = () => {
       const rows = document.querySelectorAll<HTMLElement>("[data-ayah]");
-      const at = [...rows].find((r) => r.getBoundingClientRect().bottom > 170);
+      const top = document.getElementById("text")?.getBoundingClientRect().top ?? 0;
+      const at = [...rows].find((r) => r.getBoundingClientRect().bottom > Math.max(0, top) + 90);
       if (at) keepLastRead(at.dataset.ayah!);
     };
-    const scrolled = () => {
+    const scrolled = (e: Event) => {
+      if (e.target !== document && (e.target as Element).id !== "text") return;
       clearTimeout(timer);
       timer = window.setTimeout(note, 500);
     };
-    window.addEventListener("scroll", scrolled, { passive: true });
+    // The page on a phone, and a part of it elsewhere, which only capturing hears.
+    const heard = { capture: true, passive: true };
+    document.addEventListener("scroll", scrolled, heard);
 
     const since = new Map<string, number>();
     const seen = new IntersectionObserver(
@@ -46,7 +50,7 @@ export default function ReadingTracker() {
       clearTimeout(timer);
       clearInterval(count);
       seen.disconnect();
-      window.removeEventListener("scroll", scrolled);
+      document.removeEventListener("scroll", scrolled, heard);
     };
   }, []);
   return null;

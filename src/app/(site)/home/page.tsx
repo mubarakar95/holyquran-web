@@ -2,18 +2,15 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import AuraCard from "@/components/glass/AuraCard";
 import { Bead } from "@/components/glass/kit";
-import type { QalamName } from "@/components/glass/Qalam";
-import Sky from "@/components/glass/Sky";
+import Qalam from "@/components/glass/Qalam";
 import AyahRow from "@/components/site/AyahRow";
 import ContinueReading from "@/components/site/ContinueReading";
+import HomeSky from "@/components/site/HomeSky";
 import HomeFigures from "@/components/site/HomeFigures";
 import Listen from "@/components/site/Listen";
 import MushafCard from "@/components/site/MushafCard";
-import QuranRuler from "@/components/site/QuranRuler";
-import SurahBrowser from "@/components/site/SurahBrowser";
 import ThisWeek from "@/components/site/ThisWeek";
 import Today from "@/components/site/Today";
-import type { AuraName } from "@/lib/aura";
 import { ayahOfTheDay } from "@/lib/daily";
 import { getAyahs, pairOfTheDay, PAIRS } from "@/lib/quran";
 import { surahHref } from "@/lib/search";
@@ -31,7 +28,7 @@ export default async function HomePage() {
 
   return (
     <>
-      <Sky aura="sage" />
+      <HomeSky />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -44,61 +41,50 @@ export default async function HomePage() {
           }),
         }}
       />
-      <div className="wide pt-8 max-sm:pt-5">
-        <div className="mb-6 flex flex-wrap items-end justify-between gap-x-10 gap-y-6 px-1">
-          <div>
-            <Today />
-            <h1 className="page-title">Assalamu alaikum</h1>
+      <header className="stage-head">
+        <div className="home-title">
+          <h1 className="stage-title">Assalamu alaikum</h1>
+          <Today />
+        </div>
+        <HomeFigures pairs={PAIRS} />
+      </header>
+
+      <div className="home">
+        <ContinueReading className="at-go" />
+        <section className="card panel reading at-ayah">
+          <div className="panel-head !px-0">
+            <h2>Ayah of the day</h2>
+            <Link href={surahHref(surah)} prefetch={false} className="text-[13px] text-[var(--muted)]">{SURAHS[surah - 1].name}</Link>
           </div>
-          <HomeFigures pairs={PAIRS} />
-        </div>
-
-        <QuranRuler />
-
-        <div className="bento mt-2">
-          <ContinueReading className="lg:col-span-5 lg:row-span-2" />
-          <ThisWeek className="lg:col-span-4" />
-          <MushafCard className="lg:col-span-3" />
-          <section className="card reading ayah-of-day lg:col-span-7">
-            <div className="flex items-baseline justify-between gap-3 pt-5">
-              <h2 className="text-[16px] font-bold tracking-tight">Ayah of the day</h2>
-              <Link href={surahHref(surah)} className="text-[14px] text-[var(--muted)]">{SURAHS[surah - 1].name}</Link>
-            </div>
-            <AyahRow ayah={ayah} />
-          </section>
-
-          <Practice aura="spark" href="/learn" icon="cards" title="Learn the words" note="Flash cards and quizzes on any surah, juz or page" />
-          <Practice aura="orchid" href="/mushtabihat" icon="compare" title="Tell verses apart" note={`${PAIRS} pairs that are easily mixed up`} />
-          <section className="card flex flex-col p-5 lg:col-span-6">
-            <h2 className="text-[16px] font-bold tracking-tight">Can you tell these two apart?</h2>
-            <div className="mt-2 grid flex-1 gap-x-6 sm:grid-cols-2">
-              {pair.map((p) => (
-                <Link key={p.key} href={surahHref(p.surah, p.ayah)} prefetch={false} className="flex flex-col border-[var(--hairline)] py-2 max-sm:[&+a]:border-t sm:[&+a]:border-l sm:[&+a]:pl-6">
-                  <span lang="ar" className="arabic verse !text-[25px]">{p.arabic}</span>
-                  <span className="mt-auto pt-2 text-[14px] text-[var(--muted)] tabular-nums">{SURAHS[p.surah - 1].name} {p.key}</span>
-                </Link>
-              ))}
-            </div>
-          </section>
-        </div>
-
-        <Listen />
+          <div className="scrolls main-scroll -mx-6 !px-6 max-sm:-mx-4 max-sm:!px-4" tabIndex={0}><AyahRow ayah={ayah} /></div>
+        </section>
+        <ThisWeek className="at-week" />
+        <section className="card panel at-pair">
+          <div className="panel-head">
+            <h2>Can you tell these two apart?</h2>
+            <Link href="/mushtabihat" className="chip"><Qalam name="compare" size={17} nuqta="var(--mid)" /> Practise {PAIRS} pairs</Link>
+          </div>
+          <div className="scrolls grid content-start gap-x-6 pb-3 sm:grid-cols-2">
+            {pair.map((p) => (
+              <Link key={p.key} href={surahHref(p.surah, p.ayah)} prefetch={false} className="border-[var(--hairline)] py-1 max-sm:[&+a]:border-t sm:[&+a]:border-l sm:[&+a]:pl-6">
+                <span className="text-[13px] text-[var(--muted)] tabular-nums">{SURAHS[p.surah - 1].name} {p.key}</span>
+                <span lang="ar" className="arabic verse block">{p.arabic}</span>
+              </Link>
+            ))}
+          </div>
+        </section>
+        <MushafCard className="at-mushaf" />
+        <Listen className="at-listen" />
+        <AuraCard aura="spark" href="/learn" radius={28} className="at-learn p-4">
+          <span className="flex h-full items-end justify-between gap-3">
+            <span>
+              <span className="block text-[19px] leading-tight font-bold tracking-[-0.03em]">Learn the words</span>
+              <span className="mt-0.5 block text-[13px]">Flash cards and quizzes</span>
+            </span>
+            <Bead icon="cards" size={44} />
+          </span>
+        </AuraCard>
       </div>
-      <SurahBrowser />
     </>
-  );
-}
-
-function Practice({ aura, href, icon, title, note }: { aura: AuraName; href: string; icon: QalamName; title: string; note: string }) {
-  return (
-    <AuraCard aura={aura} href={href} radius={28} className="min-h-56 p-5 lg:col-span-3">
-      <span className="flex h-full flex-col justify-between gap-8">
-        <Bead icon={icon} size={48} />
-        <span>
-          <span className="block text-[clamp(20px,1.7vw,26px)] leading-tight font-bold tracking-[-0.03em]">{title}</span>
-          <span className="mt-1 block text-[14px] leading-snug">{note}</span>
-        </span>
-      </span>
-    </AuraCard>
   );
 }

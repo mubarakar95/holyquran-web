@@ -174,7 +174,7 @@ export default function FlashCardGame({ scopeType, scopeValue, onBack }: FlashCa
       <Meter className="mb-5" parts={[{ share: reviewed / stats.total, colour: "linear-gradient(90deg, var(--mid), var(--glow))" }]} />
 
       {/* Each word is a new card, so that none is seen turning back over with the next one's answer. */}
-      <div key={current.arabic} className="rise">
+      <div key={current.arabic} className="rise lg:h-0 lg:min-h-[260px] lg:flex-1">
         <button type="button" className="flip" aria-pressed={flipped} onClick={() => setFlipped(!flipped)}>
           <span aria-hidden={flipped}>
             <AuraCard aura="sky" core={{ inset: 34 }} radius={36}>

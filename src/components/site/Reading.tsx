@@ -9,7 +9,7 @@ export default function Reading({ ayahs }: { ayahs: Ayah[] }) {
   // It is itself the first ayah of al-Fatihah, and at-Tawbah has none.
   const basmala = number === 1 && surah !== 1 && surah !== 9;
   return (
-    <div className="card reading">
+    <div className="reading">
       {basmala && <p lang="ar" className="arabic basmala">{BASMALA}</p>}
       <div className="reading-ayahs">
         {ayahs.map((a) => <AyahRow key={a.key} ayah={a} />)}

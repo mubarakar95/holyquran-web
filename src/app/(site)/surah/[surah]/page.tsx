@@ -3,14 +3,13 @@ import type { Metadata } from "next";
 import Qalam from "@/components/glass/Qalam";
 import Sky from "@/components/glass/Sky";
 import AyahJump from "@/components/site/AyahJump";
+import AyahTicks from "@/components/site/AyahTicks";
 import PlayButton from "@/components/site/PlayButton";
 import Reading from "@/components/site/Reading";
-import ReadingHero from "@/components/site/ReadingHero";
 import ReadingTracker from "@/components/site/ReadingTracker";
+import StageHead from "@/components/site/StageHead";
 import StudyPanel from "@/components/site/StudyPanel";
-import SurahNav from "@/components/site/SurahNav";
 import Turn from "@/components/site/Turn";
-import { auraStyle } from "@/lib/aura";
 import { getAyahs } from "@/lib/quran";
 import { surahHref } from "@/lib/search";
 import { juzOf, SURAHS } from "@/lib/surahs";
@@ -40,19 +39,23 @@ export default async function SurahPage({ params }: Props) {
   const lastPage = ayahs[ayahs.length - 1].page;
 
   return (
-    <div className="wide pt-2" style={auraStyle(aura)}>
+    <>
       <Sky aura={aura} />
       <ReadingTracker />
-      <ReadingHero aura={aura} number={s.id} title={s.name} note={`${s.meaning}, ${s.ayahs} ayahs`} arabic={s.arabic} ayahs={ayahs}>
+      <StageHead number={s.id} title={s.name} note={`${s.meaning}, ${s.ayahs} ayahs`} arabic={s.arabic} what="surah" previous={step(s.id - 1)} next={step(s.id + 1)}>
         <PlayButton from={`${s.id}:1`} what="surah" />
-        <Link href={`/page/${s.page}`} prefetch={false} className="chip on-aura"><Qalam name="mushaf" size={18} /> Mushaf</Link>
+        <Link href={`/page/${s.page}`} prefetch={false} className="chip"><Qalam name="mushaf" size={18} /> Mushaf</Link>
         <AyahJump surah={s.id} ayahs={s.ayahs} />
-      </ReadingHero>
+      </StageHead>
       <div className="reading-page">
-        <SurahNav current={s.id} />
-        <div className="min-w-0">
-          <Reading ayahs={ayahs} />
-          <Turn what="surah" previous={step(s.id - 1)} next={step(s.id + 1)} />
+        <div className="leaf">
+          <div id="text" className="main-scroll scrolls" tabIndex={0} role="region" aria-label={`Surah ${s.name}`}>
+            <div>
+              <Reading ayahs={ayahs} />
+              <Turn what="surah" previous={step(s.id - 1)} next={step(s.id + 1)} />
+            </div>
+          </div>
+          <AyahTicks ayahs={ayahs.map((a) => a.key)} sizes={ayahs.map((a) => a.arabic.length)} />
         </div>
         <StudyPanel
           ayahs={ayahs}
@@ -66,7 +69,7 @@ export default async function SurahPage({ params }: Props) {
           ]}
         />
       </div>
-    </div>
+    </>
   );
 }
 

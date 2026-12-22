@@ -17,5 +17,5 @@ export default function Today() {
     },
     () => "",
   );
-  return <p className="min-h-6 text-[15px] text-[var(--muted)]">{text}</p>;
+  return <p className="mt-1.5 min-h-6 text-[15px]">{text}</p>;
 }

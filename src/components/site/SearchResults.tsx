@@ -12,7 +12,7 @@ import { loadTexts } from "@/lib/texts";
 import { EDITIONS } from "@/lib/translations";
 import Ruler from "./Ruler";
 import SearchBox from "./SearchBox";
-import { SurahLink } from "./SurahBrowser";
+import SurahLink from "./SurahLink";
 
 const STEP = 50;
 
@@ -21,7 +21,10 @@ export default function SearchResults() {
   // A new search starts from the top again.
   return (
     <>
-      <SearchBox key={`box ${query}`} large initial={query} className="relative z-10 mb-2" />
+      <header className="stage-head relative z-10">
+        <h1 className="stage-title">Search</h1>
+        <SearchBox key={`box ${query}`} large slash initial={query} className="flex-1 max-sm:w-full" />
+      </header>
       {query ? <Results key={query} query={query} /> : <Ideas />}
     </>
   );
@@ -36,9 +39,9 @@ const IDEAS: { title: string; note: string; links: [string, string][] }[] = [
 
 function Ideas() {
   return (
-    <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="main-scroll fills grid gap-2.5 sm:grid-cols-2">
       {IDEAS.map((idea) => (
-        <section key={idea.title} className="card flex min-h-56 flex-col p-5">
+        <section key={idea.title} className="card flex min-h-44 flex-col p-6">
           <h2 className="section-title">{idea.title}</h2>
           <p className="mt-1 text-[14px] text-[var(--muted)]">{idea.note}</p>
           <div className="mt-auto flex flex-wrap gap-1.5 pt-6">
@@ -86,7 +89,7 @@ function Results({ query }: { query: string }) {
   return (
     <>
       {surahs.length > 0 && (
-        <section aria-label="Surahs" className="index-grid mb-2">
+        <section aria-label="Surahs" className="index-grid mb-2.5">
           {surahs.map((s) => <SurahLink key={s.id} surah={s} />)}
         </section>
       )}
@@ -103,13 +106,14 @@ function Results({ query }: { query: string }) {
           <p className="mt-2 text-[15px] text-[var(--muted)]">Try fewer letters or another spelling. You can search in Arabic, English or Malayalam.</p>
         </section>
       ) : (
-        <section aria-label="Ayahs">
-          <div className="card mb-2 grid items-end gap-x-10 gap-y-3 p-5 sm:px-6 lg:grid-cols-[auto_1fr]">
-            <div role="status">
-              <DotNumber text={hits.length.toLocaleString("en")} height={44} />
+        <section aria-label="Ayahs" className="search-page">
+          <div className="card grid items-end gap-x-10 gap-y-3 px-5 pt-2 pb-4 lg:grid-cols-[auto_1fr]">
+            <div role="status" className="pt-3">
+              <DotNumber text={listed.length.toLocaleString("en")} height={40} />
               <p className="mt-2.5 text-[14px] text-[var(--muted)]">
-                {hits.length === 1 ? "ayah" : "ayahs"} in {script === "ar" ? "the Arabic text" : `the ${EDITIONS[script].name} translation`}
+                {listed.length === 1 ? "ayah" : "ayahs"} in {only ? `${SURAHS[only - 1].name}, in ` : ""}{script === "ar" ? "the Arabic text" : `the ${EDITIONS[script].name} translation`}
               </p>
+              {only && <button type="button" className="chip mt-2" onClick={() => choose(null)}>All {hits.length} ayahs</button>}
             </div>
             <Ruler
               label="Where it is found, by surah"
@@ -121,20 +125,7 @@ function Results({ query }: { query: string }) {
             />
           </div>
 
-          <div className="search-page">
-            <nav aria-label="Surahs it is found in" className="surah-nav card">
-              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2.5">
-                <button type="button" aria-pressed={only === null} onClick={() => choose(null)}>
-                  <span className="flex-1">All surahs</span> <span>{hits.length}</span>
-                </button>
-                {SURAHS.filter((s) => counts[s.id - 1]).map((s) => (
-                  <button type="button" key={s.id} aria-pressed={only === s.id} onClick={() => choose(only === s.id ? null : s.id)}>
-                    <span className="flex-1 truncate">{s.name}</span> <span>{counts[s.id - 1]}</span>
-                  </button>
-                ))}
-              </div>
-            </nav>
-            <div className="min-w-0">
+          <div className="main-scroll">
               <ol className="grid gap-2 xl:grid-cols-2">
                 {listed.slice(0, shown).map((h) => (
                   <li key={`${h.surah}:${h.ayah}`}>
@@ -146,9 +137,8 @@ function Results({ query }: { query: string }) {
                 ))}
               </ol>
               {listed.length > shown && (
-                <p className="mt-4 text-center"><button type="button" className="chip" onClick={() => setShown(shown + STEP)}>Show more</button></p>
+                <p className="py-4 text-center"><button type="button" className="chip" onClick={() => setShown(shown + STEP)}>Show more</button></p>
               )}
-            </div>
           </div>
         </section>
       )}

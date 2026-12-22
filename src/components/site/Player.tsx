@@ -139,8 +139,11 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     const el = document.querySelector(`[data-ayah="${current}"]`);
     if (!el) return;
     const { top, bottom } = el.getBoundingClientRect();
-    if (top < 90 || bottom > innerHeight - 130) {
-      el.scrollIntoView({ block: bottom - top > innerHeight - 240 ? "start" : "center", behavior: moves() ? "smooth" : "auto" });
+    const pane = el.closest(".main-scroll")?.getBoundingClientRect();
+    const from = Math.max(70, pane?.top ?? 0);
+    const to = Math.min(innerHeight - 110, pane?.bottom ?? innerHeight);
+    if (top < from || bottom > to) {
+      el.scrollIntoView({ block: bottom - top > to - from ? "start" : "center", behavior: moves() ? "smooth" : "auto" });
     }
   }, [current]);
 

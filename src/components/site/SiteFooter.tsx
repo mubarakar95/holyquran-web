@@ -16,7 +16,7 @@ const COLUMNS: { title: string; links: [string, string][] }[] = [
 
 export default function SiteFooter() {
   return (
-    <footer className="dark site-footer">
+    <footer className="dark site-footer lg:hidden">
       <div className="wide grid gap-x-8 gap-y-10 pt-14 pb-10 lg:grid-cols-[1.4fr_2fr]">
         <div>
           <p className="flex items-center gap-3 text-[clamp(26px,2.6vw,40px)] leading-none font-bold tracking-[-0.035em]">

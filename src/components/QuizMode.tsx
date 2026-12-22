@@ -219,8 +219,8 @@ export default function QuizMode({ scopeType, scopeValue, questionCount, onBack 
         parts={[{ share: (currentIdx + 1) / questions.length, colour: "linear-gradient(90deg, var(--mid), var(--glow))" }]}
       />
 
-      <div className="grid gap-4 lg:grid-cols-2">
-      <AuraCard aura="sky" core={{ inset: 34 }} radius={36} className="h-52 lg:h-full lg:min-h-[400px]">
+      <div className="grid gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-2">
+      <AuraCard aura="sky" core={{ inset: 34 }} radius={36} className="h-52 lg:h-full lg:min-h-[320px]">
         <div key={currentIdx} className="flex h-full animate-[appear_0.4s] flex-col items-center justify-center gap-1 px-12 text-center text-white">
           <p className="text-[13px] opacity-80">What does this mean in Malayalam?</p>
           <p className="arabic text-[34px] leading-[1.9] lg:text-[52px]">{q.word.arabic}</p>

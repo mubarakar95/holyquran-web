@@ -2,14 +2,13 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import Qalam from "@/components/glass/Qalam";
 import Sky from "@/components/glass/Sky";
-import JuzNav from "@/components/site/JuzNav";
+import AyahTicks from "@/components/site/AyahTicks";
 import PlayButton from "@/components/site/PlayButton";
 import Reading from "@/components/site/Reading";
-import ReadingHero from "@/components/site/ReadingHero";
 import ReadingTracker from "@/components/site/ReadingTracker";
+import StageHead from "@/components/site/StageHead";
 import StudyPanel from "@/components/site/StudyPanel";
 import Turn from "@/components/site/Turn";
-import { auraStyle } from "@/lib/aura";
 import { getAyahs } from "@/lib/quran";
 import { surahHref } from "@/lib/search";
 import { JUZ_STARTS, spansOfJuz } from "@/lib/surahs";
@@ -44,26 +43,30 @@ export default async function JuzPage({ params }: Props) {
   const [first, last] = [ayahs[0], ayahs[ayahs.length - 1]];
 
   return (
-    <div className="wide pt-2" style={auraStyle("sky")}>
+    <>
       <Sky aura="sky" />
       <ReadingTracker />
-      <ReadingHero aura="sky" number={n} title={`Juz ${n}`} note={reach(n)} ayahs={ayahs}>
+      <StageHead number={n} title={`Juz ${n}`} note={reach(n)} what="juz" previous={step(n - 1)} next={step(n + 1)}>
         <PlayButton from={first.key} what="juz" />
-        <Link href={`/page/${first.page}`} prefetch={false} className="chip on-aura"><Qalam name="mushaf" size={18} /> Mushaf</Link>
-      </ReadingHero>
+        <Link href={`/page/${first.page}`} prefetch={false} className="chip"><Qalam name="mushaf" size={18} /> Mushaf</Link>
+      </StageHead>
       <div className="reading-page">
-        <JuzNav current={n} parts={parts.map(({ surah, from }) => ({ id: surah.id, from }))} />
-        <div className="min-w-0">
-          {parts.map(({ surah, ayahs: own }) => (
-            <section key={surah.id} className="mb-2">
-              <h2 className="flex items-baseline justify-between px-2 pt-3 pb-2 first-of-type:pt-1">
-                <Link href={surahHref(surah.id)} prefetch={false} className="section-title">{surah.name}</Link>
-                <span lang="ar" className="arabic text-[30px]">{surah.arabic}</span>
-              </h2>
-              <Reading ayahs={own} />
-            </section>
-          ))}
-          <Turn what="juz" previous={step(n - 1)} next={step(n + 1)} />
+        <div className="leaf">
+          <div id="text" className="main-scroll scrolls" tabIndex={0} role="region" aria-label={`Juz ${n}`}>
+            <div>
+              {parts.map(({ surah, ayahs: own }) => (
+                <section key={surah.id}>
+                  <h2 className="leaf-title">
+                    <Link href={surahHref(surah.id)} prefetch={false}>{surah.name}</Link>
+                    <span lang="ar" className="arabic text-[24px] leading-none font-normal">{surah.arabic}</span>
+                  </h2>
+                  <Reading ayahs={own} />
+                </section>
+              ))}
+              <Turn what="juz" previous={step(n - 1)} next={step(n + 1)} />
+            </div>
+          </div>
+          <AyahTicks ayahs={ayahs.map((a) => a.key)} sizes={ayahs.map((a) => a.arabic.length)} />
         </div>
         <StudyPanel
           ayahs={ayahs}
@@ -76,6 +79,6 @@ export default async function JuzPage({ params }: Props) {
           ]}
         />
       </div>
-    </div>
+    </>
   );
 }

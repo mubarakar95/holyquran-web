@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Sky from "@/components/glass/Sky";
-import { auraStyle } from "@/lib/aura";
 import { SITE_DESCRIPTION, SITE_NAME } from "@/lib/site";
 import { EDITIONS } from "@/lib/translations";
 import { RECITERS } from "@/lib/types";
@@ -13,10 +12,11 @@ export const metadata: Metadata = {
 
 export default function AboutPage() {
   return (
-    <div className="wide pt-8 max-sm:pt-5">
-    <article className="prose card" style={auraStyle("sage")}>
-      <Sky aura="sage" />
-      <h1 className="page-title">About {SITE_NAME}</h1>
+    <>
+    <Sky aura="sage" />
+    <header className="stage-head"><h1 className="stage-title">About {SITE_NAME}</h1></header>
+    <div className="leaf">
+    <article className="prose main-scroll scrolls" tabIndex={0}>
       <p>{SITE_DESCRIPTION}</p>
 
       <div className="prose-columns">
@@ -50,5 +50,6 @@ export default function AboutPage() {
       </div>
     </article>
     </div>
+    </>
   );
 }

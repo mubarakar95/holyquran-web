@@ -28,10 +28,10 @@ function Figure({ href, value, name, tag }: { href: string; value: string; name:
   return (
     <Link href={href} className="figure">
       <span className="flex items-start gap-1.5">
-        <DotNumber text={value} height={34} />
+        <DotNumber text={value} height={30} />
         {tag && <span className="figure-tag">{tag}</span>}
       </span>
-      <span className="text-[14px] text-[var(--muted)]">{name}</span>
+      <span className="text-[13px]">{name}</span>
     </Link>
   );
 }

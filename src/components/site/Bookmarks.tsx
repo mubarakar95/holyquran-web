@@ -36,17 +36,20 @@ export default function Bookmarks() {
   }, [any]);
 
   const head = (
-    <div className="mb-6 flex items-end justify-between gap-6 px-1">
-      <h1 className="page-title">Bookmarks</h1>
-      {any && <span className="flex flex-col items-end gap-2"><DotNumber text={`${keys.length}`} height={34} /><span className="text-[14px] text-[var(--muted)]">kept in this browser</span></span>}
-    </div>
+    <header className="stage-head">
+      {any && <DotNumber text={`${keys.length}`} height={44} />}
+      <div>
+        <h1 className="stage-title">Bookmarks</h1>
+        <p className="mt-1.5 text-[15px]">Kept in this browser</p>
+      </div>
+    </header>
   );
 
   if (!any) {
     return (
       <>
         {head}
-        <div className="grid gap-2 lg:grid-cols-[1.4fr_1fr_1fr]">
+        <div className="main-scroll fills grid gap-2.5 lg:grid-cols-[1.4fr_1fr_1fr]">
           <AuraCard aura="orchid" core={{ at: [0.5, 0.36], share: [0.3, 0.26] }} className="min-h-80 p-6">
             <span className="absolute top-[36%] left-1/2 -translate-x-1/2 -translate-y-1/2 text-white"><Qalam name="bookmark" size={54} nuqta="var(--glow)" /></span>
             <span className="absolute inset-x-6 bottom-6">
@@ -76,7 +79,7 @@ export default function Bookmarks() {
   return (
     <>
       {head}
-      <div className="grid gap-2 xl:grid-cols-2">
+      <div className="main-scroll grid content-start gap-2.5 min-[1500px]:grid-cols-2">
         {keys.map((key) => {
           const [s, a] = key.split(":").map(Number);
           const of = (all: string[][]) => all[s - 1][a - 1];

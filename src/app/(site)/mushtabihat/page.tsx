@@ -287,13 +287,13 @@ export default function MushtabihatPage() {
             parts={[{ share: (currentIdx + 1) / quizPairs.length, colour: "linear-gradient(90deg, var(--mid), var(--glow))" }]}
           />
 
-          <div key={currentIdx} className="space-y-3">
-            <section className="card rise p-5">
+          <div key={currentIdx} className="grid gap-3 lg:flex-1 lg:auto-rows-fr">
+            <section className="card rise flex flex-col p-5">
               <Ref ayah={shown.ayah} surah={shown.surah} />
               {loadingText ? (
                 <p className="flex justify-center py-6"><Spinner label="Loading verse" /></p>
               ) : (
-                <p className="arabic verse mt-2">{shown.text || "—"}</p>
+                <p className="arabic verse my-auto pt-2 lg:!text-[36px]">{shown.text || "—"}</p>
               )}
               <div className="mt-3 flex flex-wrap gap-1.5">
                 {currentPair.similarity != null && <Tag text={`${currentPair.similarity}% match`} strong />}
@@ -303,15 +303,15 @@ export default function MushtabihatPage() {
             </section>
 
             {revealed ? (
-              <section className="card rise p-5">
+              <section className="card rise flex flex-col p-5">
                 <Ref ayah={hiddenVerse.ayah} surah={hiddenVerse.surah} />
-                <p className="arabic verse mt-2">{hiddenVerse.text || "—"}</p>
+                <p className="arabic verse my-auto pt-2 lg:!text-[36px]">{hiddenVerse.text || "—"}</p>
                 {currentPair.note && (
                   <p className="mt-3 rounded-[16px] bg-[var(--track)] p-3.5 text-[14px] leading-relaxed">{currentPair.note}</p>
                 )}
               </section>
             ) : (
-              <AuraCard aura="orchid" onClick={handleReveal} className="rise h-40 w-full">
+              <AuraCard aura="orchid" onClick={handleReveal} className="rise h-40 w-full lg:h-full">
                 <span className="flex h-full flex-col items-center justify-center gap-3 text-[15px] font-semibold">
                   <Bead icon="eye" size={48} />
                   Tap to reveal the similar verse

@@ -117,7 +117,7 @@ export default function LearnPage() {
 
       // Scope stats
       const filtered = filterByScope(vocab.words, scope.type, scope.value, vpm);
-      setSample(filtered.slice(0, 18));
+      setSample(filtered.slice(0, 120));
       let mastered = 0, learned = 0, learning = 0;
       for (const w of filtered) {
         const p: WordProgress = progress[w.arabic];
@@ -234,8 +234,8 @@ export default function LearnPage() {
     <>
       <Sky aura="sage" />
       <Screen title="Learn the words" aura="sage" wide>
-        <div className="bento">
-          <section className="card flex flex-col gap-3 p-5 lg:col-span-4 lg:row-span-2">
+        <div className="bento learn">
+          <section className="card flex flex-col gap-3 p-5 lg:col-span-4 lg:row-span-2 lg:overflow-y-auto">
             <h2 className="section-title">What to learn</h2>
             <Segments
               label="Select Scope"
@@ -267,11 +267,13 @@ export default function LearnPage() {
                 </span>
               </label>
             )}
-            <div className="my-auto py-4">
-              <DotNumber text={progressStats.total.toLocaleString("en")} height={56} />
-              <p className="mt-3 text-[15px] text-[var(--muted)]">words here, {progressStats.mastered + progressStats.learned} of them known to you</p>
+            <div className="my-auto py-1">
+              <div className="flex items-end gap-3">
+                <DotNumber text={progressStats.total.toLocaleString("en")} height={38} />
+                <p className="text-[13px] leading-snug text-[var(--muted)]">words here,<br />{progressStats.mastered + progressStats.learned} known to you</p>
+              </div>
               <Meter
-                className="mt-4"
+                className="mt-3"
                 parts={[
                   { share: share(progressStats.mastered, progressStats.total), colour: TINTS.older },
                   { share: share(progressStats.learned, progressStats.total), colour: TINTS.fresh },
@@ -295,16 +297,16 @@ export default function LearnPage() {
           <Start aura="sky" icon="cards" title="Flash Cards" note="See a word, recall it, turn it over" onClick={() => setView("flashcard")} />
           <Start aura="orchid" icon="quiz" title="Start Quiz" note={`${questionCount} questions, four answers each`} onClick={() => setView("quiz")} />
 
-          <div className="grid grid-cols-2 gap-2 lg:col-span-8 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2.5 lg:col-span-8 lg:grid-cols-4">
             <Stat aura="sage" name="Mastered" value={progressStats.mastered} />
             <Stat aura="sky" name="Learned" value={progressStats.learned} />
             <Stat aura="clay" name="Learning" value={progressStats.learning} />
             <Stat aura="orchid" name="New" value={progressStats.newWords} />
           </div>
 
-          <section className="card p-5 lg:col-span-8">
-            <h2 className="section-title">Words you will meet</h2>
-            <ul className="words-list">
+          <section className="card panel lg:col-span-8">
+            <div className="panel-head"><h2>Words you will meet</h2></div>
+            <ul className="words-list scrolls">
               {sample.map((w, i) => (
                 <li key={i}>
                   <span lang="ml" className="min-w-0 text-[14px] leading-snug text-[var(--muted)]">{w.malayalam}</span>
@@ -314,14 +316,17 @@ export default function LearnPage() {
             </ul>
           </section>
 
-          <div className="flex flex-col gap-2 lg:col-span-4">
-            <section className="card flex flex-1 flex-col p-5">
+          <div className="flex min-h-0 flex-col gap-2.5 lg:col-span-4">
+            <section className="card flex min-h-0 flex-1 flex-col p-5 lg:overflow-y-auto">
               <div className="flex items-start justify-between gap-3">
-                <div>
+                <div className="min-w-0 flex-1">
                   <h2 className="section-title">Surahs Mastered</h2>
+                  <div className="flex items-center justify-between gap-2">
                   <p className="mt-1 text-[14px] text-[var(--muted)] tabular-nums">{overallMastered}/{overallTotal} words mastered</p>
+                  <button type="button" className="chip mt-1" onClick={() => setView("mastery")}>See every surah</button>
+                  </div>
                 </div>
-                <DotNumber text={`${masteredCount}`} height={34} />
+                <DotNumber text={`${masteredCount}`} height={28} />
               </div>
               {surahMastery.length > 0 && (
                 <Ruler
@@ -334,7 +339,6 @@ export default function LearnPage() {
                   onPick={(i) => setScope({ type: "surah", value: i + 1 })}
                 />
               )}
-              <button type="button" className="chip mt-4 w-full" onClick={() => setView("mastery")}>See every surah</button>
             </section>
             <section className="card !rounded-[24px] px-4 py-2.5">
               {user ? (
@@ -374,7 +378,7 @@ export default function LearnPage() {
 
 function Start({ aura, icon, title, note, onClick }: { aura: AuraName; icon: QalamName; title: string; note: string; onClick: () => void }) {
   return (
-    <AuraCard aura={aura} onClick={onClick} radius={32} className="min-h-60 w-full p-5 text-left lg:col-span-4">
+    <AuraCard aura={aura} onClick={onClick} radius={32} className="min-h-40 w-full p-5 text-left lg:col-span-4">
       <span className="flex h-full flex-col justify-between gap-8">
         <Bead icon={icon} size={52} />
         <span>
@@ -388,7 +392,7 @@ function Start({ aura, icon, title, note, onClick }: { aura: AuraName; icon: Qal
 
 function Stat({ aura, name, value }: { aura: AuraName; name: string; value: number }) {
   return (
-    <AuraCard aura={aura} core={{ at: [0.5, 0.64], share: [0.6, 0.22] }} radius={28} className="h-28">
+    <AuraCard aura={aura} core={{ at: [0.5, 0.64], share: [0.6, 0.22] }} radius={28} className="h-24">
       <span className="absolute top-3 left-4 text-[13px] font-semibold">{name}</span>
       <span className="absolute top-[64%] left-1/2 -translate-x-1/2 -translate-y-1/2 text-white">
         <DotNumber text={`${value}`} height={24} />

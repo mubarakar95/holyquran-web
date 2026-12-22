@@ -109,7 +109,7 @@ html {
   scroll-padding-top: 80px;
 }
 
-/* The mushaf fills the window and turns its pages there. Every other page scrolls. */
+/* The mushaf fills the window and turns its pages there. */
 body:has(.mobile-layout) {
   height: 100%;
   height: 100dvh;
