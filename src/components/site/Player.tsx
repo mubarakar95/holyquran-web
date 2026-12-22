@@ -9,6 +9,7 @@ import { auraOfSurah, auraStyle } from "@/lib/aura";
 import { moves } from "@/lib/light";
 import { getAudioUrl } from "@/lib/quran-api";
 import { keepLastRead } from "@/lib/reading";
+import { markRead } from "@/lib/record";
 import { inSurahHref } from "@/lib/search";
 import { globalAyah, SURAHS } from "@/lib/surahs";
 import { RECITERS, type Reciter } from "@/lib/types";
@@ -21,6 +22,8 @@ interface Player {
   playing: boolean;
   /** Plays an ayah and those after it on the page, or pauses it if it is playing. */
   toggle: (key: string) => void;
+  /** Recites a whole surah, whatever is on the page. */
+  playSurah: (surah: number) => void;
   reciter: Reciter;
   setReciter: (id: string) => void;
 }
@@ -87,6 +90,14 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     [current, failed, load, reciter],
   );
 
+  const playSurah = useCallback(
+    (surah: number) => {
+      setQueue(Array.from({ length: SURAHS[surah - 1].ayahs }, (_, i) => `${surah}:${i + 1}`));
+      load(`${surah}:1`, reciter);
+    },
+    [load, reciter],
+  );
+
   const setReciter = useCallback(
     (id: string) => {
       const next = RECITERS.find((r) => r.id === id);
@@ -148,11 +159,12 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   }, [current, previous, next, load, reciter]);
 
   const shared = useMemo(
-    () => ({ current, playing, toggle, reciter, setReciter }),
-    [current, playing, toggle, reciter, setReciter],
+    () => ({ current, playing, toggle, playSurah, reciter, setReciter }),
+    [current, playing, toggle, playSurah, reciter, setReciter],
   );
 
   const ended = () => {
+    if (current) markRead([current]);
     if (repeat && audio.current) {
       audio.current.currentTime = 0;
       audio.current.play().catch(() => {});

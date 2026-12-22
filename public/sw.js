@@ -1,6 +1,6 @@
 const CACHE_NAME = "quran-easy-v23";
 const PRECACHE_URLS = [
-  "/",
+  "/home",
   "/mushaf",
   "/manifest.json",
   "/malayalam-wbw.json",
@@ -87,6 +87,6 @@ self.addEventListener("fetch", (event) => {
         }
         return response;
       })
-      .catch(() => caches.match(request))
+      .catch(() => caches.match(url.origin === location.origin && url.pathname === "/" ? "/home" : request))
   );
 });

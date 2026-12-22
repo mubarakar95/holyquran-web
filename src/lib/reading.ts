@@ -4,7 +4,7 @@ import { PREFS, type Prefs } from "./prefs";
 /** What a reader has chosen and kept, in their own browser. */
 
 /** One value in localStorage, shared by everything on the page and by other tabs. */
-function kept<T>(name: string, empty: T) {
+export function kept<T>(name: string, empty: T) {
   const heard = new Set<() => void>();
   let raw: string | null = null;
   let value = empty;

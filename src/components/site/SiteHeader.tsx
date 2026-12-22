@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { IconButton, IconTile, TINTS } from "@/components/glass/kit";
 import Qalam from "@/components/glass/Qalam";
+import { HOME } from "@/lib/site";
 import ReadingSettings from "./ReadingSettings";
 import SearchBox from "./SearchBox";
 import SiteNav, { PLACES } from "./SiteNav";
@@ -27,14 +28,14 @@ export default function SiteHeader() {
   return (
     <header className="site-header">
       <a href="#content" className="skip-link">Skip to content</a>
-      <div className="site-bar glass">
-        <Link href="/" className="wordmark">
+      <div className="site-bar">
+        <Link href={HOME} className="wordmark">
           <Qalam name="ornament" size={24} nuqta="var(--accent)" />
           <span>Quran <span className="font-medium text-[var(--muted)]">Easy Malayalam</span></span>
         </Link>
         <SiteNav className="max-lg:hidden" />
         <div className="ml-auto flex items-center gap-0.5">
-          <SearchBox slash className="w-[220px] max-md:hidden" />
+          <SearchBox slash className="mr-1 w-[clamp(200px,24vw,380px)] max-md:hidden" />
           <Link href="/search" className="icon-btn md:hidden" aria-label="Search"><Qalam name="search" size={21} /></Link>
           <ReadingSettings />
           <IconButton

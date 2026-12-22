@@ -1,3 +1,5 @@
+import { loadTexts } from "@/lib/texts";
+
 export interface MushtabihatPair {
   ayah1: string;
   ayah2: string;
@@ -15,7 +17,6 @@ export interface MushtabihatPair {
 }
 
 let cachedPairs: MushtabihatPair[] | null = null;
-const textCache = new Map<string, string>();
 
 export async function loadMushtabihat(): Promise<MushtabihatPair[]> {
   if (cachedPairs) return cachedPairs;
@@ -39,18 +40,9 @@ export function filterByJuzRange(
 }
 
 export async function fetchAyahText(verseKey: string): Promise<string> {
-  if (textCache.has(verseKey)) return textCache.get(verseKey)!;
-  try {
-    const res = await fetch(
-      `https://api.alquran.cloud/v1/ayah/${verseKey}/ar.alafasy`
-    );
-    const data = await res.json();
-    const text = data.data?.text || "";
-    textCache.set(verseKey, text);
-    return text;
-  } catch {
-    return "";
-  }
+  const [surah, ayah] = verseKey.split(":").map(Number);
+  const texts = await loadTexts("ar").catch(() => null);
+  return texts?.[surah - 1]?.[ayah - 1] ?? "";
 }
 
 export async function fetchPairTexts(

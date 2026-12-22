@@ -1,18 +1,19 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import AuraCard from "@/components/glass/AuraCard";
 import Qalam from "@/components/glass/Qalam";
 import Sky from "@/components/glass/Sky";
 import AyahJump from "@/components/site/AyahJump";
 import PlayButton from "@/components/site/PlayButton";
 import Reading from "@/components/site/Reading";
+import ReadingHero from "@/components/site/ReadingHero";
 import ReadingTracker from "@/components/site/ReadingTracker";
+import StudyPanel from "@/components/site/StudyPanel";
 import SurahNav from "@/components/site/SurahNav";
 import Turn from "@/components/site/Turn";
 import { auraStyle } from "@/lib/aura";
 import { getAyahs } from "@/lib/quran";
 import { surahHref } from "@/lib/search";
-import { SURAHS } from "@/lib/surahs";
+import { juzOf, SURAHS } from "@/lib/surahs";
 
 type Props = { params: Promise<{ surah: string }> };
 
@@ -35,31 +36,43 @@ export default async function SurahPage({ params }: Props) {
   const ayahs = await getAyahs(s.id);
   const aura = s.madinan ? "sage" : "clay";
 
+  const juz = [juzOf(s.id, 1), juzOf(s.id, s.ayahs)];
+  const lastPage = ayahs[ayahs.length - 1].page;
+
   return (
-    <div className="with-aside" style={auraStyle(aura)}>
+    <div className="wide pt-2" style={auraStyle(aura)}>
       <Sky aura={aura} />
       <ReadingTracker />
-      <SurahNav current={s.id} />
-      <div className="min-w-0">
-        <AuraCard aura={aura} radius={28} className="mb-2 p-5 sm:p-6">
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <p className="text-[14px] font-semibold tabular-nums">Surah {s.id}</p>
-              <h1 className="text-[clamp(26px,4.4vw,38px)] leading-tight font-bold tracking-[-0.03em]">{s.name}</h1>
-              <p className="text-[15px]">{s.meaning}</p>
-              <p className="mt-1.5 text-[14px] tabular-nums">{s.ayahs} ayahs, revealed in {s.madinan ? "Madinah" : "Makkah"}</p>
-            </div>
-            <p lang="ar" className="arabic shrink-0 text-[clamp(36px,7vw,60px)] leading-[1.5]">{s.arabic}</p>
-          </div>
-          <div className="mt-5 flex flex-wrap items-center gap-2">
-            <PlayButton from={`${s.id}:1`} what="surah" />
-            <Link href={`/page/${s.page}`} prefetch={false} className="chip on-aura"><Qalam name="mushaf" size={18} /> Mushaf</Link>
-            <AyahJump surah={s.id} ayahs={s.ayahs} />
-          </div>
-        </AuraCard>
-        <Reading ayahs={ayahs} />
-        <Turn what="surah" previous={step(s.id - 1)} next={step(s.id + 1)} />
+      <ReadingHero aura={aura} number={s.id} title={s.name} note={`${s.meaning}, ${s.ayahs} ayahs`} arabic={s.arabic} ayahs={ayahs}>
+        <PlayButton from={`${s.id}:1`} what="surah" />
+        <Link href={`/page/${s.page}`} prefetch={false} className="chip on-aura"><Qalam name="mushaf" size={18} /> Mushaf</Link>
+        <AyahJump surah={s.id} ayahs={s.ayahs} />
+      </ReadingHero>
+      <div className="reading-page">
+        <SurahNav current={s.id} />
+        <div className="min-w-0">
+          <Reading ayahs={ayahs} />
+          <Turn what="surah" previous={step(s.id - 1)} next={step(s.id + 1)} />
+        </div>
+        <StudyPanel
+          ayahs={ayahs}
+          parts={[{ surah: s.id, from: 1, to: s.ayahs }]}
+          learn={`/learn?surah=${s.id}`}
+          facts={[
+            ["Revealed in", s.madinan ? "Madinah" : "Makkah"],
+            ["Order of revelation", ordinal(s.order)],
+            ["Juz", juz[0] === juz[1] ? <JuzLink key={0} n={juz[0]} /> : <><JuzLink n={juz[0]} /> to <JuzLink n={juz[1]} /></>],
+            ["Mushaf pages", s.page === lastPage ? s.page : `${s.page} to ${lastPage}`],
+          ]}
+        />
       </div>
     </div>
   );
+}
+
+const JuzLink = ({ n }: { n: number }) => <Link href={`/juz/${n}`} prefetch={false} className="underline underline-offset-3">{n}</Link>;
+
+function ordinal(n: number) {
+  const end = n % 100 > 10 && n % 100 < 14 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th");
+  return `${n}${end}`;
 }

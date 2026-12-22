@@ -12,9 +12,9 @@ export const metadata: Metadata = {
 
 export default function SearchPage() {
   return (
-    <div className="mx-auto max-w-[800px] px-3.5 pt-8" style={auraStyle("sky")}>
+    <div className="wide pt-8 max-sm:pt-5" style={auraStyle("sky")}>
       <Sky aura="sky" />
-      <h1 className="mb-4 text-center text-[clamp(26px,4.4vw,38px)] leading-tight font-bold tracking-[-0.03em]">Search the Quran</h1>
+      <h1 className="page-title mb-6 px-1">Search the Quran</h1>
       <Suspense>
         <SearchResults />
       </Suspense>

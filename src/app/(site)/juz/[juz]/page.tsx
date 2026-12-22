@@ -1,10 +1,13 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import AuraCard from "@/components/glass/AuraCard";
+import Qalam from "@/components/glass/Qalam";
 import Sky from "@/components/glass/Sky";
+import JuzNav from "@/components/site/JuzNav";
 import PlayButton from "@/components/site/PlayButton";
 import Reading from "@/components/site/Reading";
+import ReadingHero from "@/components/site/ReadingHero";
 import ReadingTracker from "@/components/site/ReadingTracker";
+import StudyPanel from "@/components/site/StudyPanel";
 import Turn from "@/components/site/Turn";
 import { auraStyle } from "@/lib/aura";
 import { getAyahs } from "@/lib/quran";
@@ -37,25 +40,42 @@ export default async function JuzPage({ params }: Props) {
   const n = +(await params).juz;
   const parts = await Promise.all(spansOfJuz(n).map(async (span) => ({ ...span, ayahs: await getAyahs(span.surah.id, span.from, span.to) })));
 
+  const ayahs = parts.flatMap((p) => p.ayahs);
+  const [first, last] = [ayahs[0], ayahs[ayahs.length - 1]];
+
   return (
-    <div className="mx-auto max-w-[900px] px-3.5 pt-4" style={auraStyle("sky")}>
+    <div className="wide pt-2" style={auraStyle("sky")}>
       <Sky aura="sky" />
       <ReadingTracker />
-      <AuraCard aura="sky" radius={28} className="mb-2 p-5 sm:p-6">
-        <h1 className="text-[clamp(26px,4.4vw,38px)] leading-tight font-bold tracking-[-0.03em]">Juz {n}</h1>
-        <p className="mb-5 text-[15px] tabular-nums">{reach(n)}</p>
-        <PlayButton from={parts[0].ayahs[0].key} what="juz" />
-      </AuraCard>
-      {parts.map(({ surah, ayahs }) => (
-        <section key={surah.id} className="mb-2">
-          <h2 className="flex items-baseline justify-between px-3 pt-4 pb-2">
-            <Link href={surahHref(surah.id)} prefetch={false} className="text-[18px] font-bold tracking-tight">{surah.name}</Link>
-            <span lang="ar" className="arabic text-[25px]">{surah.arabic}</span>
-          </h2>
-          <Reading ayahs={ayahs} />
-        </section>
-      ))}
-      <Turn what="juz" previous={step(n - 1)} next={step(n + 1)} />
+      <ReadingHero aura="sky" number={n} title={`Juz ${n}`} note={reach(n)} ayahs={ayahs}>
+        <PlayButton from={first.key} what="juz" />
+        <Link href={`/page/${first.page}`} prefetch={false} className="chip on-aura"><Qalam name="mushaf" size={18} /> Mushaf</Link>
+      </ReadingHero>
+      <div className="reading-page">
+        <JuzNav current={n} parts={parts.map(({ surah, from }) => ({ id: surah.id, from }))} />
+        <div className="min-w-0">
+          {parts.map(({ surah, ayahs: own }) => (
+            <section key={surah.id} className="mb-2">
+              <h2 className="flex items-baseline justify-between px-2 pt-3 pb-2 first-of-type:pt-1">
+                <Link href={surahHref(surah.id)} prefetch={false} className="section-title">{surah.name}</Link>
+                <span lang="ar" className="arabic text-[30px]">{surah.arabic}</span>
+              </h2>
+              <Reading ayahs={own} />
+            </section>
+          ))}
+          <Turn what="juz" previous={step(n - 1)} next={step(n + 1)} />
+        </div>
+        <StudyPanel
+          ayahs={ayahs}
+          parts={parts.map(({ surah, from, to }) => ({ surah: surah.id, from, to }))}
+          learn={`/learn?juz=${n}`}
+          facts={[
+            ["Surahs", parts.length === 1 ? parts[0].surah.name : `${parts.length}`],
+            ["Ayahs", `${ayahs.length}`],
+            ["Mushaf pages", `${first.page} to ${last.page}`],
+          ]}
+        />
+      </div>
     </div>
   );
 }

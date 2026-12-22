@@ -1,5 +1,6 @@
 "use client";
 
+import { loadTexts as loadQuran } from "@/lib/texts";
 import { useState, useEffect, useCallback } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { SURAH_NAMES } from "@/lib/qcf4";
@@ -15,7 +16,6 @@ import {
   loadMushtabihat,
   filterByJuzRange,
   fetchPairTexts,
-  fetchAyahText,
   shuffle,
   isBookmarked,
   toggleBookmark,
@@ -54,7 +54,7 @@ export default function MushtabihatPage() {
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [showAuth, setShowAuth] = useState(false);
   const [browseSearch, setBrowseSearch] = useState("");
-  const [browseTexts, setBrowseTexts] = useState<Record<string, string>>({});
+  const [texts, setTexts] = useState<string[][] | null>(null);
   const [discoverPairs, setDiscoverPairs] = useState<MushtabihatPair[]>([]);
   const [discoverLoading, setDiscoverLoading] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -63,6 +63,7 @@ export default function MushtabihatPage() {
 
   useEffect(() => {
     loadMushtabihat().then(setAllPairs);
+    loadQuran("ar").then(setTexts, () => {});
 
     import("@/lib/supabase/client").then(({ createClient }) => {
       const supabase = createClient();
@@ -330,6 +331,12 @@ export default function MushtabihatPage() {
     );
   }
 
+  const inRange = filterHidden(filterByJuzRange(allPairs, startJuz, endJuz));
+  const verse = (key: string) => {
+    const [surah, ayah] = key.split(":").map(Number);
+    return texts?.[surah - 1]?.[ayah - 1] ?? "";
+  };
+
   const juzRange = (
     <section className="card grid grid-cols-2 gap-2 p-3.5">
       <JuzSelect
@@ -347,8 +354,8 @@ export default function MushtabihatPage() {
   return (
     <>
       <Sky aura="orchid" />
-      <Screen title="Similar verses" aura="orchid" wide={view !== "select"}>
-        <div className="mx-auto mb-4 max-w-[560px]">
+      <Screen title="Similar verses" aura="orchid" wide>
+        <div className="mb-4 max-w-[640px]">
           <Segments
             label="Mushtabihat"
             options={[
@@ -367,7 +374,7 @@ export default function MushtabihatPage() {
           savedPairs.length === 0 ? (
             <Empty icon="bookmark" title="No saved pairs yet" text="Bookmark pairs during practice to save them here" />
           ) : (
-            <div className="grid gap-2 md:grid-cols-2">
+            <div className="grid gap-2 md:grid-cols-2 2xl:grid-cols-3">
               {savedPairs.map((p) => (
                 <PairCard
                   key={`${p.ayah1}-${p.ayah2}`}
@@ -394,7 +401,7 @@ export default function MushtabihatPage() {
           hiddenPairs.length === 0 ? (
             <Empty icon="eyeOff" title="No hidden pairs" text="Mark pairs as “not useful” during practice to hide them" />
           ) : (
-            <div className="grid gap-2 md:grid-cols-2">
+            <div className="grid gap-2 md:grid-cols-2 2xl:grid-cols-3">
               {hiddenPairs.map((p) => (
                 <PairCard
                   key={`${p.ayah1}-${p.ayah2}`}
@@ -420,7 +427,7 @@ export default function MushtabihatPage() {
           )
         ) : view === "discover" ? (
           <>
-            <div className="mx-auto max-w-[560px] space-y-3">
+            <div className="max-w-[640px] space-y-3">
               <p className="px-2 text-[14px] leading-relaxed text-[var(--muted)]">
                 Search Quran text within a juz range. Type an Arabic phrase to find all verses containing it.
               </p>
@@ -449,7 +456,7 @@ export default function MushtabihatPage() {
               )}
             </div>
 
-            <div className="mt-3 grid gap-2 md:grid-cols-2">
+            <div className="mt-3 grid gap-2 md:grid-cols-2 2xl:grid-cols-3">
               {searchResults.map((r) => (
                 <article key={r.verseKey} className="card p-4">
                   <Ref ayah={r.verseKey} surah={parseInt(r.verseKey.split(":")[0])} />
@@ -460,7 +467,7 @@ export default function MushtabihatPage() {
           </>
         ) : view === "browse" ? (
           <>
-            <div className="field mx-auto mb-3 max-w-[560px]">
+            <div className="field mb-3 max-w-[640px]">
               <Qalam name="search" size={19} />
               <input
                 type="text"
@@ -483,34 +490,16 @@ export default function MushtabihatPage() {
             });
             const filtered = matching.slice(0, 50);
 
-            if (filtered.length > 0) {
-              const needed = new Set<string>();
-              for (const p of filtered) {
-                if (!browseTexts[p.ayah1]) needed.add(p.ayah1);
-                if (!browseTexts[p.ayah2]) needed.add(p.ayah2);
-              }
-              if (needed.size > 0) {
-                const keys = [...needed];
-                Promise.all(keys.map((k) => fetchAyahText(k))).then((texts) => {
-                  setBrowseTexts((prev) => {
-                    const next = { ...prev };
-                    keys.forEach((k, i) => { if (texts[i]) next[k] = texts[i]; });
-                    return next;
-                  });
-                });
-              }
-            }
-
               return filtered.length === 0 ? (
                 <Empty icon="search" title="No pairs found" />
               ) : (
                 <>
-                  <div className="grid gap-2 md:grid-cols-2">
+                  <div className="grid gap-2 md:grid-cols-2 2xl:grid-cols-3">
                     {filtered.map((p) => (
                       <PairCard key={`${p.ayah1}-${p.ayah2}`} pair={p} action={<Tag text={`${p.similarity}%`} strong />}>
                         {[p.ayah1, p.ayah2].map((ayah, i) => (
                           <p key={ayah} className={`arabic verse !text-[21px] ${i ? "border-t border-[var(--hairline)]" : ""}`}>
-                            {browseTexts[ayah] || <span dir="ltr" className="font-sans text-[13px] text-[var(--muted)]">loading...</span>}
+                            {verse(ayah)}
                           </p>
                         ))}
                       </PairCard>
@@ -524,15 +513,16 @@ export default function MushtabihatPage() {
             })()}
           </>
         ) : (
-          <div className="space-y-3">
-            <p className="px-2 text-[14px] leading-relaxed text-[var(--muted)]">
-              Practice identifying similar-looking verses (مشتبهات) that are commonly confused during memorization. Select a juz range and test yourself.
-            </p>
+          <div className="practice">
+            <div className="space-y-2">
+              <p className="px-1 pb-1 text-[15px] leading-relaxed text-[var(--muted)]">
+                Practice identifying similar-looking verses (مشتبهات) that are commonly confused during memorization. Select a juz range and test yourself.
+              </p>
             {juzRange}
-            <AuraCard aura="orchid" core={{ at: [0.5, 0.42], share: [0.46, 0.2] }} className="rise h-52 text-center">
+            <AuraCard aura="orchid" core={{ at: [0.5, 0.42], share: [0.46, 0.2] }} className="rise h-60 text-center">
               <span className="absolute top-[42%] left-1/2 -translate-x-1/2 -translate-y-1/2 text-white">
                 {allPairs.length > 0 ? (
-                  <DotNumber text={`${filterHidden(filterByJuzRange(allPairs, startJuz, endJuz)).length}`} height={36} />
+                  <DotNumber text={`${inRange.length}`} height={36} />
                 ) : (
                   <Spinner label="Loading pairs" />
                 )}
@@ -570,6 +560,22 @@ export default function MushtabihatPage() {
                   <Qalam name="chevronRight" size={18} />
                 </button>
               )}
+            </section>
+            </div>
+            <section aria-label="In this range" className="min-w-0">
+              <div className="mb-3 flex items-baseline justify-between gap-3 px-1">
+                <h2 className="section-title">In this range</h2>
+                <button type="button" className="chip" onClick={() => openTab("browse")}>Browse all {allPairs.length || ""}</button>
+              </div>
+              <div className="grid gap-2 xl:grid-cols-2">
+                {inRange.slice(0, 8).map((p) => (
+                  <PairCard key={`${p.ayah1}-${p.ayah2}`} pair={p} action={p.similarity != null && <Tag text={`${p.similarity}%`} strong />}>
+                    {[p.ayah1, p.ayah2].map((ayah, i) => (
+                      <p key={ayah} className={`arabic verse !text-[23px] ${i ? "border-t border-[var(--hairline)]" : ""}`}>{verse(ayah)}</p>
+                    ))}
+                  </PairCard>
+                ))}
+              </div>
             </section>
           </div>
         )}

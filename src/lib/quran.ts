@@ -100,12 +100,51 @@ export function getWords(surah: number, ayah: number): { arabic: string; ml: str
   return groupAyahWords(arabic, ml).map((g) => ({ arabic: g.arabicWords.join(" "), ml: g.meaning }));
 }
 
+// Some notes in the data are about how to show a pair rather than about its ayahs.
+const noteOf = (note: string) => (note.startsWith("Show context") ? "" : note);
+
 /** Ayahs easily mistaken for this one when reciting from memory. */
 export function getSimilar(key: string): { key: string; note: string }[] {
   const found = new Map<string, string>();
   for (const { ayah1, ayah2, note } of mushtabihat.pairs) {
-    if (ayah1 === key) found.set(ayah2, note);
-    else if (ayah2 === key) found.set(ayah1, note);
+    if (ayah1 === key) found.set(ayah2, noteOf(note));
+    else if (ayah2 === key) found.set(ayah1, noteOf(note));
   }
   return [...found].map(([k, note]) => ({ key: k, note }));
 }
+
+/** The ayahs from one to another that have others like them, with how many. */
+export function getSimilarIn(ayahs: Ayah[]): { key: string; others: string[] }[] {
+  return ayahs.map(({ key }) => ({ key, others: getSimilar(key).map((s) => s.key) })).filter((s) => s.others.length > 0);
+}
+
+/** The words and phrases that come back most often in these ayahs. */
+export function getRecurring(ayahs: Ayah[], most: number): { arabic: string; ml: string; times: number }[] {
+  const found = new Map<string, { arabic: string; ml: string; times: number }>();
+  for (const { surah, number } of ayahs) {
+    for (const { arabic, ml } of getWords(surah, number) ?? []) {
+      if (!ml) continue;
+      // Without the marks for pausing, which change from place to place.
+      const word = arabic.replace(/[\u06d6-\u06dc\u06de\u06e9]/g, "").trim();
+      const now = found.get(word);
+      if (now) now.times++;
+      else found.set(word, { arabic: word, ml, times: 1 });
+    }
+  }
+  return [...found.values()].sort((a, b) => b.times - a.times).slice(0, most);
+}
+
+/** A pair of similar ayahs, short enough to compare at a glance, that changes each day. */
+export function pairOfTheDay() {
+  const short = mushtabihat.pairs.filter((p) => {
+    const [a, b] = [p.ayah1, p.ayah2].map((k) => arabicOf(...(k.split(":").map(Number) as [number, number])));
+    return a !== b && a.length < 170 && b.length < 170;
+  });
+  const { ayah1, ayah2 } = short[Math.floor(Date.now() / 86_400_000) % short.length];
+  return [ayah1, ayah2].map((key) => {
+    const [s, a] = key.split(":").map(Number);
+    return { key, surah: s, ayah: a, arabic: arabicOf(s, a) };
+  });
+}
+
+export const PAIRS = mushtabihat.pairs.length;

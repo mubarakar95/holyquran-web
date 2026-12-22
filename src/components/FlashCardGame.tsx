@@ -182,7 +182,7 @@ export default function FlashCardGame({ scopeType, scopeValue, onBack }: FlashCa
                 {current.wordCount > 1 && (
                   <span className="rounded-full bg-white/20 px-3 py-1 text-[12px] font-semibold">{current.wordCount} words</span>
                 )}
-                <span className="arabic line-clamp-2 text-[34px] leading-[1.9]">{current.arabic}</span>
+                <span className="arabic line-clamp-2 text-[34px] leading-[1.9] lg:text-[64px]">{current.arabic}</span>
                 <span className="text-[13px] opacity-80">
                   {progress.status === "learned"
                     ? "Learned"
@@ -196,8 +196,8 @@ export default function FlashCardGame({ scopeType, scopeValue, onBack }: FlashCa
           <span aria-hidden={!flipped}>
             <AuraCard aura="sage" core={{ inset: 34 }} radius={36}>
               <span className="flex h-full flex-col items-center justify-center gap-2 px-14 text-center text-white">
-                <span className="line-clamp-3 text-[24px] leading-snug font-semibold">{current.malayalam}</span>
-                <span className="arabic text-[20px] leading-loose">{current.arabic}</span>
+                <span className="line-clamp-3 text-[24px] leading-snug font-semibold lg:text-[40px]">{current.malayalam}</span>
+                <span className="arabic text-[20px] leading-loose lg:text-[32px]">{current.arabic}</span>
                 <span className="text-[13px] opacity-80">Appears {current.count}× in Quran</span>
               </span>
             </AuraCard>

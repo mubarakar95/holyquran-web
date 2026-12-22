@@ -13,11 +13,14 @@ export const metadata: Metadata = {
 
 export default function AboutPage() {
   return (
-    <article className="prose card mx-auto mt-8 max-w-[760px]" style={auraStyle("sage")}>
+    <div className="wide pt-8 max-sm:pt-5">
+    <article className="prose card" style={auraStyle("sage")}>
       <Sky aura="sage" />
-      <h1>About {SITE_NAME}</h1>
+      <h1 className="page-title">About {SITE_NAME}</h1>
       <p>{SITE_DESCRIPTION}</p>
 
+      <div className="prose-columns">
+      <section>
       <h2>Translations</h2>
       <p>A translation carries meanings of the Quran, not the Quran itself. For rulings or study, ask a qualified teacher.</p>
       <ul>
@@ -25,6 +28,8 @@ export default function AboutPage() {
       </ul>
       <p>Both are supplied by <a href="https://alquran.cloud">Al Quran Cloud</a>.</p>
 
+      </section>
+      <section>
       <h2>Recitations</h2>
       <ul>
         {RECITERS.map((r) => <li key={r.id}>{r.name}</li>)}
@@ -34,11 +39,16 @@ export default function AboutPage() {
         are from <a href="https://lalithasaram.net">Lalithasaram</a>.
       </p>
 
+      </section>
+      <section>
       <h2>What is kept about you</h2>
       <p>
-        Bookmarks, settings and the place you reached are kept in your own browser. If you sign in under Learn or Similar verses, your progress there is
+        Bookmarks, settings, the ayahs you have read and the place you reached are kept in your own browser. If you sign in under Learn or Similar verses, your progress there is
         also saved to your account.
       </p>
+      </section>
+      </div>
     </article>
+    </div>
   );
 }

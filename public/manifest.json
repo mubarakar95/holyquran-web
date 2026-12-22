@@ -2,7 +2,7 @@
   "name": "Quran Easy Malayalam",
   "short_name": "Quran Easy ML",
   "description": "Read and listen to the Holy Quran with Malayalam translation support",
-  "start_url": "/",
+  "start_url": "/home",
   "display": "standalone",
   "background_color": "#f1f2f5",
   "theme_color": "#dfe7f5",

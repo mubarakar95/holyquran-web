@@ -10,9 +10,10 @@ import QuizMode from "@/components/QuizMode";
 import AuthModal from "@/components/AuthModal";
 import AuraCard from "@/components/glass/AuraCard";
 import DotNumber from "@/components/glass/DotNumber";
-import Qalam from "@/components/glass/Qalam";
+import Qalam, { type QalamName } from "@/components/glass/Qalam";
 import Screen from "@/components/glass/Screen";
 import Sky from "@/components/glass/Sky";
+import Ruler from "@/components/site/Ruler";
 import WaveSeek from "@/components/glass/WaveSeek";
 import { Bead, Meter, Segments, TINTS } from "@/components/glass/kit";
 import type { AuraName } from "@/lib/aura";
@@ -47,7 +48,19 @@ export default function LearnPage() {
     learning: 0,
     newWords: 0,
   });
+  const [sample, setSample] = useState<VocabularyWord[]>([]);
   const [surahMastery, setSurahMastery] = useState<SurahMastery[]>([]);
+
+  // Other pages lead here with a surah or a juz chosen, as in /learn?surah=18.
+  useEffect(() => {
+    const asked = new URLSearchParams(window.location.search);
+    for (const type of ["surah", "juz", "page"] as const) {
+      const value = Number(asked.get(type));
+      // The server cannot know it.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      if (Number.isInteger(value) && value >= 1 && value <= MOST[type]) setScope({ type, value });
+    }
+  }, []);
 
   useEffect(() => {
     const supabase = createClient();
@@ -104,6 +117,7 @@ export default function LearnPage() {
 
       // Scope stats
       const filtered = filterByScope(vocab.words, scope.type, scope.value, vpm);
+      setSample(filtered.slice(0, 18));
       let mastered = 0, learned = 0, learning = 0;
       for (const w of filtered) {
         const p: WordProgress = progress[w.arabic];
@@ -177,7 +191,7 @@ export default function LearnPage() {
             </div>
           </section>
 
-          <div className="grid gap-1.5 md:grid-cols-2">
+          <div className="index-grid">
             {surahMastery.map((s) => (
               <button
                 type="button"
@@ -216,106 +230,113 @@ export default function LearnPage() {
 
   const most = MOST[scope.type];
 
-  // One column on a phone, in this order; two on anything wider.
   return (
     <>
       <Sky aura="sage" />
-      <Screen title="Learn Quranic Vocabulary" aura="sage" wide>
-        <div className="flex flex-col gap-3 md:grid md:grid-cols-2 md:items-start">
-          <div className="contents md:flex md:flex-col md:gap-3">
-            {overallTotal > 0 && (
-              <AuraCard
-                aura="spark"
-                core={{ spot: [54, 48], size: 48 }}
-                onClick={() => setView("mastery")}
-                className="rise order-1 h-24 w-full text-left"
-              >
-                <span className="flex h-full items-center pr-3.5">
-                  <span className="flex w-[108px] shrink-0 justify-center text-white">
-                    <DotNumber text={`${masteredCount}`} height={20} />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[16px] font-bold tracking-tight">Surahs Mastered</span>
-                    <span className="block text-[13px] opacity-75 tabular-nums">{overallMastered}/{overallTotal} words mastered</span>
-                  </span>
-                  <Bead icon="chevronRight" size={34} />
+      <Screen title="Learn the words" aura="sage" wide>
+        <div className="bento">
+          <section className="card flex flex-col gap-3 p-5 lg:col-span-4 lg:row-span-2">
+            <h2 className="section-title">What to learn</h2>
+            <Segments
+              label="Select Scope"
+              options={[
+                { value: "surah", label: "Surah" },
+                { value: "juz", label: "Juz" },
+                { value: "page", label: "Page" },
+                { value: "all", label: "All Words" },
+              ]}
+              value={scope.value === 0 ? "all" : scope.type}
+              onChange={(t) =>
+                setScope((s) => (t === "all" ? { type: "surah", value: 0 } : { type: t, value: Math.min(s.value || 1, MOST[t]) }))
+              }
+            />
+            {scope.value !== 0 && (
+              <label className="field">
+                <Qalam name="search" size={19} />
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  aria-label={`Which ${scope.type}`}
+                  min={1}
+                  max={most}
+                  value={scope.value}
+                  onChange={(e) => setScope((s) => ({ ...s, value: parseInt(e.target.value) || 1 }))}
+                />
+                <span className="shrink-0 text-[14px] text-[var(--muted)]">
+                  {scope.type === "surah" ? SURAH_NAMES[scope.value]?.englishName : `of ${most}`}
                 </span>
-              </AuraCard>
+              </label>
             )}
-
-            <section className="card rise order-2 space-y-3 p-3.5" style={{ "--i": 1 } as React.CSSProperties}>
-              <Segments
-                label="Select Scope"
-                options={[
-                  { value: "surah", label: "Surah" },
-                  { value: "juz", label: "Juz" },
-                  { value: "page", label: "Page" },
-                  { value: "all", label: "All Words" },
+            <div className="my-auto py-4">
+              <DotNumber text={progressStats.total.toLocaleString("en")} height={56} />
+              <p className="mt-3 text-[15px] text-[var(--muted)]">words here, {progressStats.mastered + progressStats.learned} of them known to you</p>
+              <Meter
+                className="mt-4"
+                parts={[
+                  { share: share(progressStats.mastered, progressStats.total), colour: TINTS.older },
+                  { share: share(progressStats.learned, progressStats.total), colour: TINTS.fresh },
                 ]}
-                value={scope.value === 0 ? "all" : scope.type}
-                onChange={(t) =>
-                  setScope((s) => (t === "all" ? { type: "surah", value: 0 } : { type: t, value: Math.min(s.value || 1, MOST[t]) }))
-                }
               />
-              {scope.value !== 0 && (
-                <label className="field">
-                  <Qalam name="search" size={19} />
-                  <input
-                    type="number"
-                    inputMode="numeric"
-                    aria-label={`Which ${scope.type}`}
-                    min={1}
-                    max={most}
-                    value={scope.value}
-                    onChange={(e) => setScope((s) => ({ ...s, value: parseInt(e.target.value) || 1 }))}
-                  />
-                  <span className="shrink-0 text-[14px] text-[var(--muted)]">
-                    {scope.type === "surah" ? SURAH_NAMES[scope.value]?.englishName : `of ${most}`}
-                  </span>
-                </label>
-              )}
-              <p className="pl-2 text-[13px] text-[var(--muted)] tabular-nums">{progressStats.total} words</p>
-            </section>
-
-            <div className="rise order-4 grid grid-cols-2 gap-2" style={{ "--i": 4 } as React.CSSProperties}>
-              <Stat aura="sage" name="Mastered" value={progressStats.mastered} />
-              <Stat aura="sky" name="Learned" value={progressStats.learned} />
-              <Stat aura="clay" name="Learning" value={progressStats.learning} />
-              <Stat aura="orchid" name="New" value={progressStats.newWords} />
             </div>
+            <div className="flex items-center gap-3 border-t border-[var(--hairline)] pt-3">
+              <span className="text-[14px]">Quiz Questions</span>
+              <WaveSeek
+                label="Quiz Questions"
+                min={5}
+                max={50}
+                step={5}
+                value={questionCount}
+                onChange={(e) => setQuestionCount(parseInt(e.target.value))}
+              />
+              <span className="w-6 text-right text-[15px] font-bold tabular-nums">{questionCount}</span>
+            </div>
+          </section>
+
+          <Start aura="sky" icon="cards" title="Flash Cards" note="See a word, recall it, turn it over" onClick={() => setView("flashcard")} />
+          <Start aura="orchid" icon="quiz" title="Start Quiz" note={`${questionCount} questions, four answers each`} onClick={() => setView("quiz")} />
+
+          <div className="grid grid-cols-2 gap-2 lg:col-span-8 lg:grid-cols-4">
+            <Stat aura="sage" name="Mastered" value={progressStats.mastered} />
+            <Stat aura="sky" name="Learned" value={progressStats.learned} />
+            <Stat aura="clay" name="Learning" value={progressStats.learning} />
+            <Stat aura="orchid" name="New" value={progressStats.newWords} />
           </div>
 
-          <div className="contents md:flex md:flex-col md:gap-3">
-            <div className="rise order-3 space-y-2" style={{ "--i": 2 } as React.CSSProperties}>
-              <div className="grid grid-cols-2 gap-2">
-                <AuraCard aura="sky" onClick={() => setView("flashcard")} className="h-32 w-full p-3.5 text-left">
-                  <span className="flex h-full flex-col justify-between">
-                    <Bead icon="cards" />
-                    <span className="text-[17px] font-bold tracking-tight">Flash Cards</span>
-                  </span>
-                </AuraCard>
-                <AuraCard aura="orchid" onClick={() => setView("quiz")} className="h-32 w-full p-3.5 text-left">
-                  <span className="flex h-full flex-col justify-between">
-                    <Bead icon="quiz" />
-                    <span className="text-[17px] font-bold tracking-tight">Start Quiz</span>
-                  </span>
-                </AuraCard>
-              </div>
-              <div className="card flex items-center gap-3 !rounded-[24px] px-4 py-2">
-                <span className="text-[14px]">Quiz Questions</span>
-                <WaveSeek
-                  label="Quiz Questions"
-                  min={5}
-                  max={50}
-                  step={5}
-                  value={questionCount}
-                  onChange={(e) => setQuestionCount(parseInt(e.target.value))}
-                />
-                <span className="w-6 text-right text-[15px] font-bold tabular-nums">{questionCount}</span>
-              </div>
-            </div>
+          <section className="card p-5 lg:col-span-8">
+            <h2 className="section-title">Words you will meet</h2>
+            <ul className="words-list">
+              {sample.map((w, i) => (
+                <li key={i}>
+                  <span lang="ml" className="min-w-0 text-[14px] leading-snug text-[var(--muted)]">{w.malayalam}</span>
+                  <span lang="ar" className="arabic shrink-0 text-[24px] leading-[1.8]">{w.arabic}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
 
-            <section className="card rise order-5 !rounded-[24px] px-4 py-2.5" style={{ "--i": 5 } as React.CSSProperties}>
+          <div className="flex flex-col gap-2 lg:col-span-4">
+            <section className="card flex flex-1 flex-col p-5">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h2 className="section-title">Surahs Mastered</h2>
+                  <p className="mt-1 text-[14px] text-[var(--muted)] tabular-nums">{overallMastered}/{overallTotal} words mastered</p>
+                </div>
+                <DotNumber text={`${masteredCount}`} height={34} />
+              </div>
+              {surahMastery.length > 0 && (
+                <Ruler
+                  className="mt-auto"
+                  label="Words known in each surah"
+                  heights={surahMastery.map((s) => 0.1 + 0.9 * Math.sqrt(s.total / Math.max(...surahMastery.map((x) => x.total), 1)))}
+                  fill={(i) => share(surahMastery[i].mastered + surahMastery[i].learned, surahMastery[i].total)}
+                  colour={() => "var(--mid)"}
+                  text={(i) => `${surahMastery[i].englishName}, ${surahMastery[i].total} words`}
+                  onPick={(i) => setScope({ type: "surah", value: i + 1 })}
+                />
+              )}
+              <button type="button" className="chip mt-4 w-full" onClick={() => setView("mastery")}>See every surah</button>
+            </section>
+            <section className="card !rounded-[24px] px-4 py-2.5">
               {user ? (
                 <div className="flex items-center gap-3">
                   <span className="min-w-0 flex-1">
@@ -348,6 +369,20 @@ export default function LearnPage() {
         <AuthModal open={showAuth} onClose={() => setShowAuth(false)} onAuth={(u) => setUser(u)} />
       </Screen>
     </>
+  );
+}
+
+function Start({ aura, icon, title, note, onClick }: { aura: AuraName; icon: QalamName; title: string; note: string; onClick: () => void }) {
+  return (
+    <AuraCard aura={aura} onClick={onClick} radius={32} className="min-h-60 w-full p-5 text-left lg:col-span-4">
+      <span className="flex h-full flex-col justify-between gap-8">
+        <Bead icon={icon} size={52} />
+        <span>
+          <span className="block text-[clamp(24px,2.2vw,34px)] leading-none font-bold tracking-[-0.035em]">{title}</span>
+          <span className="mt-2 block text-[15px]">{note}</span>
+        </span>
+      </span>
+    </AuraCard>
   );
 }
 

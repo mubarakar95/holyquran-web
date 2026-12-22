@@ -33,16 +33,17 @@ export default function SurahBrowser() {
   const listed = by === "order" ? [...found].sort((a, b) => a.order - b.order) : found;
 
   return (
-    <section id="surahs" aria-label="Surahs">
-      <div className="mb-3 flex flex-wrap items-center gap-2">
-        <h2 className="title mr-auto pl-1">{by === "juz" ? "30 juz" : "114 surahs"}</h2>
+    <section id="surahs" aria-label="Surahs" className="dark band">
+      <div className="wide">
+      <div className="mb-6 flex flex-wrap items-end gap-3">
+        <h2 className="page-title mr-auto">{by === "juz" ? "30 juz" : "114 surahs"}</h2>
         {by !== "juz" && (
-          <label className="field w-[210px] max-sm:order-last max-sm:w-full">
+          <label className="field w-[240px] max-sm:order-last max-sm:w-full">
             <Qalam name="search" size={18} />
             <input type="search" aria-label="Filter surahs" placeholder="Filter surahs" value={query} onChange={(e) => setQuery(e.target.value)} />
           </label>
         )}
-        <div className="w-[330px] max-sm:w-full">
+        <div className="w-[340px] max-sm:w-full">
           <Segments
             label="Browse by"
             options={[{ value: "surah", label: "Surah" }, { value: "juz", label: "Juz" }, { value: "order", label: "Revelation" }]}
@@ -53,7 +54,7 @@ export default function SurahBrowser() {
       </div>
 
       {by === "juz" ? (
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="index-grid">
           {JUZ_STARTS.map((_, i) => (
             <div key={i} className="card p-4">
               <Link href={`/juz/${i + 1}`} prefetch={false} className="mb-1.5 flex items-center justify-between text-[15px] font-bold">
@@ -73,12 +74,13 @@ export default function SurahBrowser() {
           ))}
         </div>
       ) : listed.length ? (
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="index-grid">
           {listed.map((s) => <SurahLink key={s.id} surah={s} number={by === "order" ? s.order : s.id} />)}
         </div>
       ) : (
         <p className="py-14 text-center text-[15px] text-[var(--muted)]">No surah is called “{query.trim()}”.</p>
       )}
+      </div>
     </section>
   );
 }

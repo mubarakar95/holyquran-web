@@ -219,15 +219,16 @@ export default function QuizMode({ scopeType, scopeValue, questionCount, onBack 
         parts={[{ share: (currentIdx + 1) / questions.length, colour: "linear-gradient(90deg, var(--mid), var(--glow))" }]}
       />
 
-      <AuraCard aura="sky" core={{ inset: 30 }} radius={36} className="h-52">
+      <div className="grid gap-4 lg:grid-cols-2">
+      <AuraCard aura="sky" core={{ inset: 34 }} radius={36} className="h-52 lg:h-full lg:min-h-[400px]">
         <div key={currentIdx} className="flex h-full animate-[appear_0.4s] flex-col items-center justify-center gap-1 px-12 text-center text-white">
           <p className="text-[13px] opacity-80">What does this mean in Malayalam?</p>
-          <p className="arabic text-[34px] leading-[1.9]">{q.word.arabic}</p>
+          <p className="arabic text-[34px] leading-[1.9] lg:text-[52px]">{q.word.arabic}</p>
           {q.word.wordCount > 1 && <p className="text-[12px] opacity-80">({q.word.wordCount} words)</p>}
         </div>
       </AuraCard>
 
-      <div key={currentIdx} className="mt-4 space-y-2">
+      <div key={currentIdx} className="grid gap-2">
         {q.options.map((opt, i) => {
           const right = selected !== null && i === q.correctIndex;
           const wrong = i === selected && !right;
@@ -252,6 +253,7 @@ export default function QuizMode({ scopeType, scopeValue, questionCount, onBack 
             </button>
           );
         })}
+      </div>
       </div>
 
       <p className={`mt-4 text-center text-[13px] text-[var(--muted)] max-md:hidden ${selected === null ? "" : "invisible"}`}>

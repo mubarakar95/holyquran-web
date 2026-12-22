@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { SITE_NAME } from "@/lib/site";
+import { HOME, SITE_NAME } from "@/lib/site";
 import { useState, useCallback, useEffect, useRef, useMemo } from "react";
 import MushafPage from "@/components/MushafPage";
 import AudioPlayer from "@/components/AudioPlayer";
@@ -21,6 +21,7 @@ import Qalam from "@/components/glass/Qalam";
 import Sky from "@/components/glass/Sky";
 import { IconButton } from "@/components/glass/kit";
 import { auraOfSurah, auraStyle, type Theme } from "@/lib/aura";
+import { markRead } from "@/lib/record";
 import { THEMES } from "@/lib/theme";
 
 const THEME_NAMES: Record<Theme, string> = { light: "Light", creme: "Parchment", dark: "Dark" };
@@ -431,6 +432,13 @@ export default function Reader() {
     return [...leftAyahs, ...rightAyahs];
   }, [effectiveTwoPageMode, pageData?.ayahs, pageDataRight?.ayahs]);
 
+  // A page that has been open this long has been read.
+  useEffect(() => {
+    if (!ayahs.length) return;
+    const read = setTimeout(() => markRead(ayahs.map((a) => `${a.surah.number}:${a.numberInSurah}`)), 20_000);
+    return () => clearTimeout(read);
+  }, [ayahs]);
+
   const surahName = pageData?.ayahs[0]?.surah.englishName;
   const juzNumber = pageData?.ayahs[0]?.juz;
   const aura = auraOfSurah(pageData?.ayahs[0]?.surah.number ?? 1);
@@ -490,7 +498,7 @@ export default function Reader() {
     <div className="mobile-layout">
       <header className="mobile-header">
         <div className="glass min-w-0 pr-4 pl-px">
-          <Link href="/" className="icon-btn" aria-label="Quran home" title="Quran home">
+          <Link href={HOME} className="icon-btn" aria-label="Quran home" title="Quran home">
             <Qalam name="ornament" size={21} nuqta="var(--accent)" />
           </Link>
           <IconButton icon="lines" label="Open menu" onClick={() => setSidebarOpen(true)} />

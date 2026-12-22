@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { QalamName } from "@/components/glass/Qalam";
+import { HOME } from "@/lib/site";
 
 export const PLACES: { href: string; label: string; icon: QalamName; within: RegExp }[] = [
-  { href: "/", label: "Quran", icon: "ornament", within: /^\/($|surah|juz|search)/ },
+  { href: HOME, label: "Quran", icon: "ornament", within: /^\/(home|surah|juz|search)/ },
   { href: "/mushaf", label: "Mushaf", icon: "mushaf", within: /^\/(mushaf|page)/ },
   { href: "/learn", label: "Learn", icon: "cards", within: /^\/learn/ },
   { href: "/mushtabihat", label: "Similar verses", icon: "compare", within: /^\/mushtabihat/ },

@@ -1,11 +1,11 @@
 import type { MetadataRoute } from "next";
 import { surahHref } from "@/lib/search";
-import { SITE_URL } from "@/lib/site";
+import { HOME, SITE_URL } from "@/lib/site";
 import { JUZ_STARTS, SURAHS } from "@/lib/surahs";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const paths = [
-    "/",
+    HOME,
     "/mushaf",
     "/learn",
     "/mushtabihat",

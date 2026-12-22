@@ -20,24 +20,196 @@ html[data-ml="off"] .in-ml {
   outline-offset: 2px;
 }
 
+/* -------------------------------------------------------------- the page */
+
+/* The width of the site, as wide as the window up to a point. */
+.wide {
+  width: 100%;
+  max-width: 1720px;
+  margin-inline: auto;
+  padding-inline: clamp(12px, 2.2vw, 40px);
+}
+.page-title {
+  font-size: clamp(34px, 4.3vw, 68px);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.045em;
+}
+.section-title {
+  font-size: clamp(22px, 1.9vw, 30px);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+.bento {
+  display: grid;
+  gap: 8px;
+}
+@media (min-width: 640px) and (max-width: 1023px) {
+  .bento {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .bento > :is(.continue, .reading, .lg\:col-span-6) {
+    grid-column: span 2;
+  }
+}
+@media (min-width: 1024px) {
+  .bento {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+}
+
+/* A dark band across the window. Everything in it wears the dark theme. */
+.band,
+.site-footer {
+  color: var(--foreground);
+  background: #131417;
+}
+html.creme :is(.band, .site-footer) {
+  background: #231c13;
+}
+html.dark :is(.band, .site-footer) {
+  background: #0d0d10;
+}
+.band {
+  margin-top: 56px;
+  padding: clamp(32px, 4vw, 64px) 0 24px;
+  border-radius: clamp(28px, 3vw, 48px) clamp(28px, 3vw, 48px) 0 0;
+}
+.index-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 268px), 1fr));
+  gap: 8px;
+}
+
+/* ---------------------------------------------------------------- charts */
+
+.figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px clamp(20px, 3.4vw, 60px);
+}
+.figure {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.figure-tag {
+  margin-top: -5px;
+  padding: 3px 9px;
+  border-radius: 100px;
+  color: var(--on-pill);
+  background: var(--pill);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.quran-ruler {
+  padding: 16px 22px 14px;
+}
+.ruler {
+  position: relative;
+  padding-top: 40px;
+  border-radius: 14px;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+.ruler > svg {
+  display: block;
+  width: 100%;
+  height: clamp(56px, 6vw, 92px);
+}
+.ruler-mark {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.ruler-mark::after {
+  content: "";
+  position: absolute;
+  top: 30px;
+  bottom: 0;
+  left: var(--at);
+  width: 1.5px;
+  background: currentColor;
+}
+.ruler-mark > span {
+  position: absolute;
+  top: 0;
+  left: clamp(0px, var(--at) - 100px, 100% - 200px);
+  width: 200px;
+  overflow: hidden;
+  padding: 5px 10px;
+  border-radius: 100px;
+  color: var(--on-pill);
+  background: var(--pill);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.ruler.on-aura .ruler-mark > span {
+  color: #fff;
+  background: var(--core);
+}
+.nuqta {
+  width: 8px;
+  height: 8px;
+  rotate: 45deg;
+}
+.continue {
+  min-height: 400px;
+}
+.week-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 100px;
+  background: var(--track);
+}
+.week-dot.lit {
+  background: var(--accent);
+}
+.listen {
+  padding: 14px 16px;
+  text-align: right;
+}
+.listen.here {
+  background: linear-gradient(225deg, var(--edge), var(--shift));
+  color: #1e141c;
+  --muted: #1e141cc4;
+}
+
 /* ---------------------------------------------------------------- header */
 
 .site-header {
   position: sticky;
   top: 0;
   z-index: 40;
-  padding: calc(8px + env(safe-area-inset-top, 0px)) 14px 0;
+}
+/* The page dims into the header instead of passing under an edge. */
+.site-header::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 -14px;
+  background: linear-gradient(color-mix(in srgb, var(--background) 74%, transparent), color-mix(in srgb, var(--background) 46%, transparent));
+  -webkit-backdrop-filter: blur(22px) saturate(1.5);
+  backdrop-filter: blur(22px) saturate(1.5);
+  -webkit-mask: linear-gradient(#000 74%, transparent);
+  mask: linear-gradient(#000 74%, transparent);
 }
 .site-bar {
+  position: relative;
   z-index: 1;
   display: flex;
   align-items: center;
   gap: 10px;
-  max-width: 1152px;
-  height: 56px;
+  max-width: 1720px;
+  height: calc(68px + env(safe-area-inset-top, 0px));
   margin-inline: auto;
-  padding: 0 8px 0 18px;
-  border-radius: 100px;
+  padding: env(safe-area-inset-top, 0px) clamp(12px, 2.2vw, 40px) 0;
 }
 .wordmark {
   display: flex;
@@ -51,10 +223,10 @@ html[data-ml="off"] .in-ml {
 .site-nav {
   display: flex;
   gap: 2px;
-  margin-left: 10px;
+  margin-left: clamp(4px, 2vw, 36px);
 }
 .site-nav a {
-  padding: 8px 12px;
+  padding: 9px 15px;
   border-radius: 100px;
   color: var(--muted);
   font-size: 14px;
@@ -63,14 +235,14 @@ html[data-ml="off"] .in-ml {
   transition: background 0.2s, color 0.2s;
 }
 .site-nav a[aria-current] {
-  color: var(--foreground);
-  background: var(--track);
+  color: var(--on-pill);
+  background: var(--pill);
 }
 .site-menu {
   position: absolute;
-  top: calc(100% + 8px);
-  right: 14px;
-  left: 14px;
+  top: 100%;
+  right: 12px;
+  left: 12px;
   padding: 6px;
   border-radius: 28px;
   background: var(--surface);
@@ -173,31 +345,90 @@ html[data-ml="off"] .in-ml {
 .dark .surah-number {
   background: color-mix(in srgb, var(--tint) 34%, #1c1c20);
 }
-.with-aside {
+/* The ayahs, between a list of the others and what there is to study. */
+.reading-page,
+.ayah-page {
   display: grid;
   gap: 8px;
-  max-width: 1180px;
-  margin-inline: auto;
-  padding: 12px 14px 0;
 }
-.surah-nav {
+.search-page > .surah-nav,
+.reading-page > .surah-nav {
   display: none;
 }
-@media (min-width: 1024px) {
-  .with-aside {
-    grid-template-columns: 236px minmax(0, 1fr);
-    align-items: start;
-  }
-  .surah-nav {
-    position: sticky;
-    top: 76px;
-    display: flex;
-    flex-direction: column;
-    height: calc(100dvh - 90px);
-    overflow: hidden;
+.study {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+}
+@media (min-width: 640px) and (max-width: 1279px) {
+  .study {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-.surah-nav a {
+@media (min-width: 1024px) {
+  .reading-page,
+  .search-page {
+    display: grid;
+    grid-template-columns: 236px minmax(0, 1fr);
+    gap: 8px;
+    align-items: start;
+  }
+  :is(.reading-page, .search-page) > .surah-nav {
+    position: sticky;
+    top: 78px;
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100dvh - 90px);
+    overflow: hidden;
+  }
+  .reading-page > .study {
+    grid-column: 2;
+  }
+  .ayah-page {
+    grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  }
+}
+@media (min-width: 1280px) {
+  .reading-page {
+    grid-template-columns: 236px minmax(0, 1fr) 316px;
+  }
+  .reading-page > .study {
+    position: sticky;
+    top: 78px;
+    grid-column: 3;
+    max-height: calc(100dvh - 90px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-radius: 28px;
+    scrollbar-width: none;
+  }
+}
+.facts {
+  padding: 8px 20px;
+  font-size: 14px;
+}
+.facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+}
+.facts > div + div {
+  border-top: 1px solid var(--hairline);
+}
+.facts dt {
+  color: var(--muted);
+}
+.facts dd {
+  font-weight: 600;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.surah-nav :is(a, button) {
+  width: 100%;
+  gap: 8px;
+  cursor: pointer;
+  text-align: left;
   display: flex;
   align-items: center;
   min-height: 38px;
@@ -205,12 +436,32 @@ html[data-ml="off"] .in-ml {
   border-radius: 18px;
   font-size: 14px;
 }
-.surah-nav a[aria-current] {
+.surah-nav button > span:last-child {
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.surah-nav :is([aria-current], [aria-pressed="true"]) {
   background: var(--track);
   font-weight: 700;
 }
 
 /* On coloured glass, which is light in every theme. */
+.on-aura-actions {
+  padding: 3px 6px 3px 3px;
+  border-radius: 100px;
+  background: #ffffff8c;
+}
+.on-aura-actions .ayah-actions {
+  margin: 0;
+}
+.on-aura-actions .icon-btn {
+  color: #1e141c;
+}
+.on-aura-actions .icon-btn.on {
+  background: #fff;
+}
+
 .aura-card :is(.chip.on-aura, .ayah-jump) {
   min-height: 48px;
   color: #1e141c;
@@ -316,6 +567,35 @@ html[data-ml="off"] .in-ml {
   line-height: 1.85;
 }
 
+/* With room for both, the Arabic stands beside its meaning. */
+.reading {
+  container-type: inline-size;
+}
+@container (min-width: 700px) {
+  .ayah {
+    display: grid;
+    grid-template: "head arabic" auto "meanings arabic" 1fr / minmax(0, 1fr) minmax(0, 1.12fr);
+    column-gap: 36px;
+    padding: 22px 0 26px;
+  }
+  .ayah-head {
+    grid-area: head;
+  }
+  .ayah-arabic {
+    grid-area: arabic;
+    padding: 0;
+  }
+  .ayah-meanings {
+    grid-area: meanings;
+  }
+  .ayah-actions {
+    margin-right: 0;
+  }
+  html[data-en="off"][data-ml="off"] .ayah {
+    grid-template: "head arabic" auto / 210px minmax(0, 1fr);
+  }
+}
+
 /* Arabic alone, running on. */
 html[data-flow="on"] .reading-ayahs {
   direction: rtl;
@@ -332,10 +612,39 @@ html[data-flow="on"] .reading-ayahs .ayah {
   border-radius: 10px;
   background: color-mix(in srgb, var(--mid) calc(var(--lit, 0) * 24%), transparent);
 }
-html[data-flow="on"] .reading-ayahs :is(.ayah::before, .ayah-head, .ayah-meaning) {
+html[data-flow="on"] .reading-ayahs .ayah::before,
+html[data-flow="on"] .reading-ayahs :is(.ayah-head, .ayah-meanings) {
   display: none;
 }
 
+.words-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+  gap: 0 28px;
+  margin-top: 10px;
+}
+.words-list > li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--hairline);
+}
+.practice {
+  display: grid;
+  gap: 24px;
+}
+@media (min-width: 1024px) {
+  .practice {
+    grid-template-columns: 400px minmax(0, 1fr);
+    align-items: start;
+  }
+  .practice > :first-child {
+    position: sticky;
+    top: 84px;
+  }
+}
 .words {
   display: flex;
   flex-wrap: wrap;
@@ -370,6 +679,10 @@ html[data-flow="on"] .reading-ayahs :is(.ayah::before, .ayah-head, .ayah-meaning
 
 .site-footer {
   margin-top: 56px;
+}
+.band + .site-footer,
+main:has(.band) + .site-footer {
+  margin-top: 0;
   border-top: 1px solid var(--hairline);
 }
 .site-footer a {
@@ -378,24 +691,33 @@ html[data-flow="on"] .reading-ayahs :is(.ayah::before, .ayah-head, .ayah-meaning
   color: var(--muted);
 }
 .prose {
-  padding: 28px;
+  padding: clamp(20px, 3vw, 48px);
   font-size: 16px;
   line-height: 1.7;
 }
-.prose > :is(h1, h2) {
+.prose > h1 + p {
+  max-width: 60ch;
+  margin-top: 18px;
+  font-size: clamp(17px, 1.5vw, 22px);
+  line-height: 1.5;
+}
+.prose-columns {
+  display: grid;
+  gap: 28px clamp(28px, 4vw, 64px);
+  margin-top: 40px;
+}
+@media (min-width: 900px) {
+  .prose-columns {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.prose h2 {
+  margin-bottom: 8px;
+  font-size: 20px;
   font-weight: 700;
   letter-spacing: -0.02em;
-  line-height: 1.2;
 }
-.prose > h1 {
-  margin-bottom: 12px;
-  font-size: 30px;
-}
-.prose > h2 {
-  margin: 28px 0 6px;
-  font-size: 19px;
-}
-.prose > ul {
+.prose ul {
   margin: 8px 0;
   padding-left: 20px;
   list-style: disc;
@@ -406,7 +728,7 @@ html[data-flow="on"] .reading-ayahs :is(.ayah::before, .ayah-head, .ayah-meaning
 }
 
 @media (hover: hover) {
-  :is(.site-nav, .surah-nav) a:hover,
+  :is(.site-nav a, .surah-nav a, .surah-nav button):hover:not([aria-current]),
   .search-options > li:hover {
     background: var(--track);
   }
@@ -416,16 +738,14 @@ html[data-flow="on"] .reading-ayahs :is(.ayah::before, .ayah-head, .ayah-meaning
 }
 
 @media (max-width: 639px) {
-  .site-header {
-    padding-inline: 10px;
-  }
-  .site-menu {
-    right: 10px;
-    left: 10px;
-  }
   .site-bar {
-    height: 52px;
-    padding-left: 14px;
+    height: calc(60px + env(safe-area-inset-top, 0px));
+  }
+  .quran-ruler {
+    padding-inline: 16px;
+  }
+  .continue {
+    min-height: 340px;
   }
   .reading {
     padding: 0 16px;

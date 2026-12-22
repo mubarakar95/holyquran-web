@@ -11,9 +11,8 @@ export const metadata: Metadata = {
 
 export default function BookmarksPage() {
   return (
-    <div className="mx-auto max-w-[800px] px-3.5 pt-8" style={auraStyle("orchid")}>
+    <div className="wide pt-8 max-sm:pt-5" style={auraStyle("orchid")}>
       <Sky aura="orchid" />
-      <h1 className="mb-4 px-1 text-[clamp(26px,4.4vw,38px)] leading-tight font-bold tracking-[-0.03em]">Bookmarks</h1>
       <Bookmarks />
     </div>
   );

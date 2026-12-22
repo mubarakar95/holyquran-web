@@ -1123,6 +1123,12 @@ button.row:disabled {
   perspective: 1200px;
   cursor: pointer;
 }
+@media (min-width: 1024px) {
+  .flip {
+    height: min(480px, 100dvh - 330px);
+    min-height: 300px;
+  }
+}
 .flip > * {
   position: absolute;
   inset: 0;

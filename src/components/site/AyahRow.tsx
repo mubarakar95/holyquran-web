@@ -17,8 +17,10 @@ export default function AyahRow({ ayah }: { ayah: Ayah }) {
       <p lang="ar" className="arabic ayah-arabic">
         <span data-copy>{ayah.arabic}</span> <span className="ayah-end">{`\u06dd${toArabicDigits(ayah.number)}`}</span>{" "}
       </p>
-      <p lang="en" data-copy className="ayah-meaning in-en">{ayah.en}</p>
-      <p lang="ml" data-copy className="ayah-meaning in-ml">{ayah.ml}</p>
+      <div className="ayah-meanings">
+        <p lang="en" data-copy className="ayah-meaning in-en">{ayah.en}</p>
+        <p lang="ml" data-copy className="ayah-meaning in-ml">{ayah.ml}</p>
+      </div>
     </article>
   );
 }
