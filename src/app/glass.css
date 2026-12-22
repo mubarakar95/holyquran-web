@@ -211,7 +211,7 @@
 .segments > button {
   position: relative;
   min-height: 36px;
-  padding: 0 6px;
+  padding: 0 3px;
   overflow: hidden;
   border-radius: 100px;
   color: var(--muted);
@@ -1101,30 +1101,85 @@ button.row:disabled {
   position: sticky;
   top: calc(8px + env(safe-area-inset-top, 0px));
   z-index: 20;
-  margin-inline: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
   width: calc(100% - 28px);
-  border-radius: 30px;
+  height: 48px;
+  margin: 8px auto 0;
+  padding: 0 4px;
+  border-radius: 100px;
+  font-variant-numeric: tabular-nums;
 }
 .arabic {
   direction: rtl;
   font-family: "Amiri Quran", "Amiri", "Noto Naskh Arabic", "Traditional Arabic", serif;
 }
-.differs {
-  padding: 0 0.18em;
+.verse {
+  font-size: 24px;
+  line-height: 2.1;
+  text-align: right;
+}
+.found {
+  padding: 0 0.15em;
   border-radius: 0.3em;
-  background: color-mix(in srgb, var(--tint, var(--amber)) 26%, transparent);
-  color: color-mix(in srgb, var(--tint, var(--amber)) 60%, var(--foreground));
+  background: color-mix(in srgb, var(--accent) 24%, transparent);
 }
 
-/* The flash card, and its other side. */
+/* The flash card has two faces, and turns from one to the other. */
 .flip {
   position: relative;
+  display: block;
   width: 100%;
+  height: 300px;
+  border-radius: 36px;
   perspective: 1200px;
+  cursor: pointer;
 }
 .flip > * {
-  backface-visibility: hidden;
+  position: absolute;
+  inset: 0;
   -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.flip > :last-child,
+.flip[aria-pressed="true"] > :first-child {
+  transform: rotateY(-180deg);
+}
+.flip[aria-pressed="true"] > :last-child {
+  transform: none;
+}
+/* With a transform of its own, the card would be drawn even when the face it is on is turned away. */
+.flip .aura-card {
+  height: 100%;
+  transform: none;
+}
+
+/* An answer to choose, and what came of it. */
+.answer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 58px;
+  padding: 9px 16px 9px 11px;
+  border-radius: 24px;
+  font-size: 15px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+.answer:disabled {
+  cursor: default;
+}
+.answer.right {
+  box-shadow: inset 0 0 0 2px var(--accent);
+  background: color-mix(in srgb, var(--accent) 20%, var(--card-from));
+}
+.answer.wrong {
+  box-shadow: inset 0 0 0 2px var(--rose);
+  background: color-mix(in srgb, var(--rose) 18%, var(--card-from));
 }
 
 /* ------------------------------------------------------------ preferences */

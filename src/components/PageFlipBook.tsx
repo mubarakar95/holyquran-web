@@ -129,6 +129,15 @@ export default function PageFlipBook({
     }
   }, []);
 
+  // turn.js only resizes the pages it has mounted: the rest would come in later at their old size
+  const resizeBook = useCallback((width: number, height: number, isDouble: boolean) => {
+    bookRef.current.turn("size", width, height);
+    for (const slot of slotMapRef.current.values()) {
+      slot.style.width = `${isDouble ? width / 2 : width}px`;
+      slot.style.height = `${height}px`;
+    }
+  }, []);
+
   // Initialize Turn.js
   useEffect(() => {
     let cancelled = false;
@@ -268,7 +277,7 @@ export default function PageFlipBook({
     if ($book.turn("display") !== targetDisplay) {
       const { width, height } = computeDimensions(twoPageMode);
       $book.turn("display", targetDisplay);
-      $book.turn("size", width, height);
+      resizeBook(width, height, twoPageMode);
 
       const targetTurnPage = twoPageMode
         ? currentPage % 2 === 1
@@ -278,7 +287,7 @@ export default function PageFlipBook({
 
       $book.turn("page", targetTurnPage);
     }
-  }, [twoPageMode, ready, currentPage, computeDimensions]);
+  }, [twoPageMode, ready, currentPage, computeDimensions, resizeBook]);
 
   // Sync external currentPage changes (e.g. audio player, surah jump, keyboard arrows)
   useEffect(() => {
@@ -341,7 +350,7 @@ export default function PageFlipBook({
           Math.abs(curSize.width - width) > 4 ||
           Math.abs(curSize.height - height) > 4
         ) {
-          bookRef.current.turn("size", width, height);
+          resizeBook(width, height, twoPageMode);
         }
       }, 100);
     });
@@ -351,7 +360,7 @@ export default function PageFlipBook({
       clearTimeout(resizeTimer);
       ro.disconnect();
     };
-  }, [ready, twoPageMode, computeDimensions]);
+  }, [ready, twoPageMode, computeDimensions, resizeBook]);
 
   // Prevent drag interaction when tapping words or interactive controls
   const handleCaptureInteraction = useCallback((e: React.PointerEvent<HTMLDivElement>) => {

@@ -4,15 +4,18 @@ import { useCallback, useEffect, useRef, type ChangeEvent } from "react";
 import { ambient, moves } from "@/lib/light";
 
 interface Props {
+  label: string;
   value: number;
+  min?: number;
   max: number;
+  step: number;
   /** The waves run while it plays, and lie still otherwise. */
-  playing: boolean;
+  playing?: boolean;
   onChange: (e: ChangeEvent<HTMLInputElement>) => void;
 }
 
-/** A seek bar: waves up to where the recitation is, then a still line for what is left. */
-export default function WaveSeek({ value, max, playing, onChange }: Props) {
+/** A slider: waves up to where it is, as far as the recitation has come, then a still line. */
+export default function WaveSeek({ label, value, min = 0, max, step, playing = false, onChange }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const share = useRef(0);
 
@@ -72,7 +75,7 @@ export default function WaveSeek({ value, max, playing, onChange }: Props) {
   }, []);
 
   useEffect(() => {
-    share.current = max > 0 ? Math.min(1, value / max) : 0;
+    share.current = max > min ? Math.min(1, (value - min) / (max - min)) : 0;
     draw();
   });
 
@@ -95,7 +98,7 @@ export default function WaveSeek({ value, max, playing, onChange }: Props) {
   return (
     <span className="wave-seek">
       <canvas ref={canvas} aria-hidden />
-      <input type="range" min={0} max={max} step={0.01} value={value} onChange={onChange} aria-label="Seek" />
+      <input type="range" min={min} max={max} step={step} value={value} onChange={onChange} aria-label={label} />
     </span>
   );
 }

@@ -1249,7 +1249,7 @@ export default function AudioPlayer({
     <div className="audio-player glass">
       <div className="dock-seek">
         <time>{formatTime(currentTime)}</time>
-        <WaveSeek value={currentTime} max={duration || 0} playing={isPlaying} onChange={handleSeek} />
+        <WaveSeek label="Seek" step={0.01} value={currentTime} max={duration || 0} playing={isPlaying} onChange={handleSeek} />
         <time>{formatTime(duration)}</time>
       </div>
 

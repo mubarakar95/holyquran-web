@@ -217,6 +217,8 @@ export default function SwipeWBWView({ ayahs, currentPage, mlFontSize, currentAy
   }, [currentAyahIndex, onAyahIndexChange, showMinimap]);
 
   const handlePointerDown = useCallback((e: React.PointerEvent) => {
+    // Capturing the pointer would take the click away from a button
+    if ((e.target as Element).closest("button")) return;
     touchRef.current = { startX: e.clientX, startY: e.clientY };
     if (containerRef.current) containerRef.current.setPointerCapture(e.pointerId);
   }, []);

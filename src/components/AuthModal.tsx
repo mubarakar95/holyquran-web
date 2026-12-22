@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import Qalam from "@/components/glass/Qalam";
+import { IconButton, LitButton, Segments } from "@/components/glass/kit";
 
 interface AuthModalProps {
   open: boolean;
@@ -58,88 +60,69 @@ export default function AuthModal({ open, onClose, onAuth }: AuthModalProps) {
     setLoading(false);
   }
 
+  const heading = mode === "signin" ? "Sign In" : mode === "signup" ? "Create Account" : "Magic Link";
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" onClick={onClose}>
-      <div
-        className="bg-[var(--surface)] border border-[var(--border)] rounded-xl p-6 w-full max-w-sm mx-4"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <h2 className="text-lg font-semibold mb-4 text-[var(--foreground)]">
-          {mode === "signin" ? "Sign In" : mode === "signup" ? "Create Account" : "Magic Link"}
-        </h2>
-
-        <form onSubmit={handleEmailAuth} className="space-y-3">
-          <input
-            type="email"
-            placeholder="Email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-            className="w-full px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] text-sm outline-none focus:border-[var(--accent)]"
-          />
-          {mode !== "magic" && (
-            <input
-              type="password"
-              placeholder="Password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              minLength={6}
-              className="w-full px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] text-sm outline-none focus:border-[var(--accent)]"
-            />
-          )}
-
-          {error && <p className="text-red-500 text-xs">{error}</p>}
-          {message && <p className="text-green-500 text-xs">{message}</p>}
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full py-2 rounded-lg bg-[var(--accent)] text-white text-sm font-medium disabled:opacity-50"
-          >
-            {loading
-              ? "Loading..."
-              : mode === "signin"
-                ? "Sign In"
-                : mode === "signup"
-                  ? "Sign Up"
-                  : "Send Magic Link"}
-          </button>
-        </form>
-
-        <div className="mt-4 text-center text-xs space-y-1">
-          {mode !== "signin" && (
-            <button
-              onClick={() => { setMode("signin"); setError(""); setMessage(""); }}
-              className="text-[var(--accent)] hover:underline"
-            >
-              Already have an account? Sign In
-            </button>
-          )}
-          {mode !== "signup" && (
-            <button
-              onClick={() => { setMode("signup"); setError(""); setMessage(""); }}
-              className="text-[var(--accent)] hover:underline"
-            >
-              Create account
-            </button>
-          )}
-          {mode !== "magic" && (
-            <button
-              onClick={() => { setMode("magic"); setError(""); setMessage(""); }}
-              className="text-[var(--accent)] hover:underline"
-            >
-              Use Magic Link instead
-            </button>
-          )}
+    <div className="scrim" onClick={onClose}>
+      <div role="dialog" aria-label={heading} className="sheet !max-w-[460px]" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between px-4 pt-1 pb-2 pl-6">
+          <h2 className="title">{heading}</h2>
+          <IconButton icon="close" size={19} label="Close" onClick={onClose} />
         </div>
+        <form onSubmit={handleEmailAuth} className="sheet-body space-y-3">
+          <Segments
+            label="How to sign in"
+            options={[
+              { value: "signin", label: "Sign In" },
+              { value: "signup", label: "Create account" },
+              { value: "magic", label: "Magic Link" },
+            ]}
+            value={mode}
+            onChange={(m) => { setMode(m); setError(""); setMessage(""); }}
+          />
+          <div className="field">
+            <Qalam name="you" size={19} />
+            <input
+              type="email"
+              autoComplete="email"
+              aria-label="Email"
+              placeholder="Email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+          </div>
+          {mode !== "magic" && (
+            <div className="field">
+              <Qalam name="key" size={19} />
+              <input
+                type="password"
+                autoComplete={mode === "signup" ? "new-password" : "current-password"}
+                aria-label="Password"
+                placeholder="Password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                minLength={6}
+              />
+            </div>
+          )}
 
-        <button
-          onClick={onClose}
-          className="absolute top-3 right-3 text-[var(--muted)] hover:text-[var(--foreground)] text-lg"
-        >
-          ×
-        </button>
+          {error && (
+            <p role="alert" className="flex items-center gap-2 px-2 text-[14px]">
+              <Qalam name="warn" size={19} nuqta="var(--rose)" /> {error}
+            </p>
+          )}
+          {message && (
+            <p role="status" className="flex items-center gap-2 px-2 text-[14px]">
+              <Qalam name="check" size={19} className="text-[var(--accent)]" /> {message}
+            </p>
+          )}
+
+          <LitButton type="submit" disabled={loading} className="w-full">
+            {loading ? "Loading..." : mode === "signin" ? "Sign In" : mode === "signup" ? "Sign Up" : "Send Magic Link"}
+          </LitButton>
+        </form>
       </div>
     </div>
   );

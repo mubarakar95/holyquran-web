@@ -1075,11 +1075,7 @@ body {
   width: 100%;
 }
 
-/* Page nav - hidden by default, shown on mobile */
-
-/* Mobile compact player */
 @media (max-width: 768px) {
-
   .mushaf-spread {
     max-width: 100%;
   }
@@ -1165,15 +1161,6 @@ body {
     opacity: 1;
     transform: translateY(0) scale(1);
   }
-}
-
-/* Learn page */
-.font-arabic {
-  font-family: "KFGQPC Uthmanic Script HAFS", "Scheherazade New", serif;
-}
-
-.perspective-1000 {
-  perspective: 1000px;
 }
 
 /* ===================================================

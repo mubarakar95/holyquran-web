@@ -43,21 +43,9 @@ export default function Home() {
   const [translationMap, setTranslationMap] = useState<Map<string, string> | null>(null);
   const [translationMapRight, setTranslationMapRight] = useState<Map<string, string> | null>(null);
   const [audioMode, setAudioMode] = useState<AudioMode>("arabic");
-  const [twoPageMode, setTwoPageMode] = useState(() => {
-    if (typeof window === "undefined") return false;
-    const isDesktop = !/iPhone|iPad|iPod|Android/i.test(navigator.userAgent) && window.innerWidth >= 768;
-    try {
-      const saved = localStorage.getItem("quran-two-page-mode");
-      if (saved !== null) return saved === "true";
-      return isDesktop;
-    } catch {
-      return isDesktop;
-    }
-  });
-  const [isMobileScreen, setIsMobileScreen] = useState(() => {
-    if (typeof window === "undefined") return false;
-    return window.innerWidth < 768 || /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
-  });
+  // The server knows neither the screen nor what was saved: both are read once the page is up.
+  const [twoPageMode, setTwoPageMode] = useState(false);
+  const [isMobileScreen, setIsMobileScreen] = useState(false);
   const [mlFontSize, setMlFontSize] = useState(100);
   const [arFontSize, setArFontSize] = useState(100);
   const [showSwipeWBW, setShowSwipeWBW] = useState(false);

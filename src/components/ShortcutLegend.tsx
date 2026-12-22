@@ -19,16 +19,9 @@ interface ShortcutLegendProps {
 }
 
 export default function ShortcutLegend({ audioVisible = true }: ShortcutLegendProps) {
-  const [isOpen, setIsOpen] = useState(() => {
-    if (typeof window === "undefined") return true;
-    try {
-      const saved = localStorage.getItem("quran-shortcut-legend-open");
-      if (saved !== null) return saved === "true";
-    } catch {}
-    return true;
-  });
+  const [isOpen, setIsOpen] = useState(true);
   const [activeKey, setActiveKey] = useState<string | null>(null);
-  const [bottomOffset, setBottomOffset] = useState<number>(() => audioVisible ? 106 : 64);
+  const [bottomOffset, setBottomOffset] = useState(audioVisible ? 106 : 64);
 
   useEffect(() => {
     const updateOffset = () => {
@@ -72,6 +65,12 @@ export default function ShortcutLegend({ audioVisible = true }: ShortcutLegendPr
       window.removeEventListener("resize", updateOffset);
     };
   }, [audioVisible]);
+
+  useEffect(() => {
+    try {
+      if (localStorage.getItem("quran-shortcut-legend-open") === "false") setIsOpen(false);
+    } catch {}
+  }, []);
 
   const handleToggle = () => {
     setIsOpen((prev) => {

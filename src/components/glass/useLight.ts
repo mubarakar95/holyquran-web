@@ -9,11 +9,11 @@ interface Options {
 }
 
 /**
- * Keeps `canvas` lit by `program`: drawn when it changes size, as the clock
+ * Keeps the canvas lit by `program`: drawn when it changes size, as the clock
  * goes, and whenever the returned function is called. Out of sight it rests.
  */
 export function useLight(
-  canvas: RefObject<HTMLCanvasElement | null>,
+  canvasRef: RefObject<HTMLCanvasElement | null>,
   program: Program,
   uniforms: (width: number, height: number) => Uniforms,
   { moving = true, scale = 1 }: Options = {},
@@ -23,11 +23,11 @@ export function useLight(
 
   const draw = useCallback(() => {
     const { width, height } = size.current;
-    const to = canvas.current;
+    const to = canvasRef.current;
     if (to && width > 0 && height > 0) {
       paint(program, to, width, height, scale, latest.current(width, height));
     }
-  }, [canvas, program, scale]);
+  }, [canvasRef, program, scale]);
 
   useEffect(() => {
     latest.current = uniforms;
@@ -35,7 +35,7 @@ export function useLight(
   });
 
   useEffect(() => {
-    const to = canvas.current;
+    const to = canvasRef.current;
     if (!to) return;
     let rest: (() => void) | null = null;
     const resized = new ResizeObserver(() => {
@@ -53,7 +53,7 @@ export function useLight(
       seen.disconnect();
       rest?.();
     };
-  }, [canvas, draw, moving]);
+  }, [canvasRef, draw, moving]);
 
   return draw;
 }

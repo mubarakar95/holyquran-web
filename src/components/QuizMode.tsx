@@ -17,6 +17,14 @@ import {
   type WordProgress,
 } from "@/lib/vocabulary-progress";
 
+import AuraCard from "@/components/glass/AuraCard";
+import Burst from "@/components/glass/Burst";
+import DotNumber from "@/components/glass/DotNumber";
+import Problem from "@/components/glass/Problem";
+import Qalam from "@/components/glass/Qalam";
+import Screen from "@/components/glass/Screen";
+import { LitButton, Meter, Spinner } from "@/components/glass/kit";
+
 interface QuizModeProps {
   scopeType: ScopeType;
   scopeValue: number;
@@ -145,34 +153,31 @@ export default function QuizMode({ scopeType, scopeValue, questionCount, onBack 
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <div className="text-[var(--muted)]">Loading quiz...</div>
-      </div>
+      <Screen title="Quiz" aura="sky" onBack={onBack}>
+        <p className="flex justify-center py-24"><Spinner label="Loading quiz" /></p>
+      </Screen>
     );
   }
 
   if (done) {
     const pct = Math.round((score / questions.length) * 100);
+    const aura = pct >= 50 ? "sage" : "clay";
     return (
-      <div className="max-w-md mx-auto p-6 text-center">
-        <div className="text-4xl mb-4">
-          {pct >= 80 ? "🌟" : pct >= 50 ? "👍" : "📚"}
-        </div>
-        <h2 className="text-xl font-semibold mb-2 text-[var(--foreground)]">
-          Quiz Complete!
-        </h2>
-        <div className="text-3xl font-bold text-[var(--accent)] mb-2">
-          {score}/{questions.length}
-        </div>
-        <p className="text-sm text-[var(--muted)] mb-6">{pct}% correct</p>
-        <div className="flex gap-3 justify-center">
-          <button
-            onClick={onBack}
-            className="px-4 py-2 rounded-lg border border-[var(--border)] text-sm text-[var(--foreground)]"
-          >
-            Back
-          </button>
-          <button
+      <Screen title="Quiz" aura={aura} onBack={onBack}>
+        <AuraCard aura={aura} core={{ at: [0.5, 0.42], share: [0.52, 0.2] }} radius={36} className="rise h-80 text-center">
+          <span className="absolute top-[42%] left-1/2 -translate-x-1/2 -translate-y-1/2 text-white">
+            <DotNumber text={`${score}/${questions.length}`} height={36} />
+          </span>
+          <h2 className="title absolute inset-x-0 bottom-14">Quiz Complete!</h2>
+          <p className="absolute inset-x-0 bottom-7 text-[14px]">{pct}% correct</p>
+          {pct >= 50 && <Burst />}
+        </AuraCard>
+        <div className="mt-4 flex items-center gap-2">
+          <button type="button" onClick={onBack} className="chip !min-h-12 !px-6 !text-[15px]">Back</button>
+          <LitButton
+            aura={aura}
+            icon="replay"
+            className="flex-1"
             onClick={() => {
               setQuestions(generateQuestions(allWords, questionCount));
               setCurrentIdx(0);
@@ -180,85 +185,78 @@ export default function QuizMode({ scopeType, scopeValue, questionCount, onBack 
               setScore(0);
               setDone(false);
             }}
-            className="px-4 py-2 rounded-lg bg-[var(--accent)] text-white text-sm font-medium"
           >
             Try Again
-          </button>
+          </LitButton>
         </div>
-      </div>
+      </Screen>
     );
   }
 
   if (questions.length === 0) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <div className="text-[var(--muted)]">Not enough words for a quiz</div>
-      </div>
+      <Screen title="Quiz" aura="sky" onBack={onBack}>
+        <Problem icon="info" text="Not enough words for a quiz" />
+      </Screen>
     );
   }
 
   const q = questions[currentIdx];
 
   return (
-    <div className="max-w-md mx-auto p-4">
-      <div className="flex items-center justify-between text-xs text-[var(--muted)] mb-3">
-        <button onClick={onBack} className="hover:text-[var(--foreground)]">
-          ← Back
-        </button>
-        <span>
-          {currentIdx + 1}/{questions.length} · Score: {score}
+    <Screen
+      title="Quiz"
+      aura="sky"
+      onBack={onBack}
+      actions={
+        <span className="pr-3 text-[14px] font-semibold">
+          {currentIdx + 1}/{questions.length} <span className="ml-1 font-normal text-[var(--muted)]">Score: {score}</span>
         </span>
-      </div>
-      <div className="w-full h-1.5 bg-[var(--border)] rounded-full mb-6 overflow-hidden">
-        <div
-          className="h-full bg-[var(--accent)] transition-all duration-300"
-          style={{ width: `${((currentIdx + 1) / questions.length) * 100}%` }}
-        />
-      </div>
+      }
+    >
+      <Meter
+        className="mb-4"
+        parts={[{ share: (currentIdx + 1) / questions.length, colour: "linear-gradient(90deg, var(--mid), var(--glow))" }]}
+      />
 
-      <div className="text-center mb-6">
-        <p className="text-xs text-[var(--muted)] mb-2">What does this mean in Malayalam?</p>
-        <p className="text-3xl font-arabic text-[var(--foreground)]" dir="rtl">
-          {q.word.arabic}
-        </p>
-        {q.word.wordCount > 1 && (
-          <span className="text-[10px] text-[var(--accent)] mt-1 inline-block">
-            ({q.word.wordCount} words)
-          </span>
-        )}
-      </div>
+      <AuraCard aura="sky" core={{ inset: 30 }} radius={36} className="h-52">
+        <div key={currentIdx} className="flex h-full animate-[appear_0.4s] flex-col items-center justify-center gap-1 px-12 text-center text-white">
+          <p className="text-[13px] opacity-80">What does this mean in Malayalam?</p>
+          <p className="arabic text-[34px] leading-[1.9]">{q.word.arabic}</p>
+          {q.word.wordCount > 1 && <p className="text-[12px] opacity-80">({q.word.wordCount} words)</p>}
+        </div>
+      </AuraCard>
 
-      <div className="space-y-2">
+      <div key={currentIdx} className="mt-4 space-y-2">
         {q.options.map((opt, i) => {
-          let style = "border-[var(--border)] hover:border-[var(--accent)]";
-          if (selected !== null) {
-            if (i === q.correctIndex) {
-              style = "border-green-500 bg-green-50 text-green-900 dark:bg-green-950 dark:text-green-200";
-            } else if (i === selected && i !== q.correctIndex) {
-              style = "border-red-500 bg-red-50 text-red-900 dark:bg-red-950 dark:text-red-200";
-            } else {
-              style = "border-[var(--border)] opacity-50";
-            }
-          }
+          const right = selected !== null && i === q.correctIndex;
+          const wrong = i === selected && !right;
           return (
             <button
+              type="button"
               key={i}
               onClick={() => handleSelect(i)}
               disabled={selected !== null}
-              className={`w-full py-3 px-4 rounded-lg border text-sm text-left transition-colors ${style}`}
+              style={{ "--i": i } as React.CSSProperties}
+              className={`card answer rise ${right ? "right" : wrong ? "wrong" : selected !== null ? "opacity-50" : "springy"}`}
             >
-              <span className="font-medium text-[var(--muted)] mr-2">{i + 1}.</span>
-              {opt}
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[var(--track)] text-[14px] font-semibold tabular-nums">
+                {i + 1}
+              </span>
+              <span className="flex-1">{opt}</span>
+              {(right || wrong) && (
+                <span className="flex items-center" role="img" aria-label={right ? "Correct" : "Wrong"}>
+                  <Qalam name={right ? "check" : "close"} size={22} />
+                </span>
+              )}
             </button>
           );
         })}
       </div>
 
-      {selected === null && (
-        <p className="text-center text-[10px] text-[var(--muted)] mt-4">
-          Press 1–4 to answer
-        </p>
-      )}
-    </div>
+      <p className={`mt-4 text-center text-[13px] text-[var(--muted)] max-md:hidden ${selected === null ? "" : "invisible"}`}>
+        Press 1–4 to answer
+      </p>
+    </Screen>
   );
 }

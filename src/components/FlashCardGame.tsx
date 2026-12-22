@@ -17,6 +17,14 @@ import {
   type WordProgress,
 } from "@/lib/vocabulary-progress";
 
+import AuraCard from "@/components/glass/AuraCard";
+import Burst from "@/components/glass/Burst";
+import DotNumber from "@/components/glass/DotNumber";
+import Problem from "@/components/glass/Problem";
+import Qalam from "@/components/glass/Qalam";
+import Screen from "@/components/glass/Screen";
+import { LitButton, Meter, Spinner } from "@/components/glass/kit";
+
 interface FlashCardGameProps {
   scopeType: ScopeType;
   scopeValue: number;
@@ -117,158 +125,99 @@ export default function FlashCardGame({ scopeType, scopeValue, onBack }: FlashCa
     [current, queue]
   );
 
-  if (loading) {
+  if (loading || (!current && !done && !loadError)) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <div className="text-[var(--muted)]">Loading vocabulary...</div>
-      </div>
+      <Screen title="Flash Cards" aura="sky" onBack={onBack}>
+        <p className="flex justify-center py-24"><Spinner label="Loading vocabulary" /></p>
+      </Screen>
     );
   }
 
   if (loadError) {
     return (
-      <div className="max-w-md mx-auto p-6 text-center">
-        <p className="text-[var(--muted)] mb-4">{loadError}</p>
-        <button
-          onClick={onBack}
-          className="px-4 py-2 rounded-lg bg-[var(--accent)] text-white text-sm font-medium"
-        >
-          Back
-        </button>
-      </div>
+      <Screen title="Flash Cards" aura="sky" onBack={onBack}>
+        <Problem icon="info" text={loadError}>
+          <LitButton icon="arrowLeft" onClick={onBack}>Back</LitButton>
+        </Problem>
+      </Screen>
     );
   }
 
-  if (done) {
+  if (done || !current) {
     return (
-      <div className="max-w-md mx-auto p-6 text-center">
-        <div className="text-4xl mb-4">🎉</div>
-        <h2 className="text-xl font-semibold mb-2 text-[var(--foreground)]">
-          Session Complete!
-        </h2>
-        <div className="space-y-1 text-sm text-[var(--muted)] mb-6">
-          <p>Words reviewed: {stats.total}</p>
-          <p>Known: {stats.known}</p>
-          <p>Still learning: {stats.learning}</p>
-        </div>
-        <button
-          onClick={onBack}
-          className="px-4 py-2 rounded-lg bg-[var(--accent)] text-white text-sm font-medium"
-        >
-          Back
-        </button>
-      </div>
-    );
-  }
-
-  if (!current) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <div className="text-[var(--muted)]">No words to review</div>
-      </div>
+      <Screen title="Flash Cards" aura="sage" onBack={onBack}>
+        <AuraCard aura="sage" core={{ at: [0.5, 0.42], share: [0.52, 0.2] }} radius={36} className="rise h-80 text-center">
+          <span className="absolute top-[42%] left-1/2 -translate-x-1/2 -translate-y-1/2 text-white">
+            <DotNumber text={`${stats.known}/${stats.total}`} height={36} />
+          </span>
+          <h2 className="title absolute inset-x-0 bottom-14">Session Complete!</h2>
+          <p className="absolute inset-x-0 bottom-7 text-[14px]">
+            Known: {stats.known} · Still learning: {stats.learning}
+          </p>
+          <Burst />
+        </AuraCard>
+        <LitButton aura="sage" icon="check" className="mt-4 w-full" onClick={onBack}>Back</LitButton>
+      </Screen>
     );
   }
 
   const progress = getWordProgress(current.arabic);
-  const remaining = queue.length;
-  const isMultiWord = current.wordCount > 1;
+  const reviewed = stats.total - queue.length;
 
   return (
-    <div className="max-w-md mx-auto p-4 overflow-hidden">
-      {/* Progress bar */}
-      <div className="flex items-center justify-between text-xs text-[var(--muted)] mb-3">
-        <button onClick={onBack} className="hover:text-[var(--foreground)]">
-          ← Back
-        </button>
-        <span>
-          {stats.total - remaining}/{stats.total}
-        </span>
-      </div>
-      <div className="w-full h-1.5 bg-[var(--border)] rounded-full mb-6 overflow-hidden">
-        <div
-          className="h-full bg-[var(--accent)] transition-all duration-300"
-          style={{ width: `${((stats.total - remaining) / stats.total) * 100}%` }}
-        />
-      </div>
+    <Screen
+      title="Flash Cards"
+      aura="sky"
+      onBack={onBack}
+      actions={<span className="pr-3 text-[14px] font-semibold">{reviewed}/{stats.total}</span>}
+    >
+      <Meter className="mb-5" parts={[{ share: reviewed / stats.total, colour: "linear-gradient(90deg, var(--mid), var(--glow))" }]} />
 
-      {/* Flash card */}
-      <div
-        className="relative w-full cursor-pointer"
-        style={{ height: "14rem" }}
-        onClick={() => setFlipped(!flipped)}
-      >
-        <div
-          className="absolute inset-0 rounded-xl border border-[var(--border)] bg-[var(--surface)]"
-          style={{
-            transformStyle: "preserve-3d",
-            transform: flipped ? "rotateY(180deg)" : "rotateY(0deg)",
-            transition: "transform 0.5s ease",
-          }}
-        >
-          {/* Front: Arabic */}
-          <div
-            className="absolute inset-0 flex flex-col items-center justify-center rounded-xl bg-[var(--surface)] p-6"
-            style={{ backfaceVisibility: "hidden" }}
-          >
-            {isMultiWord && (
-              <span className="text-[10px] text-[var(--accent)] bg-[var(--border)] px-2 py-0.5 rounded-full mb-2 font-medium">
-                {current.wordCount} words
+      {/* Each word is a new card, so that none is seen turning back over with the next one's answer. */}
+      <div key={current.arabic} className="rise">
+        <button type="button" className="flip" aria-pressed={flipped} onClick={() => setFlipped(!flipped)}>
+          <span aria-hidden={flipped}>
+            <AuraCard aura="sky" core={{ inset: 34 }} radius={36}>
+              <span className="flex h-full flex-col items-center justify-center gap-3 px-14 text-center text-white">
+                {current.wordCount > 1 && (
+                  <span className="rounded-full bg-white/20 px-3 py-1 text-[12px] font-semibold">{current.wordCount} words</span>
+                )}
+                <span className="arabic line-clamp-2 text-[34px] leading-[1.9]">{current.arabic}</span>
+                <span className="text-[13px] opacity-80">
+                  {progress.status === "learned"
+                    ? "Learned"
+                    : progress.correct > 0
+                      ? `Review (${progress.correct}× correct)`
+                      : "Tap to reveal"}
+                </span>
               </span>
-            )}
-            <p
-              className="text-2xl font-arabic leading-loose text-[var(--foreground)] text-center line-clamp-2"
-              dir="rtl"
-            >
-              {current.arabic}
-            </p>
-            <p className="text-xs text-[var(--muted)] mt-3">
-              {progress.status === "learned"
-                ? "✓ Learned"
-                : progress.correct > 0
-                  ? `Review (${progress.correct}× correct)`
-                  : "Tap to reveal"}
-            </p>
-          </div>
-
-          {/* Back: Malayalam */}
-          <div
-            className="absolute inset-0 flex flex-col items-center justify-center rounded-xl bg-[var(--surface)] p-6"
-            style={{ backfaceVisibility: "hidden", transform: "rotateY(180deg)" }}
-          >
-            <p className="text-xl text-[var(--foreground)] mb-2 text-center line-clamp-3">
-              {current.malayalam}
-            </p>
-            <p className="text-sm text-[var(--muted)] text-center" dir="rtl">
-              {current.arabic}
-            </p>
-            <p className="text-xs text-[var(--muted)] mt-2">
-              Appears {current.count}× in Quran
-            </p>
-          </div>
-        </div>
+            </AuraCard>
+          </span>
+          <span aria-hidden={!flipped}>
+            <AuraCard aura="sage" core={{ inset: 34 }} radius={36}>
+              <span className="flex h-full flex-col items-center justify-center gap-2 px-14 text-center text-white">
+                <span className="line-clamp-3 text-[24px] leading-snug font-semibold">{current.malayalam}</span>
+                <span className="arabic text-[20px] leading-loose">{current.arabic}</span>
+                <span className="text-[13px] opacity-80">Appears {current.count}× in Quran</span>
+              </span>
+            </AuraCard>
+          </span>
+        </button>
       </div>
 
-      {/* Answer buttons */}
-      {flipped && (
-        <div className="flex gap-3 mt-6">
-          <button
-            onClick={(e) => { e.stopPropagation(); handleAnswer(false); }}
-            className="flex-1 py-3 rounded-lg border border-red-300 text-red-600 text-sm font-medium hover:bg-red-50 dark:border-red-800 dark:text-red-400 dark:hover:bg-red-950"
-          >
-            Still Learning
-          </button>
-          <button
-            onClick={(e) => { e.stopPropagation(); handleAnswer(true); }}
-            className="flex-1 py-3 rounded-lg border border-green-300 text-green-600 text-sm font-medium hover:bg-green-50 dark:border-green-800 dark:text-green-400 dark:hover:bg-green-950"
-          >
-            I Know This
-          </button>
-        </div>
-      )}
-
-      {!flipped && (
-        <p className="text-center text-xs text-[var(--muted)] mt-6">Tap the card to flip</p>
-      )}
-    </div>
+      <div className="mt-5 flex min-h-[52px] items-center gap-2">
+        {flipped ? (
+          <>
+            <button type="button" onClick={() => handleAnswer(false)} className="chip !min-h-12 flex-1 !text-[15px]">
+              <Qalam name="replay" size={19} nuqta="var(--rose)" />
+              Still Learning
+            </button>
+            <LitButton aura="sage" icon="check" className="flex-1" onClick={() => handleAnswer(true)}>I Know This</LitButton>
+          </>
+        ) : (
+          <p className="w-full text-center text-[14px] text-[var(--muted)]">Tap the card to flip</p>
+        )}
+      </div>
+    </Screen>
   );
 }

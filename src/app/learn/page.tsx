@@ -9,8 +9,19 @@ import { SURAH_NAMES } from "@/lib/qcf4";
 import FlashCardGame from "@/components/FlashCardGame";
 import QuizMode from "@/components/QuizMode";
 import AuthModal from "@/components/AuthModal";
+import AuraCard from "@/components/glass/AuraCard";
+import DotNumber from "@/components/glass/DotNumber";
+import Qalam from "@/components/glass/Qalam";
+import Screen from "@/components/glass/Screen";
+import Sky from "@/components/glass/Sky";
+import WaveSeek from "@/components/glass/WaveSeek";
+import { Bead, Meter, Segments, TINTS } from "@/components/glass/kit";
+import type { AuraName } from "@/lib/aura";
 
 type View = "menu" | "flashcard" | "quiz" | "mastery";
+
+const MOST = { surah: 114, juz: 30, page: 604 };
+
 type Scope = { type: "page" | "juz" | "surah"; value: number };
 
 interface SurahMastery {
@@ -130,281 +141,234 @@ export default function LearnPage() {
     [surahMastery]
   );
 
+  const backToMenu = () => { setRefreshKey((k) => k + 1); setView("menu"); };
+  const share = (part: number, whole: number) => (whole > 0 ? part / whole : 0);
+
+  if (view === "flashcard" || view === "quiz") {
+    return (
+      <>
+        <Sky aura="sky" />
+        {view === "flashcard" ? (
+          <FlashCardGame scopeType={scope.type} scopeValue={scope.value} onBack={backToMenu} />
+        ) : (
+          <QuizMode scopeType={scope.type} scopeValue={scope.value} questionCount={questionCount} onBack={backToMenu} />
+        )}
+      </>
+    );
+  }
+
   if (view === "mastery") {
     return (
-      <div className="max-w-lg mx-auto p-4 pb-20">
-        <div className="flex items-center gap-3 mb-4">
-          <button onClick={() => setView("menu")} className="p-1.5 rounded-md hover:bg-[var(--surface)]">
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
-            </svg>
-          </button>
-          <h1 className="text-lg font-semibold">Mastery Progress</h1>
-        </div>
-
-        {/* Overall stats */}
-        <div className="p-4 rounded-xl bg-[var(--surface)] mb-4">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-sm font-medium">Overall</span>
-            <span className="text-sm text-[var(--muted)]">{overallMastered}/{overallTotal} mastered</span>
-          </div>
-          <div className="w-full h-2 bg-[var(--border)] rounded-full overflow-hidden mb-2">
-            <div className="flex h-full">
-              <div
-                className="bg-blue-500 transition-all duration-500"
-                style={{ width: `${overallTotal > 0 ? (overallMastered / overallTotal) * 100 : 0}%` }}
-              />
-              <div
-                className="bg-green-500 transition-all duration-500"
-                style={{ width: `${overallTotal > 0 ? ((overallLearned - overallMastered) / overallTotal) * 100 : 0}%` }}
-              />
+      <>
+        <Sky aura="sage" />
+        <Screen title="Mastery Progress" aura="sage" onBack={() => setView("menu")} wide>
+          <section className="card rise mb-3 p-5">
+            <div className="mb-3 flex items-baseline justify-between">
+              <h2 className="title">Overall</h2>
+              <span className="text-[14px] text-[var(--muted)] tabular-nums">{overallMastered}/{overallTotal} mastered</span>
             </div>
-          </div>
-          <div className="flex items-center gap-4 text-[10px] text-[var(--muted)]">
-            <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-blue-500" /> Mastered: {overallMastered}</span>
-            <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-green-500" /> Learned: {overallLearned - overallMastered}</span>
-          </div>
-        </div>
+            <Meter
+              parts={[
+                { share: share(overallMastered, overallTotal), colour: TINTS.older },
+                { share: share(overallLearned - overallMastered, overallTotal), colour: TINTS.fresh },
+              ]}
+            />
+            <div className="mt-3 flex gap-5 text-[13px] tabular-nums">
+              <Key colour={TINTS.older} text={`Mastered: ${overallMastered}`} />
+              <Key colour={TINTS.fresh} text={`Learned: ${overallLearned - overallMastered}`} />
+            </div>
+          </section>
 
-        {/* Surah list */}
-        <div className="space-y-1.5">
-          {surahMastery.map((s) => {
-            const pct = s.total > 0 ? ((s.mastered + s.learned) / s.total) * 100 : 0;
-            const isMastered = s.total > 0 && s.mastered === s.total;
-            return (
+          <div className="grid gap-1.5 md:grid-cols-2">
+            {surahMastery.map((s) => (
               <button
+                type="button"
                 key={s.number}
                 onClick={() => { setScope({ type: "surah", value: s.number }); setView("menu"); }}
-                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg bg-[var(--surface)] hover:bg-[var(--border)] transition-colors text-left"
+                className="card springy flex cursor-pointer items-center gap-3 !rounded-[22px] px-3.5 py-3 text-left"
               >
-                <span className="text-xs font-mono text-[var(--muted)] w-7 text-right">{s.number}</span>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-medium truncate">{s.englishName}</span>
-                    {isMastered && <span className="text-[10px] text-blue-500 font-medium">✓ Mastered</span>}
-                  </div>
-                  <div className="flex items-center gap-2 mt-1">
-                    <div className="flex-1 h-1.5 bg-[var(--border)] rounded-full overflow-hidden">
-                      <div className="flex h-full">
-                        <div
-                          className="h-full bg-blue-500 transition-all duration-500"
-                          style={{ width: `${s.total > 0 ? (s.mastered / s.total) * 100 : 0}%` }}
-                        />
-                        <div
-                          className="h-full bg-green-500 transition-all duration-500"
-                          style={{ width: `${s.total > 0 ? (s.learned / s.total) * 100 : 0}%` }}
-                        />
-                      </div>
-                    </div>
-                    <span className="text-[10px] text-[var(--muted)] tabular-nums w-14 text-right">
-                      {s.mastered}/{s.total}
-                    </span>
-                  </div>
-                </div>
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[var(--track)] text-[13px] font-semibold tabular-nums">
+                  {s.number}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="mb-1.5 flex items-center gap-2 text-[14px]">
+                    <span className="truncate font-semibold">{s.englishName}</span>
+                    {s.total > 0 && s.mastered === s.total && (
+                      <span className="flex shrink-0 items-center gap-1 text-[12px] font-semibold text-[var(--blue-ink)]">
+                        <Qalam name="medal" size={16} /> Mastered
+                      </span>
+                    )}
+                    <span className="ml-auto shrink-0 text-[13px] text-[var(--muted)] tabular-nums">{s.mastered}/{s.total}</span>
+                  </span>
+                  <Meter
+                    className="!h-1.5"
+                    parts={[
+                      { share: share(s.mastered, s.total), colour: TINTS.older },
+                      { share: share(s.learned, s.total), colour: TINTS.fresh },
+                    ]}
+                  />
+                </span>
               </button>
-            );
-          })}
-        </div>
-      </div>
+            ))}
+          </div>
+        </Screen>
+      </>
     );
   }
 
-  if (view === "flashcard") {
-    return <FlashCardGame scopeType={scope.type} scopeValue={scope.value} onBack={() => { setRefreshKey(k => k + 1); setView("menu"); }} />;
-  }
+  const most = MOST[scope.type];
 
-  if (view === "quiz") {
-    return (
-      <QuizMode
-        scopeType={scope.type}
-        scopeValue={scope.value}
-        questionCount={questionCount}
-        onBack={() => { setRefreshKey(k => k + 1); setView("menu"); }}
-      />
-    );
-  }
-
+  // One column on a phone, in this order; two on anything wider.
   return (
-    <div className="max-w-lg mx-auto p-4 pb-20">
-      {/* Header */}
-      <div className="flex items-center gap-3 mb-6">
-        <button
-          onClick={() => router.back()}
-          className="p-1.5 rounded-md hover:bg-[var(--surface)] transition-colors"
-        >
-          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
-          </svg>
-        </button>
-        <h1 className="text-lg font-semibold">Learn Quranic Vocabulary</h1>
-      </div>
+    <>
+      <Sky aura="sage" />
+      <Screen title="Learn Quranic Vocabulary" aura="sage" onBack={() => router.back()} wide>
+        <div className="flex flex-col gap-3 md:grid md:grid-cols-2 md:items-start">
+          <div className="contents md:flex md:flex-col md:gap-3">
+            {overallTotal > 0 && (
+              <AuraCard
+                aura="spark"
+                core={{ spot: [54, 48], size: 48 }}
+                onClick={() => setView("mastery")}
+                className="rise order-1 h-24 w-full text-left"
+              >
+                <span className="flex h-full items-center pr-3.5">
+                  <span className="flex w-[108px] shrink-0 justify-center text-white">
+                    <DotNumber text={`${masteredCount}`} height={20} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[16px] font-bold tracking-tight">Surahs Mastered</span>
+                    <span className="block text-[13px] opacity-75 tabular-nums">{overallMastered}/{overallTotal} words mastered</span>
+                  </span>
+                  <Bead icon="chevronRight" size={34} />
+                </span>
+              </AuraCard>
+            )}
 
-      {/* Quick mastery overview */}
-      {overallTotal > 0 && (
-        <button
-          onClick={() => setView("mastery")}
-          className="w-full mb-4 p-3 rounded-xl bg-[var(--surface)] hover:bg-[var(--border)] transition-colors flex items-center gap-3"
-        >
-          <div className="w-10 h-10 rounded-full bg-blue-500/10 flex items-center justify-center">
-            <span className="text-lg font-bold text-blue-500">{masteredCount}</span>
-          </div>
-          <div className="flex-1 text-left">
-            <p className="text-xs font-medium">Surahs Mastered</p>
-            <p className="text-[10px] text-[var(--muted)]">
-              {overallMastered}/{overallTotal} words mastered · Tap to see all
-            </p>
-          </div>
-          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4 text-[var(--muted)]">
-            <path strokeLinecap="round" strokeLinejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
-          </svg>
-        </button>
-      )}
+            <section className="card rise order-2 space-y-3 p-3.5" style={{ "--i": 1 } as React.CSSProperties}>
+              <Segments
+                label="Select Scope"
+                options={[
+                  { value: "surah", label: "Surah" },
+                  { value: "juz", label: "Juz" },
+                  { value: "page", label: "Page" },
+                  { value: "all", label: "All Words" },
+                ]}
+                value={scope.value === 0 ? "all" : scope.type}
+                onChange={(t) =>
+                  setScope((s) => (t === "all" ? { type: "surah", value: 0 } : { type: t, value: Math.min(s.value || 1, MOST[t]) }))
+                }
+              />
+              {scope.value !== 0 && (
+                <label className="field">
+                  <Qalam name="search" size={19} />
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    aria-label={`Which ${scope.type}`}
+                    min={1}
+                    max={most}
+                    value={scope.value}
+                    onChange={(e) => setScope((s) => ({ ...s, value: parseInt(e.target.value) || 1 }))}
+                  />
+                  <span className="shrink-0 text-[14px] text-[var(--muted)]">
+                    {scope.type === "surah" ? SURAH_NAMES[scope.value]?.englishName : `of ${most}`}
+                  </span>
+                </label>
+              )}
+              <p className="pl-2 text-[13px] text-[var(--muted)] tabular-nums">{progressStats.total} words</p>
+            </section>
 
-      {/* Progress overview */}
-      <div className="mb-6">
-        <div className="flex items-center justify-between mb-2">
-          <span className="text-xs text-[var(--muted)]">
-            {scope.value === 0 ? "All Words" : scope.type === "surah" ? `Surah ${scope.value}` : scope.type === "page" ? `Page ${scope.value}` : `Juz ${scope.value}`}
-          </span>
-          <span className="text-xs font-medium text-[var(--muted)]">{progressStats.total} words</span>
-        </div>
-        <div className="grid grid-cols-4 gap-3">
-          <div className="p-3 rounded-lg bg-[var(--surface)] text-center">
-            <div className="text-xl font-bold text-blue-500">{progressStats.mastered}</div>
-            <div className="text-[10px] text-[var(--muted)]">Mastered</div>
-          </div>
-          <div className="p-3 rounded-lg bg-[var(--surface)] text-center">
-            <div className="text-xl font-bold text-green-500">{progressStats.learned}</div>
-            <div className="text-[10px] text-[var(--muted)]">Learned</div>
-          </div>
-          <div className="p-3 rounded-lg bg-[var(--surface)] text-center">
-            <div className="text-xl font-bold text-amber-500">{progressStats.learning}</div>
-            <div className="text-[10px] text-[var(--muted)]">Learning</div>
-          </div>
-          <div className="p-3 rounded-lg bg-[var(--surface)] text-center">
-            <div className="text-xl font-bold text-[var(--muted)]">{progressStats.newWords}</div>
-            <div className="text-[10px] text-[var(--muted)]">New</div>
-          </div>
-        </div>
-      </div>
-
-      {/* Scope selector */}
-      <div className="mb-6">
-        <label className="text-xs font-medium text-[var(--muted)] mb-2 block">
-          Select Scope
-        </label>
-        <div className="flex gap-2 mb-2">
-          {(["surah", "juz", "page"] as const).map((t) => (
-            <button
-              key={t}
-              onClick={() => setScope((s) => ({ type: t, value: s.value === 0 ? 1 : s.value }))}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                scope.type === t && scope.value !== 0
-                  ? "bg-[var(--foreground)] text-[var(--background)]"
-                  : "bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--foreground)]"
-              }`}
-            >
-              {t === "surah" ? "Surah" : t === "page" ? "Page" : "Juz"}
-            </button>
-          ))}
-          <button
-            onClick={() => setScope({ type: "surah", value: 0 })}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-              scope.value === 0
-                ? "bg-[var(--foreground)] text-[var(--background)]"
-                : "bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--foreground)]"
-            }`}
-          >
-            All Words
-          </button>
-        </div>
-        {scope.value !== 0 && (
-          <input
-            type="number"
-            min={1}
-            max={scope.type === "surah" ? 114 : scope.type === "page" ? 604 : 30}
-            value={scope.value}
-            onChange={(e) =>
-              setScope((s) => ({ ...s, value: parseInt(e.target.value) || 1 }))
-            }
-            className="w-full px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] text-sm outline-none focus:border-[var(--accent)]"
-          />
-        )}
-      </div>
-
-      {/* Action buttons */}
-      <div className="space-y-3">
-        <button
-          onClick={() => setView("flashcard")}
-          className="w-full py-3.5 rounded-xl bg-[var(--accent)] text-white text-sm font-semibold flex items-center justify-center gap-2"
-        >
-          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25" />
-          </svg>
-          Flash Cards
-        </button>
-
-        <div>
-          <div className="flex items-center justify-between mb-1">
-            <label className="text-xs text-[var(--muted)]">Quiz Questions</label>
-            <span className="text-xs font-medium">{questionCount}</span>
-          </div>
-          <input
-            type="range"
-            min={5}
-            max={50}
-            step={5}
-            value={questionCount}
-            onChange={(e) => setQuestionCount(parseInt(e.target.value))}
-            className="w-full accent-[var(--accent)]"
-          />
-        </div>
-
-        <button
-          onClick={() => setView("quiz")}
-          className="w-full py-3.5 rounded-xl border-2 border-[var(--accent)] text-[var(--accent)] text-sm font-semibold flex items-center justify-center gap-2"
-        >
-          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 5.25h.008v.008H12v-.008Z" />
-          </svg>
-          Start Quiz
-        </button>
-      </div>
-
-      {/* Auth section */}
-      <div className="mt-8 pt-4 border-t border-[var(--border)]">
-        {user ? (
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-xs font-medium">{user.email}</p>
-              <p className="text-[10px] text-[var(--muted)]">Progress synced to cloud</p>
+            <div className="rise order-4 grid grid-cols-2 gap-2" style={{ "--i": 4 } as React.CSSProperties}>
+              <Stat aura="sage" name="Mastered" value={progressStats.mastered} />
+              <Stat aura="sky" name="Learned" value={progressStats.learned} />
+              <Stat aura="clay" name="Learning" value={progressStats.learning} />
+              <Stat aura="orchid" name="New" value={progressStats.newWords} />
             </div>
-            <button
-              onClick={async () => {
-                const supabase = createClient();
-                await supabase.auth.signOut();
-                setUser(null);
-              }}
-              className="text-xs text-[var(--muted)] hover:text-[var(--foreground)]"
-            >
-              Sign Out
-            </button>
           </div>
-        ) : (
-          <button
-            onClick={() => setShowAuth(true)}
-            className="w-full py-2.5 rounded-lg border border-[var(--border)] text-xs text-[var(--muted)] hover:text-[var(--foreground)] hover:border-[var(--accent)] transition-colors"
-          >
-            Sign in to sync progress
-          </button>
-        )}
-      </div>
 
-      <AuthModal
-        open={showAuth}
-        onClose={() => setShowAuth(false)}
-        onAuth={(u) => setUser(u)}
-      />
-    </div>
+          <div className="contents md:flex md:flex-col md:gap-3">
+            <div className="rise order-3 space-y-2" style={{ "--i": 2 } as React.CSSProperties}>
+              <div className="grid grid-cols-2 gap-2">
+                <AuraCard aura="sky" onClick={() => setView("flashcard")} className="h-32 w-full p-3.5 text-left">
+                  <span className="flex h-full flex-col justify-between">
+                    <Bead icon="cards" />
+                    <span className="text-[17px] font-bold tracking-tight">Flash Cards</span>
+                  </span>
+                </AuraCard>
+                <AuraCard aura="orchid" onClick={() => setView("quiz")} className="h-32 w-full p-3.5 text-left">
+                  <span className="flex h-full flex-col justify-between">
+                    <Bead icon="quiz" />
+                    <span className="text-[17px] font-bold tracking-tight">Start Quiz</span>
+                  </span>
+                </AuraCard>
+              </div>
+              <div className="card flex items-center gap-3 !rounded-[24px] px-4 py-2">
+                <span className="text-[14px]">Quiz Questions</span>
+                <WaveSeek
+                  label="Quiz Questions"
+                  min={5}
+                  max={50}
+                  step={5}
+                  value={questionCount}
+                  onChange={(e) => setQuestionCount(parseInt(e.target.value))}
+                />
+                <span className="w-6 text-right text-[15px] font-bold tabular-nums">{questionCount}</span>
+              </div>
+            </div>
+
+            <section className="card rise order-5 !rounded-[24px] px-4 py-2.5" style={{ "--i": 5 } as React.CSSProperties}>
+              {user ? (
+                <div className="flex items-center gap-3">
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[14px] font-semibold">{user.email}</span>
+                    <span className="block text-[13px] text-[var(--muted)]">Progress synced to cloud</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const supabase = createClient();
+                      await supabase.auth.signOut();
+                      setUser(null);
+                    }}
+                    className="chip"
+                  >
+                    Sign Out
+                  </button>
+                </div>
+              ) : (
+                <button type="button" onClick={() => setShowAuth(true)} className="flex w-full cursor-pointer items-center gap-3 text-left text-[14px] font-semibold">
+                  <Qalam name="you" size={21} />
+                  <span className="flex-1 py-1.5">Sign in to sync progress</span>
+                  <Qalam name="chevronRight" size={18} />
+                </button>
+              )}
+            </section>
+          </div>
+        </div>
+
+        <AuthModal open={showAuth} onClose={() => setShowAuth(false)} onAuth={(u) => setUser(u)} />
+      </Screen>
+    </>
+  );
+}
+
+function Stat({ aura, name, value }: { aura: AuraName; name: string; value: number }) {
+  return (
+    <AuraCard aura={aura} core={{ at: [0.5, 0.64], share: [0.6, 0.22] }} radius={28} className="h-28">
+      <span className="absolute top-3 left-4 text-[13px] font-semibold">{name}</span>
+      <span className="absolute top-[64%] left-1/2 -translate-x-1/2 -translate-y-1/2 text-white">
+        <DotNumber text={`${value}`} height={24} />
+      </span>
+    </AuraCard>
+  );
+}
+
+function Key({ colour, text }: { colour: string; text: string }) {
+  return (
+    <span className="flex items-center gap-2">
+      <span className="h-2 w-2 rotate-45" style={{ background: colour }} />
+      {text}
+    </span>
   );
 }
