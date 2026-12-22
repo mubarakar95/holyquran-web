@@ -1,4 +1,4 @@
-const CACHE_NAME = "quran-easy-v21";
+const CACHE_NAME = "quran-easy-v22";
 const PRECACHE_URLS = [
   "/",
   "/manifest.json",

@@ -103,9 +103,8 @@ export default function PageFlipBook({
     const containerW =
       containerRef.current?.clientWidth ||
       (typeof window !== "undefined" ? window.innerWidth : 1000);
-    const windowH = typeof window !== "undefined" ? window.innerHeight : 800;
-    // Allow scaling on all screen sizes including large monitors, 4K and iPad Pro
-    const maxAvailableH = Math.max(380, windowH - 100);
+    // As tall as the room between the bars, on any screen
+    const maxAvailableH = Math.max(380, (containerRef.current?.clientHeight || 760) - 8);
 
     if (isDouble) {
       const spreadRatio = 1.2734; // Authentic Madani Mushaf spread ratio (2 * 652 / 1024)

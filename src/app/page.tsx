@@ -14,6 +14,14 @@ import SwipeWBWView from "@/components/SwipeWBWView";
 import PageFlipBook from "@/components/PageFlipBook";
 import GeminiToast from "@/components/GeminiToast";
 import ShortcutLegend from "@/components/ShortcutLegend";
+import Problem from "@/components/glass/Problem";
+import Qalam from "@/components/glass/Qalam";
+import Sky from "@/components/glass/Sky";
+import { IconButton } from "@/components/glass/kit";
+import { auraOfSurah, auraStyle, type Theme } from "@/lib/aura";
+import { THEMES } from "@/lib/theme";
+
+const THEME_NAMES: Record<Theme, string> = { light: "Light", creme: "Parchment", dark: "Dark" };
 
 export default function Home() {
   const [currentPage, setCurrentPage] = useState(1);
@@ -24,7 +32,9 @@ export default function Home() {
   const [simpleMode, setSimpleMode] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [reciter, setReciter] = useState<Reciter>(RECITERS[0]);
-  const [theme, setTheme] = useState<"light" | "creme" | "dark">("light");
+  // Unknown until the saved one is read, so that nothing is written over it.
+  const [savedTheme, setTheme] = useState<Theme | null>(null);
+  const theme = savedTheme ?? "light";
   const [retryCount, setRetryCount] = useState(0);
   const [highlightVerseKey, setHighlightVerseKey] = useState<string | null>(null);
   const [highlightWord, setHighlightWord] = useState<HighlightWord | null>(null);
@@ -129,13 +139,8 @@ export default function Home() {
       const savedPage = parseInt(localStorage.getItem("quran-page") || "1");
       const targetPage = (!isNaN(urlPage) && urlPage >= 1 && urlPage <= TOTAL_PAGES) ? urlPage : savedPage;
       if (targetPage >= 1 && targetPage <= TOTAL_PAGES) setCurrentPage(targetPage);
-      const savedTheme = localStorage.getItem("quran-theme") as "light" | "creme" | "dark" | null;
-      if (savedTheme && ["light", "creme", "dark"].includes(savedTheme)) {
-        setTheme(savedTheme);
-      } else {
-        // Light theme is the default enabled
-        setTheme("light");
-      }
+      // Light theme is the default enabled
+      setTheme(THEMES.find((t) => t === localStorage.getItem("quran-theme")) ?? "light");
       const savedTranslation = localStorage.getItem("quran-show-translation");
       if (savedTranslation === "true") setShowTranslation(true);
       const savedWordByWord = localStorage.getItem("quran-show-word-by-word");
@@ -259,10 +264,11 @@ export default function Home() {
   }, [currentPage, effectiveTwoPageMode]);
 
   useEffect(() => {
+    if (!savedTheme) return;
     document.documentElement.classList.remove("dark", "creme");
-    if (theme !== "light") document.documentElement.classList.add(theme);
-    try { localStorage.setItem("quran-theme", theme); } catch {}
-  }, [theme]);
+    if (savedTheme !== "light") document.documentElement.classList.add(savedTheme);
+    try { localStorage.setItem("quran-theme", savedTheme); } catch {}
+  }, [savedTheme]);
 
   useEffect(() => {
     document.documentElement.style.setProperty("--ml-font-size", `${mlFontSize}%`);
@@ -428,6 +434,7 @@ export default function Home() {
 
   const surahName = pageData?.ayahs[0]?.surah.englishName;
   const juzNumber = pageData?.ayahs[0]?.juz;
+  const aura = auraOfSurah(pageData?.ayahs[0]?.surah.number ?? 1);
 
   const pageLabel = effectiveTwoPageMode && currentPage + 1 <= TOTAL_PAGES
     ? `${currentPage}–${currentPage + 1}`
@@ -479,65 +486,36 @@ export default function Home() {
 
   return (
     <ErrorBoundary>
+    <div className="contents" style={auraStyle(aura)}>
+    <Sky aura={aura} still />
     <div className="mobile-layout">
-      <header
-        className="mobile-header border-b border-[var(--border)] bg-[var(--background)]/85 backdrop-blur-md z-30"
-        style={{
-          position: "sticky",
-          top: 0,
-          left: 0,
-          right: 0,
-        }}
-      >
-        <div className="max-w-4xl mx-auto px-4 h-10 grid grid-cols-[auto_1fr_auto] items-center">
+      <header className="mobile-header">
+        <div className="glass min-w-0 pr-4 pl-px">
+          <IconButton icon="lines" label="Open menu" onClick={() => setSidebarOpen(true)} />
+          <p className="min-w-0 truncate text-[14px] font-bold tracking-tight">
+            {surahName ?? "Quran"}
+            <span className="ml-2 text-[12px] font-medium tracking-normal text-[var(--muted)] tabular-nums">
+              {juzNumber && `Juz ${juzNumber} · `}
+              {pageLabel}
+            </span>
+          </p>
+        </div>
+
+        <h1 className="brand max-lg:sr-only">
+          Quran <span className="font-medium text-[var(--muted)]">Easy Malayalam</span>
+        </h1>
+
+        <div className="glass shrink-0 gap-0.5 pr-px pl-3">
+          <PageSide page={currentPage} />
           <button
-            onClick={() => setSidebarOpen(true)}
-            className="p-1.5 rounded-lg hover:bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--foreground)] transition-colors"
-            aria-label="Open menu"
+            type="button"
+            onClick={() => setTheme(THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length])}
+            className="icon-btn"
+            title={`Theme: ${THEME_NAMES[theme]}`}
+            aria-label="Toggle theme"
           >
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
-            </svg>
+            {theme === "dark" ? <Sun /> : <Qalam name={theme === "creme" ? "mushaf" : "moon"} size={21} nuqta="var(--mid)" />}
           </button>
-
-          <h1 className="text-xs font-semibold tracking-wider uppercase text-center">
-            Quran <span className="font-normal text-[var(--muted)] lowercase">Easy Malayalam</span>
-          </h1>
-
-          <div className="flex items-center gap-1.5">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" className="w-4 h-4 text-[var(--muted)]" aria-label={currentPage % 2 === 1 ? "Right page (Page " + currentPage + ")" : "Left page (Page " + currentPage + ")"}>
-              <title>{currentPage % 2 === 1 ? `Right page (Page ${currentPage})` : `Left page (Page ${currentPage})`}</title>
-              <path d="M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25" fill="none" stroke="currentColor" strokeWidth={1.25} />
-              <line x1="12" y1="4" x2="12" y2="20" stroke="currentColor" strokeWidth={1} strokeDasharray="2 1.5" opacity={0.5} />
-              {currentPage % 2 === 1 ? (
-                /* Odd page: Right page in RTL */
-                <path d="M12 6.042a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292V6.042Z" fill="currentColor" />
-              ) : (
-                /* Even page: Left page in RTL */
-                <path d="M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292V6.042Z" fill="currentColor" />
-              )}
-            </svg>
-            <button
-              onClick={() => setTheme((t) => t === "light" ? "creme" : t === "creme" ? "dark" : "light")}
-              className="p-1.5 rounded-lg hover:bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--foreground)] transition-colors"
-              title={`Theme: ${theme === "light" ? "Light" : theme === "creme" ? "Parchment" : "Dark"}`}
-              aria-label="Toggle theme"
-            >
-            {theme === "dark" ? (
-              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4 text-amber-400">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M12 3v2.25m6.364.386-1.591 1.591M21 12h-2.25m-.386 6.364-1.591-1.591M12 18.75V21m-4.773-4.227-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0Z" />
-              </svg>
-            ) : theme === "creme" ? (
-              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4 text-amber-700">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25" />
-              </svg>
-            ) : (
-              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M21.752 15.002A9.72 9.72 0 0 1 18 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 0 0 3 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 0 0 9.002-5.998Z" />
-              </svg>
-            )}
-          </button>
-          </div>
         </div>
       </header>
 
@@ -547,7 +525,7 @@ export default function Home() {
         onTouchEnd={handleTouchEnd}
       >
         <div className="w-full h-full flex-1 flex flex-col justify-center items-center min-h-0" style={{ display: simpleMode ? "none" : "flex" }}>
-          <div style={{ display: showSwipeWBW ? "block" : "none" }}>
+          <div className="swipe-stage" style={{ display: showSwipeWBW ? "block" : "none" }}>
             <SwipeWBWView
               ayahs={ayahs}
               currentPage={currentPage}
@@ -576,16 +554,13 @@ export default function Home() {
             )
           )}
           {error && (
-            <div className="max-w-3xl mx-auto px-4 py-4">
-              <div className="border border-[var(--border)] rounded-lg p-4 text-center">
-                <p className="text-sm text-[var(--muted)]">{error}</p>
-                <button
-                  onClick={() => setRetryCount((c) => c + 1)}
-                  className="mt-2 px-3 py-1 text-xs font-medium border border-[var(--border)] rounded-md hover:bg-[var(--surface)] transition-colors"
-                >
+            <div className="px-4 py-4">
+              <Problem icon="warn" text={error}>
+                <button type="button" className="chip" onClick={() => setRetryCount((c) => c + 1)}>
+                  <Qalam name="replay" size={17} />
                   Retry
                 </button>
-              </div>
+              </Problem>
             </div>
           )}
         </div>
@@ -629,34 +604,22 @@ export default function Home() {
 
       <ShortcutLegend audioVisible={audioVisible} />
 
-      <div
-        className="bottom-bar"
+      <nav
+        aria-label="Pages"
+        className="bottom-bar glass"
         style={{ display: audioVisible ? "none" : "flex" }}
       >
-        <button
+        <IconButton
+          icon="chevronLeft"
+          label="Next page"
           onClick={goNext}
           disabled={effectiveTwoPageMode ? currentPage + 1 >= TOTAL_PAGES : currentPage >= TOTAL_PAGES}
-          className="bottom-nav-btn"
-          aria-label="Next page"
-        >
-          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-4 h-4">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
-          </svg>
-        </button>
-        <span className="text-xs font-medium tabular-nums text-[var(--muted)]">
-          {pageLabel} / {TOTAL_PAGES}
+        />
+        <span>
+          {pageLabel} <span className="font-medium text-[var(--muted)]">/ {TOTAL_PAGES}</span>
         </span>
-        <button
-          onClick={goPrev}
-          disabled={currentPage <= 1}
-          className="bottom-nav-btn"
-          aria-label="Previous page"
-        >
-          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-4 h-4">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
-          </svg>
-        </button>
-      </div>
+        <IconButton icon="chevronRight" label="Previous page" onClick={goPrev} disabled={currentPage <= 1} />
+      </nav>
     </div>
 
     <Sidebar
@@ -693,6 +656,29 @@ export default function Home() {
       onHoverFontSizeChange={handleHoverFontSizeChange}
     />
     <GeminiToast />
+    </div>
     </ErrorBoundary>
+  );
+}
+
+/** Which side of the open mushaf a page is on. Odd ones are on the right. */
+function PageSide({ page }: { page: number }) {
+  const title = `${page % 2 === 1 ? "Right" : "Left"} page (Page ${page})`;
+  return (
+    <svg viewBox="0 0 24 24" className="h-[19px] w-[19px]" role="img" aria-label={title}>
+      <title>{title}</title>
+      <path d="M12 6.4C9 4.4 6 4.2 3 5v13.4c3-.8 6-.6 9 1.4 3-2 6-2.2 9-1.4V5c-3-.8-6-.6-9 1.4Z" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinejoin="round" />
+      <path d={page % 2 === 1 ? "M12 6.4c3-2 6-2.2 9-1.4v13.4c-3-.8-6-.6-9 1.4Z" : "M12 6.4C9 4.4 6 4.2 3 5v13.4c3-.8 6-.6 9 1.4Z"} fill="var(--accent)" stroke="currentColor" strokeWidth={1.5} strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/** Drawn like the other icons, since their font has no sun: strokes of a reed around a nuqta. */
+function Sun() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-[21px] w-[21px]" aria-hidden>
+      <path d="M12 7.4 16.6 12 12 16.6 7.4 12Z" fill="var(--glow)" />
+      <path d="M12 2.6v2M12 19.4v2M2.6 12h2M19.4 12h2M5.4 5.4l1.4 1.4M17.2 17.2l1.4 1.4M5.4 18.6l1.4-1.4M17.2 6.8l1.4-1.4" stroke="currentColor" strokeWidth={2} strokeLinecap="round" />
+    </svg>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { PageData } from "@/lib/types";
+import { Spinner } from "@/components/glass/kit";
 
 interface QuranPageProps {
   pageData: PageData | null;
@@ -12,7 +13,7 @@ export default function QuranPage({ pageData, currentPage, loading }: QuranPageP
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-[50vh]">
-        <div className="w-5 h-5 border-2 border-[var(--foreground)] border-t-transparent rounded-full animate-spin" />
+        <Spinner />
       </div>
     );
   }
@@ -42,18 +43,18 @@ export default function QuranPage({ pageData, currentPage, loading }: QuranPageP
 
   return (
     <div className="quran-page-container">
-      <div className="text-center mb-6 text-xs text-[var(--muted)] tracking-wide uppercase">
+      <div className="eyebrow mb-6 text-center">
         Juz {currentJuz} &middot; Page {currentPage}
       </div>
 
       {Object.entries(ayahsBySurah).map(([, group]) => (
-        <div key={group.surah.number} className="mb-8 last:mb-0">
+        <div key={group.surah.number} className="card mb-5 px-5 py-3">
           {group.ayahs[0].numberInSurah === 1 && (
             <div className="surah-header">
               <h2 className="text-[1.75rem] font-bold leading-tight">
                 {group.surah.name}
               </h2>
-              <p className="text-xs text-[var(--muted)] mt-1 tracking-wide">
+              <p className="mt-1 text-[13px] text-[var(--muted)]">
                 {group.surah.englishName} — {group.surah.englishNameTranslation}
               </p>
               {group.surah.number !== 1 && group.surah.number !== 9 && (

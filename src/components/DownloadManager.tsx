@@ -15,6 +15,9 @@ import {
   SURAH_AYAH_COUNTS,
 } from "@/lib/db";
 import { getAudioUrl } from "@/lib/quran-api";
+import { auraStyle } from "@/lib/aura";
+import Qalam from "@/components/glass/Qalam";
+import { IconButton, LitButton, Meter, Segments } from "@/components/glass/kit";
 
 interface DownloadManagerProps {
   isOpen: boolean;
@@ -272,173 +275,101 @@ export default function DownloadManager({ isOpen, onClose }: DownloadManagerProp
   const audioDownloadedCount = Array.from(audioStatus.values()).filter(Boolean).length;
   const pagesDownloadedCount = Array.from(pageStatus.values()).filter(Boolean).length;
 
+  const share = progress.total > 0 ? progress.current / progress.total : 0;
+
   return (
-    <div className="fixed inset-0 z-[100] flex items-end justify-center bg-black/40" onClick={onClose}>
-      <div
-        className="bg-[var(--background)] w-full max-w-lg rounded-t-2xl max-h-[85vh] flex flex-col animate-[slideUp_0.25s_ease-out]"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="sticky top-0 bg-[var(--background)] border-b border-[var(--border)] px-4 py-3 flex items-center justify-between z-10">
-          <h2 className="text-sm font-semibold">Downloads</h2>
-          <div className="flex items-center gap-3">
-            <span className="text-[10px] text-[var(--muted)]">
+    <div className="scrim" style={auraStyle("sky")} onClick={onClose}>
+      <div role="dialog" aria-label="Downloads" className="sheet" onClick={(e) => e.stopPropagation()}>
+        <div className="space-y-3 px-4 pt-1 pb-3">
+          <div className="flex items-center gap-3 pl-2">
+            <h2 className="title flex-1">Downloads</h2>
+            <span className="text-[12px] text-[var(--muted)] tabular-nums">
               {formatBytes(storageInfo.used)} / {formatBytes(storageInfo.quota)}
             </span>
-            <button onClick={onClose} className="p-1.5 rounded-md hover:bg-[var(--surface)]" aria-label="Close">
-              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
-              </svg>
+            <IconButton icon="close" size={19} label="Close" onClick={onClose} />
+          </div>
+          <Segments
+            label="What to download"
+            options={[
+              { value: "audio", label: `Audio (${audioDownloadedCount}/114)` },
+              { value: "pages", label: `Pages (${pagesDownloadedCount}/${TOTAL_PAGES})` },
+            ]}
+            value={tab}
+            onChange={setTab}
+          />
+          {tab === "audio" && (
+            <div className="field">
+              <Qalam name="headphones" size={19} />
+              <select aria-label="Reciter" value={selectedReciter} onChange={(e) => setSelectedReciter(e.target.value)}>
+                {RECITERS.map((r) => (
+                  <option key={r.id} value={r.id}>{r.name}</option>
+                ))}
+              </select>
+              <Qalam name="chevronDown" size={18} />
+            </div>
+          )}
+          {downloading && (
+            <div className="card !rounded-[22px] p-4" role="status">
+              <div className="mb-2 flex justify-between text-[13px] tabular-nums">
+                <span className="font-semibold">{progress.label}</span>
+                <span className="text-[var(--muted)]">{progress.current}/{progress.total}</span>
+              </div>
+              <Meter parts={[{ share, colour: "linear-gradient(90deg, var(--mid), var(--glow))" }]} />
+            </div>
+          )}
+          <div className="flex items-center gap-2">
+            <LitButton
+              icon="download"
+              className="flex-1"
+              onClick={tab === "audio" ? downloadAllAudio : downloadAllPages}
+              disabled={downloading}
+            >
+              {downloading ? "Downloading..." : tab === "audio" ? "Download All Surahs" : `Download All Pages (${TOTAL_PAGES})`}
+            </LitButton>
+            <button type="button" onClick={handleClearAll} disabled={downloading} className="chip !min-h-12">
+              <Qalam name="trash" size={17} nuqta="var(--rose)" />
+              Clear
             </button>
           </div>
         </div>
 
-        <div className="px-4 py-2 flex gap-0.5 bg-[var(--surface)] rounded-lg p-0.5 mx-4 mt-3">
-          {(["audio", "pages"] as const).map((t) => (
-            <button
-              key={t}
-              onClick={() => setTab(t)}
-              className={`flex-1 py-1.5 px-2 rounded-md text-xs font-medium transition-all ${
-                tab === t
-                  ? "bg-[var(--foreground)] text-[var(--background)]"
-                  : "text-[var(--muted)] hover:text-[var(--foreground)]"
-              }`}
-            >
-              {t === "audio" ? `Audio (${audioDownloadedCount}/114)` : `Pages (${pagesDownloadedCount}/${TOTAL_PAGES})`}
-            </button>
-          ))}
-        </div>
-
-        <div className="flex-1 overflow-y-auto px-4 py-3">
-          {tab === "audio" && (
-            <div className="space-y-3">
-              <div>
-                <label className="text-xs text-[var(--muted)] mb-1.5 block">Reciter</label>
-                <select
-                  value={selectedReciter}
-                  onChange={(e) => setSelectedReciter(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-md border border-[var(--border)] bg-[var(--surface)] text-[var(--foreground)]"
-                >
-                  {RECITERS.map((r) => (
-                    <option key={r.id} value={r.id}>{r.name}</option>
-                  ))}
-                </select>
-              </div>
-
-              {downloading && (
-                <div className="bg-[var(--surface)] rounded-lg p-3">
-                  <div className="flex items-center justify-between text-xs text-[var(--muted)] mb-2">
-                    <span>{progress.label}</span>
-                    <span>{progress.current}/{progress.total}</span>
-                  </div>
-                  <div className="h-1.5 bg-[var(--border)] rounded-full overflow-hidden">
-                    <div
-                      className="h-full bg-[var(--foreground)] rounded-full transition-all duration-200"
-                      style={{ width: `${progress.total > 0 ? (progress.current / progress.total) * 100 : 0}%` }}
-                    />
-                  </div>
-                </div>
-              )}
-
-              <div className="flex gap-2">
-                <button
-                  onClick={downloadAllAudio}
-                  disabled={downloading}
-                  className="flex-1 py-2 text-xs font-medium bg-[var(--foreground)] text-[var(--background)] rounded-md hover:opacity-90 disabled:opacity-50"
-                >
-                  {downloading ? "Downloading..." : "Download All Surahs"}
-                </button>
-                <button
-                  onClick={handleClearAll}
-                  disabled={downloading}
-                  className="px-3 py-2 text-xs font-medium border border-[var(--border)] rounded-md text-[var(--muted)] hover:text-[var(--foreground)] hover:bg-[var(--surface)] disabled:opacity-50"
-                >
-                  Clear
-                </button>
-              </div>
-
-              <div className="space-y-px">
-                {Array.from({ length: 114 }, (_, i) => i + 1).map((s) => {
-                  const downloaded = audioStatus.get(s) ?? false;
-                  return (
-                    <button
-                      key={s}
-                      onClick={() => !downloading && !downloaded && downloadSurah(s)}
-                      disabled={downloading || downloaded}
-                      className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-xs transition-colors ${
-                        downloaded
-                          ? "bg-[var(--surface)] text-[var(--muted)]"
-                          : "hover:bg-[var(--surface)]"
-                      }`}
-                    >
-                      <span className="flex items-center gap-2">
-                        <span className="w-5 text-[10px] text-[var(--muted)] tabular-nums">{s}</span>
-                        <span>{SURAH_NAMES[s - 1]}</span>
-                      </span>
-                      <span className="text-[10px] text-[var(--muted)]">
-                        {downloaded ? (
-                          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-3.5 h-3.5 text-green-600">
-                            <path strokeLinecap="round" strokeLinejoin="round" d="m4.5 12.75 6 6 9-13.5" />
-                          </svg>
-                        ) : (
-                          <span>{SURAH_AYAH_COUNTS[s - 1]} ayahs</span>
-                        )}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {tab === "pages" && (
-            <div className="space-y-3">
-              {downloading && (
-                <div className="bg-[var(--surface)] rounded-lg p-3">
-                  <div className="flex items-center justify-between text-xs text-[var(--muted)] mb-2">
-                    <span>{progress.label}</span>
-                    <span>{progress.current}/{progress.total}</span>
-                  </div>
-                  <div className="h-1.5 bg-[var(--border)] rounded-full overflow-hidden">
-                    <div
-                      className="h-full bg-[var(--foreground)] rounded-full transition-all duration-200"
-                      style={{ width: `${progress.total > 0 ? (progress.current / progress.total) * 100 : 0}%` }}
-                    />
-                  </div>
-                </div>
-              )}
-
-              <div className="flex gap-2">
-                <button
-                  onClick={downloadAllPages}
-                  disabled={downloading}
-                  className="flex-1 py-2 text-xs font-medium bg-[var(--foreground)] text-[var(--background)] rounded-md hover:opacity-90 disabled:opacity-50"
-                >
-                  {downloading ? "Downloading..." : `Download All Pages (${TOTAL_PAGES})`}
-                </button>
-                <button
-                  onClick={handleClearAll}
-                  disabled={downloading}
-                  className="px-3 py-2 text-xs font-medium border border-[var(--border)] rounded-md text-[var(--muted)] hover:text-[var(--foreground)] hover:bg-[var(--surface)] disabled:opacity-50"
-                >
-                  Clear
-                </button>
-              </div>
-
-              <div className="grid grid-cols-10 gap-1">
-                {Array.from({ length: TOTAL_PAGES }, (_, i) => i + 1).map((p) => (
+        <div className="sheet-body">
+          {tab === "audio" ? (
+            <div className="card overflow-hidden">
+              {Array.from({ length: 114 }, (_, i) => i + 1).map((s) => {
+                const downloaded = audioStatus.get(s) ?? false;
+                return (
                   <button
-                    key={p}
-                    className={`h-7 rounded text-[9px] tabular-nums transition-colors ${
-                      pageStatus.get(p)
-                        ? "bg-[var(--foreground)] text-[var(--background)]"
-                        : "bg-[var(--surface)] text-[var(--muted)] hover:bg-[var(--border)]"
-                    }`}
-                    title={`Page ${p}`}
+                    type="button"
+                    key={s}
+                    onClick={() => !downloading && !downloaded && downloadSurah(s)}
+                    disabled={downloading || downloaded}
+                    className="row"
                   >
-                    {p}
+                    <span className="w-7 text-[13px] text-[var(--muted)] tabular-nums">{s}</span>
+                    <span className="flex-1">{SURAH_NAMES[s - 1]}</span>
+                    {downloaded ? (
+                      <Qalam name="check" size={20} className="text-[var(--accent)]" />
+                    ) : (
+                      <span className="text-[12px] text-[var(--muted)]">{SURAH_AYAH_COUNTS[s - 1]} ayahs</span>
+                    )}
                   </button>
-                ))}
-              </div>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(38px,1fr))] gap-1">
+              {Array.from({ length: TOTAL_PAGES }, (_, i) => i + 1).map((p) => (
+                <span
+                  key={p}
+                  title={`Page ${p}`}
+                  className={`grid h-8 place-items-center rounded-[10px] text-[11px] tabular-nums ${
+                    pageStatus.get(p) ? "bg-[var(--accent)] font-semibold text-[var(--background)]" : "bg-[var(--track)] text-[var(--muted)]"
+                  }`}
+                >
+                  {p}
+                </span>
+              ))}
             </div>
           )}
         </div>

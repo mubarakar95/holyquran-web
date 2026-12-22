@@ -1,0 +1,1151 @@
+/*
+ * Light through glass: the look of the Flutter app (lib/ui/common/). A page is
+ * lit by a drifting sky, and everything on it is a pane of glass or a pane of
+ * coloured light. The mushaf's own page is styled in globals.css, not here.
+ */
+
+/* ---------------------------------------------------------------- ground */
+
+.sky {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  background: linear-gradient(160deg, var(--sky-from), var(--sky-to));
+}
+
+:focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: 2px;
+}
+
+/* ----------------------------------------------------------------- icons */
+
+.qalam {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: 1em;
+  height: 1em;
+  font-family: var(--font-qalam);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0;
+  text-align: center;
+}
+.qalam::before {
+  content: attr(data-strokes);
+}
+.qalam::after {
+  content: attr(data-nuqta);
+  position: absolute;
+  inset: 0;
+  color: var(--nuqta, var(--accent));
+}
+
+/* ----------------------------------------------------------------- glass */
+
+/* A pane that blurs what is behind it. For the few that float over a page. */
+.glass {
+  position: relative;
+  background: linear-gradient(var(--glass-top), var(--glass-bottom));
+  -webkit-backdrop-filter: blur(30px) saturate(1.7);
+  backdrop-filter: blur(30px) saturate(1.7);
+  box-shadow: 0 10px 28px -4px var(--shade);
+}
+
+/* A pane that lets the sky through as it is, for the many that lie on a page. */
+.card {
+  position: relative;
+  border-radius: 28px;
+  background: linear-gradient(135deg, var(--card-from), var(--card-to));
+  box-shadow: 0 7px 22px var(--card-shade);
+}
+
+/* The rim where light runs around an edge of glass. */
+:is(.glass, .card, .chip, .field)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1.2px;
+  border-radius: inherit;
+  background: var(--rim);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  pointer-events: none;
+}
+
+/* A pane of coloured light. Its canvas is drawn by AuraCard. */
+.aura-card {
+  position: relative;
+  isolation: isolate;
+  display: block;
+  overflow: hidden;
+  color: #1e141c;
+  background: var(--plain);
+  box-shadow: 0 9px 26px -6px color-mix(in srgb, var(--mid) 42%, transparent);
+  transform: perspective(900px) rotateX(var(--tip, 0deg)) rotateY(var(--tip, 0deg));
+  transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.aura-card > canvas {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+}
+.aura-card.gives {
+  cursor: pointer;
+}
+.aura-card[data-held] {
+  transform: perspective(900px) rotateX(var(--tip-x)) rotateY(var(--tip-y)) scale(0.972);
+  transition-duration: 0.14s;
+}
+
+/* -------------------------------------------------------------- controls */
+
+.springy {
+  transition: transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.2s;
+}
+.springy:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.icon-btn {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 100px;
+  color: var(--foreground);
+  cursor: pointer;
+  transition: background 0.2s, opacity 0.2s, transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.icon-btn:active:not(:disabled) {
+  transform: scale(0.9);
+}
+.icon-btn:disabled {
+  opacity: 0.28;
+  cursor: not-allowed;
+}
+.icon-btn.on {
+  background: var(--bead);
+  box-shadow: 0 2px 8px var(--shade);
+}
+
+.bead {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  border-radius: 100px;
+  color: #1e141c;
+  background: radial-gradient(circle at 35% 25%, #fff, #ffffffd9);
+  box-shadow: 0 2px 7px #0003, inset 0 -2px 4px color-mix(in srgb, var(--mid) 16%, transparent);
+}
+
+.lit-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 4px 4px 4px 22px;
+  border-radius: 100px;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+  background: linear-gradient(135deg, var(--core), var(--dusk) 55%, color-mix(in srgb, var(--dusk) 55%, var(--mid)));
+  box-shadow: 0 8px 20px -6px color-mix(in srgb, var(--mid) 55%, transparent), inset 0 1px 0 #ffffff45;
+}
+.lit-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* A small capsule of glass. */
+.chip {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 100px;
+  color: var(--foreground);
+  background: var(--glass-small);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.2s, opacity 0.2s, transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.chip:active:not(:disabled) {
+  transform: scale(0.95);
+}
+.chip:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.chip.on,
+.chip[aria-pressed="true"] {
+  color: var(--on-pill);
+  background: var(--pill);
+}
+
+.segments {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--count), minmax(0, 1fr));
+  padding: 4px;
+  border-radius: 100px;
+  background: var(--track);
+}
+.segments > button {
+  position: relative;
+  min-height: 36px;
+  padding: 0 6px;
+  overflow: hidden;
+  border-radius: 100px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.2s;
+}
+.segments > button[aria-pressed="true"] {
+  color: var(--foreground);
+}
+.segments-bead {
+  position: absolute;
+  inset-block: 4px;
+  left: 4px;
+  width: calc((100% - 8px) / var(--count));
+  border-radius: 100px;
+  background: var(--bead);
+  box-shadow: 0 2px 8px var(--shade), inset 0 1px 0 #ffffff80;
+  transform: translateX(calc(100% * var(--at)));
+  transition: transform 0.46s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.icon-tile {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  border-radius: 100px;
+  color: color-mix(in srgb, var(--tint) 62%, var(--foreground));
+  background: radial-gradient(circle at 32% 22%, var(--tile-lit), color-mix(in srgb, var(--tint) 26%, transparent));
+}
+
+.switch {
+  position: relative;
+  flex: none;
+  width: 46px;
+  height: 28px;
+  border-radius: 100px;
+  background: var(--track);
+  transition: background 0.25s;
+}
+.switch::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 100px;
+  background: #fff;
+  box-shadow: 0 2px 5px #0003;
+  transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+[aria-checked="true"] > .switch {
+  background: var(--accent);
+}
+[aria-checked="true"] > .switch::before {
+  transform: translateX(18px);
+}
+
+/* A line in a card: a tile, words, and what it does at the end. */
+.row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 7px 12px;
+  text-align: left;
+  font-size: 14px;
+  font-weight: 500;
+}
+button.row {
+  cursor: pointer;
+  transition: background 0.2s;
+}
+button.row:disabled {
+  cursor: not-allowed;
+}
+.row + .row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 14px;
+  left: 14px;
+  height: 1px;
+  background: var(--hairline);
+}
+
+.field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 16px;
+  border-radius: 100px;
+  background: var(--glass-small);
+}
+.field > input,
+.field > select {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  outline: none;
+  background: none;
+  color: var(--foreground);
+  /* Any smaller, and an iPhone zooms in on it. */
+  font-size: 16px;
+}
+.field > select {
+  appearance: none;
+  cursor: pointer;
+}
+.field option {
+  color: var(--foreground);
+  background: var(--surface);
+}
+.field ::placeholder {
+  color: var(--muted);
+}
+.field:focus-within {
+  outline: 2px solid var(--foreground);
+  outline-offset: 1px;
+}
+
+.meter {
+  display: flex;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 100px;
+  background: var(--track);
+}
+.meter > span {
+  height: 100%;
+  transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.meter > span:last-child {
+  border-radius: 0 100px 100px 0;
+}
+
+.spinner {
+  display: inline-block;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border: 2.5px solid var(--track);
+  border-top-color: var(--accent);
+  border-radius: 100px;
+  animation: spin 0.8s linear infinite;
+}
+
+.eyebrow {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.title {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+.display {
+  font-size: 34px;
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+}
+
+/* ---------------------------------------------------------------- motion */
+
+.rise {
+  animation: rise 0.62s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: perspective(900px) translateY(46px) rotateX(-9deg) scale(0.95);
+  }
+}
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+.dot-number {
+  display: block;
+  fill: currentColor;
+}
+.dot-number circle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: dot 0.34s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+}
+@keyframes dot {
+  from {
+    opacity: 0;
+    transform: scale(0);
+  }
+}
+
+.burst {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 5;
+  width: 560px;
+  max-width: none;
+  height: 560px;
+  margin: -280px 0 0 -280px;
+  pointer-events: none;
+}
+
+@media (hover: hover) {
+  .icon-btn:hover:not(:disabled, .on),
+  .segments > button:hover:not([aria-pressed="true"]),
+  button.row:hover:not(:disabled) {
+    background: var(--track);
+  }
+  .chip:hover:not(:disabled) {
+    opacity: 0.82;
+  }
+}
+
+/* ---------------------------------------------------------- sheets above */
+
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: var(--scrim);
+  animation: appear 0.2s;
+}
+.sheet {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 600px;
+  max-height: 86dvh;
+  overflow: hidden;
+  border-radius: 36px 36px 0 0;
+  background:
+    linear-gradient(225deg, var(--sheet-edge), var(--sheet-shift) 40%, transparent),
+    var(--sheet);
+  box-shadow: 0 -12px 40px #00000038;
+  animation: sheet-up 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.sheet::before {
+  content: "";
+  flex: none;
+  width: 40px;
+  height: 5px;
+  margin: 10px auto 2px;
+  border-radius: 100px;
+  background: color-mix(in srgb, var(--foreground) 22%, transparent);
+}
+.sheet-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 6px 14px calc(20px + env(safe-area-inset-bottom, 0px));
+}
+
+/* A key of the keyboard. */
+.key {
+  min-width: 26px;
+  padding: 3px 7px;
+  border-radius: 9px;
+  background: var(--bead);
+  box-shadow: 0 1.5px 3px var(--shade);
+  font: 600 12px/1.35 system-ui, sans-serif;
+  text-align: center;
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.15s, color 0.15s;
+}
+.key.pressed {
+  color: var(--on-pill);
+  background: var(--pill);
+  transform: scale(1.12);
+}
+
+/* ---------------------------------------------------------------- reader */
+
+.menu {
+  position: fixed;
+  inset: calc(8px + env(safe-area-inset-top, 0px)) 8px 8px auto;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  width: 372px;
+  max-width: calc(100vw - 16px);
+  overflow: hidden;
+  border-radius: 36px;
+  /* Thicker than other glass: there is much to read on it. */
+  background:
+    linear-gradient(225deg, var(--sheet-edge), var(--sheet-shift) 40%, transparent),
+    color-mix(in srgb, var(--sheet) 88%, transparent);
+  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s;
+}
+
+.mobile-header {
+  position: relative;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  max-width: 1180px;
+  margin-inline: auto;
+  padding: calc(5px + env(safe-area-inset-top, 0px)) 8px 3px;
+}
+.mobile-header > .glass {
+  display: flex;
+  align-items: center;
+  height: 40px;
+  border-radius: 100px;
+}
+.mobile-header .icon-btn {
+  width: 38px;
+  height: 38px;
+}
+.brand {
+  position: absolute;
+  left: 50%;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  transform: translateX(-50%);
+}
+
+.mobile-player {
+  flex-shrink: 0;
+  z-index: 20;
+  width: 100%;
+  max-width: 876px;
+  margin-inline: auto;
+  padding: 2px 8px calc(8px + env(safe-area-inset-bottom, 0px));
+}
+.audio-player {
+  display: grid;
+  grid-template: "transport seek options" auto "notice notice notice" auto / auto 1fr auto;
+  align-items: center;
+  column-gap: 14px;
+  padding: 6px 10px 6px 6px;
+  border-radius: 30px;
+}
+.dock-transport,
+.dock-options,
+.dock-seek {
+  display: flex;
+  align-items: center;
+}
+.dock-transport {
+  grid-area: transport;
+  gap: 2px;
+}
+.dock-options {
+  grid-area: options;
+  gap: 6px;
+}
+.dock-seek {
+  grid-area: seek;
+  gap: 8px;
+  min-width: 0;
+}
+.dock-seek time {
+  min-width: 2.4em;
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.dock-seek time:first-child {
+  text-align: right;
+}
+.dock-notice {
+  grid-area: notice;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 5px 6px 5px 12px;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--rose) 14%, transparent);
+  color: color-mix(in srgb, var(--rose) 72%, var(--foreground));
+  font-size: 12px;
+  line-height: 1.3;
+}
+.audio-player .icon-btn {
+  width: 36px;
+  height: 36px;
+}
+.audio-player .chip {
+  min-height: 34px;
+  padding: 0 11px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.play-btn {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 100px;
+  color: #fff;
+  cursor: pointer;
+  background: radial-gradient(circle at 34% 24%, color-mix(in srgb, var(--dusk) 60%, var(--mid)), var(--dusk) 48%, var(--core));
+  box-shadow: 0 6px 16px -4px color-mix(in srgb, var(--mid) 60%, transparent), inset 0 1px 0 #ffffff50;
+}
+.pulse-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  background: var(--accent);
+  transform: rotate(45deg);
+}
+/* Which of the two voices is speaking now. */
+.chip.speaks-ar {
+  color: var(--amber-ink);
+  background: color-mix(in srgb, var(--amber) 24%, transparent);
+}
+.chip.speaks-ml {
+  color: var(--blue-ink);
+  background: color-mix(in srgb, var(--blue) 20%, transparent);
+}
+
+.wave-seek {
+  position: relative;
+  flex: 1;
+  min-width: 40px;
+  height: 34px;
+}
+.wave-seek > canvas {
+  width: 100%;
+  height: 100%;
+}
+/* The real control lies over the drawing, unseen but for its focus. */
+.wave-seek > input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.wave-seek:focus-within:has(:focus-visible) {
+  border-radius: 12px;
+  outline: 2px solid var(--foreground);
+}
+
+.bottom-bar,
+.player-page-nav {
+  align-items: center;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.bottom-bar {
+  display: flex;
+  flex-shrink: 0;
+  z-index: 20;
+  gap: 10px;
+  width: fit-content;
+  height: 46px;
+  margin: 2px auto calc(8px + env(safe-area-inset-bottom, 0px));
+  padding: 0 4px;
+  border-radius: 100px;
+}
+.bottom-bar .icon-btn {
+  width: 38px;
+  height: 38px;
+}
+.player-page-nav {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .mobile-header {
+    padding: calc(3px + env(safe-area-inset-top, 0px)) 6px 1px;
+  }
+  .mobile-player {
+    padding: 0 6px calc(6px + env(safe-area-inset-bottom, 0px));
+  }
+  .audio-player {
+    grid-template: "seek nav" 28px "transport options" auto "notice notice" auto / 1fr auto;
+    justify-content: space-between;
+    gap: 1px 8px;
+    padding: 4px 8px 5px 6px;
+    border-radius: 28px;
+  }
+  .audio-player .icon-btn {
+    width: 34px;
+    height: 34px;
+  }
+  .audio-player .chip {
+    min-height: 30px;
+    padding: 0 7px;
+  }
+  .dock-options {
+    justify-content: flex-end;
+    gap: 3px;
+  }
+  .dock-notice {
+    margin-top: 3px;
+  }
+  .play-btn {
+    width: 40px;
+    height: 40px;
+  }
+  .wave-seek {
+    height: 28px;
+  }
+  .player-page-nav {
+    grid-area: nav;
+    justify-self: end;
+    display: flex;
+    font-size: 12px;
+  }
+  .player-page-nav .icon-btn {
+    height: 28px;
+  }
+}
+@media (max-width: 374px) {
+  .audio-player .icon-btn {
+    width: 30px;
+  }
+  .audio-player .chip {
+    padding: 0 7px;
+    font-size: 11px;
+  }
+}
+
+/* --------------------------------------------- verse by verse, translated */
+
+.verse-block {
+  padding: 14px 16px;
+  border-radius: 22px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.verse-block + .verse-block {
+  margin-top: 6px;
+}
+.verse-block-highlighted {
+  background: color-mix(in srgb, var(--blue) 12%, transparent);
+}
+.verse-block-arabic {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: 100%;
+  direction: rtl;
+  line-height: calc(2.2 * var(--lh-scale, 1));
+}
+.verse-block-translation {
+  max-width: 720px;
+  padding: 6px 8px 0;
+  color: var(--muted);
+  direction: ltr;
+  font-size: var(--ml-font-size, 0.8125rem);
+  line-height: 1.7;
+  text-align: left;
+}
+.verse-block-verse-num {
+  display: inline-block;
+  margin-right: 8px;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* ----------------------------------------------- the ayah, word by word */
+
+.ayah-sheet {
+  max-height: 80dvh;
+}
+.ayah-sheet-translation {
+  direction: ltr;
+  font-size: 15px;
+  line-height: 1.85;
+  text-align: left;
+}
+.phrase {
+  display: inline-block;
+  margin-inline: 1px;
+  padding: 1px 5px;
+  border-radius: 8px;
+  transition: background 0.15s, color 0.15s;
+}
+.ayah-sheet .phrase,
+.ayah-sheet-word-row {
+  cursor: pointer;
+}
+.ayah-sheet-word-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 46px;
+  padding: 4px 12px;
+  border-radius: 16px;
+  transition: background 0.15s, color 0.15s;
+}
+.ayah-sheet-ml {
+  flex: 1;
+  direction: ltr;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.ayah-sheet-arabic {
+  flex: none;
+  direction: ltr;
+  font-family: "QCF4_Hafs_01", "KFGQPC Uthmanic Script HAFS", serif;
+  font-size: 22px;
+  line-height: 1.7;
+  text-align: right;
+}
+
+/* What is being recited: gold where the Arabic is, blue where the Malayalam. */
+.heard-ar {
+  background: color-mix(in srgb, var(--amber) 26%, transparent);
+  color: var(--amber-ink);
+  font-weight: 600;
+}
+.heard-ml {
+  background: color-mix(in srgb, var(--blue) 20%, transparent);
+  color: var(--blue-ink);
+  font-weight: 600;
+}
+:is(.heard-ar, .heard-ml) :is(.ayah-sheet-ml, .swipe-ml, .swipe-arabic) {
+  color: inherit;
+}
+
+.word-hover-tooltip-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: max-content;
+  max-width: min(90vw, 420px);
+  padding: 8px 16px;
+  border-radius: 20px;
+  text-align: center;
+}
+
+/* ------------------------------------------------------------ swipe view */
+
+.swipe-stage {
+  width: 100%;
+  height: 100%;
+  overflow-y: auto;
+}
+.swipe-wbw-container {
+  display: flex;
+  flex-direction: column;
+  max-width: 628px;
+  min-height: 100%;
+  margin: 0 auto;
+  padding: 6px 14px 14px;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: pan-y;
+}
+.swipe-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 0 12px;
+}
+.swipe-surah-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0 8px;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.swipe-viewport {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+}
+.swipe-slide-content {
+  width: 100%;
+  animation: swipe-in 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.swipe-slide-prev {
+  --from: -40px;
+}
+.swipe-slide-out {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  animation: swipe-out 0.3s ease-in forwards;
+  pointer-events: none;
+}
+.swipe-slide-out > * {
+  width: 100%;
+}
+.swipe-full-translation {
+  padding: 16px 18px 12px;
+  direction: ltr;
+  font-size: 15px;
+  line-height: 1.8;
+  text-align: left;
+}
+.swipe-word-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  margin: 0 8px;
+  padding: 8px 10px;
+  border-radius: 18px;
+}
+.swipe-word-row + .swipe-word-row::before,
+.swipe-full-translation + .swipe-word-row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 10px;
+  left: 10px;
+  height: 1px;
+  background: var(--hairline);
+}
+.swipe-ml-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.swipe-ml {
+  min-width: 0;
+  color: var(--muted);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.swipe-arabic {
+  max-width: 58vw;
+  font-family: "QCF4_Hafs_01", "KFGQPC Uthmanic Script HAFS", serif;
+  font-size: calc(2.1rem * var(--ar-font-scale, 1));
+  font-weight: 600;
+  line-height: 1.6;
+  text-align: right;
+}
+.swipe-dots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.swipe-dot {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 24px;
+  cursor: pointer;
+}
+.swipe-dot::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  background: color-mix(in srgb, var(--foreground) 28%, transparent);
+  transform: rotate(45deg);
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.2s;
+}
+.swipe-dot-active::before {
+  background: var(--foreground);
+  transform: rotate(45deg) scale(1.6);
+}
+.swipe-minimap-toggle,
+.swipe-minimap {
+  position: fixed;
+  right: 12px;
+  z-index: 25;
+}
+.swipe-minimap-toggle {
+  bottom: calc(9px + env(safe-area-inset-bottom, 0px));
+}
+.swipe-minimap {
+  bottom: calc(62px + env(safe-area-inset-bottom, 0px));
+  width: 92px;
+  padding: 10px;
+  border-radius: 20px;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.3s, visibility 0.3s;
+}
+.swipe-minimap-visible {
+  opacity: 1;
+  visibility: visible;
+}
+.swipe-minimap-line {
+  position: relative;
+  height: 4px;
+  margin-top: 3px;
+  overflow: hidden;
+  border-radius: 100px;
+  background: var(--track);
+}
+.swipe-minimap-line-surah {
+  background: color-mix(in srgb, var(--foreground) 34%, transparent);
+}
+.swipe-minimap-line-bsml {
+  background: color-mix(in srgb, var(--foreground) 22%, transparent);
+}
+.swipe-minimap-line-fill {
+  position: absolute;
+  inset-block: 0;
+  border-radius: 100px;
+  background: var(--accent);
+}
+@keyframes swipe-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--from, 40px));
+  }
+}
+@keyframes swipe-out {
+  to {
+    opacity: 0;
+    transform: translateX(-20px);
+  }
+}
+@media (max-width: 768px) {
+  .swipe-wbw-container {
+    padding-inline: 10px;
+  }
+  .swipe-arabic {
+    font-size: calc(1.6rem * var(--ar-font-scale, 1));
+  }
+}
+
+/* --------------------------------------------------------- plain reading */
+
+.quran-page-container {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 2rem 1.5rem;
+}
+.ayah-text-area {
+  padding: 0.5rem 0;
+  direction: rtl;
+  font-size: 1.625rem;
+  line-height: 2.4;
+  text-align: justify;
+}
+.ayah-number {
+  margin: 0 0.3em;
+  color: var(--accent);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+/* ----------------------------------------------------- learn, mushtabihat */
+
+/* These pages scroll within themselves, since the body never does. */
+.screen {
+  height: 100dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.screen-bar {
+  position: sticky;
+  top: calc(8px + env(safe-area-inset-top, 0px));
+  z-index: 20;
+  margin-inline: auto;
+  width: calc(100% - 28px);
+  border-radius: 30px;
+}
+.arabic {
+  direction: rtl;
+  font-family: "Amiri Quran", "Amiri", "Noto Naskh Arabic", "Traditional Arabic", serif;
+}
+.differs {
+  padding: 0 0.18em;
+  border-radius: 0.3em;
+  background: color-mix(in srgb, var(--tint, var(--amber)) 26%, transparent);
+  color: color-mix(in srgb, var(--tint, var(--amber)) 60%, var(--foreground));
+}
+
+/* The flash card, and its other side. */
+.flip {
+  position: relative;
+  width: 100%;
+  perspective: 1200px;
+}
+.flip > * {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+/* ------------------------------------------------------------ preferences */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 1ms !important;
+  }
+  .spinner {
+    animation-duration: 1.6s !important;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass,
+  .card {
+    background: var(--surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}

@@ -10,6 +10,10 @@ import { fetchAyahAlignment, fetchPageAlignments, subscribeAlignments, PhraseAli
 import MadaniFrame from "@/components/MadaniFrame";
 import MadaniAyahMarker from "@/components/MadaniAyahMarker";
 import MadaniSurahHeader from "@/components/MadaniSurahHeader";
+import { auraOfSurah, auraStyle } from "@/lib/aura";
+import Problem from "@/components/glass/Problem";
+import Qalam from "@/components/glass/Qalam";
+import { IconButton } from "@/components/glass/kit";
 
 interface MushafPageProps {
   currentPage: number;
@@ -704,24 +708,16 @@ function MushafPageInner({
 
   if (error) {
     return (
-      <div className="flex items-center justify-center min-h-[50vh] px-4">
-        <div className="flex flex-col items-center gap-3 text-center max-w-sm">
-          <p className="text-sm text-[var(--muted)]">{error}</p>
-          <div className="flex gap-2 mt-1">
-            <button
-              onClick={() => window.location.reload()}
-              className="px-3 py-1 text-xs font-medium border border-[var(--border)] rounded-md hover:bg-[var(--surface)] transition-colors"
-            >
-              Retry
-            </button>
-            <button
-              onClick={() => { window.location.search = "simple=1"; }}
-              className="px-3 py-1 text-xs font-medium border border-[var(--border)] rounded-md hover:bg-[var(--surface)] transition-colors"
-            >
-              Simple mode
-            </button>
-          </div>
-        </div>
+      <div className="flex h-full items-center overflow-y-auto p-4">
+        <Problem text={error}>
+          <button type="button" className="chip" onClick={() => window.location.reload()}>
+            <Qalam name="replay" size={17} />
+            Retry
+          </button>
+          <button type="button" className="chip" onClick={() => { window.location.search = "simple=1"; }}>
+            Simple mode
+          </button>
+        </Problem>
       </div>
     );
   }
@@ -737,7 +733,7 @@ function MushafPageInner({
           top: `${hoverTooltip.y}px`,
         }}
       >
-        <div className="word-hover-tooltip-content">
+        <div className="word-hover-tooltip-content glass">
           <div className="word-hover-tooltip-ml" style={{ fontSize: `${hoverFontSize}px` }}>
             {hoverTooltip.meaning}
           </div>
@@ -866,39 +862,31 @@ function MushafPageInner({
         }
       }
       ayahSheetContent = (
-        <div className="ayah-sheet-backdrop" onClick={closeAyahSheet}>
-          <div className="ayah-sheet" onClick={(e) => e.stopPropagation()}>
-            <div className="ayah-sheet-handle" />
-            <button className="ayah-sheet-close" onClick={closeAyahSheet}>
-              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-4 h-4">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
-              </svg>
-            </button>
-            <div className="ayah-sheet-header flex items-center justify-between">
-              <span className="ayah-sheet-verse-ref">{vk}</span>
-              <div className="flex items-center gap-1.5">
-                <button
-                  onClick={() => onPlayAyah ? onPlayAyah(vk, "arabic") : onOpenAyahSheet?.(vk)}
-                  className="flex items-center gap-1 text-[11px] px-2 py-0.5 rounded bg-[var(--surface)] border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--muted)]/20 transition-colors"
-                  aria-label="Play Arabic audio"
-                >
-                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.347a1.125 1.125 0 0 1 0 1.972l-11.54 6.347a1.125 1.125 0 0 1-1.667-.986V5.653Z" />
-                  </svg>
-                  <span>العربية Audio</span>
-                </button>
-                <button
-                  onClick={() => onPlayAyah ? onPlayAyah(vk, "malayalam") : onOpenAyahSheet?.(vk)}
-                  className="flex items-center gap-1 text-[11px] px-2 py-0.5 rounded bg-[var(--surface)] border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--muted)]/20 transition-colors"
-                  aria-label="Play Malayalam audio"
-                >
-                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.347a1.125 1.125 0 0 1 0 1.972l-11.54 6.347a1.125 1.125 0 0 1-1.667-.986V5.653Z" />
-                  </svg>
-                  <span>മലയാളം Audio</span>
-                </button>
-              </div>
+        <div className="scrim !z-[99999]" style={auraStyle(auraOfSurah(parseInt(vk, 10)))} onClick={closeAyahSheet}>
+          <div role="dialog" aria-label={`Ayah ${vk}`} className="sheet ayah-sheet" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center gap-2 px-4 pt-1 pb-3">
+              <span className="title flex-1 pl-2 tabular-nums">{vk}</span>
+              <button
+                type="button"
+                className="chip"
+                onClick={() => onPlayAyah ? onPlayAyah(vk, "arabic") : onOpenAyahSheet?.(vk)}
+                aria-label="Play Arabic audio"
+              >
+                <Qalam name="play" size={16} nuqta="var(--amber)" />
+                العربية
+              </button>
+              <button
+                type="button"
+                className="chip"
+                onClick={() => onPlayAyah ? onPlayAyah(vk, "malayalam") : onOpenAyahSheet?.(vk)}
+                aria-label="Play Malayalam audio"
+              >
+                <Qalam name="play" size={16} nuqta="var(--blue)" />
+                മലയാളം
+              </button>
+              <IconButton icon="close" size={19} label="Close" onClick={closeAyahSheet} />
             </div>
+            <div className="sheet-body space-y-2">
             {(() => {
               const effectiveAlignments: { phrase: string; arabicPositions: number[] }[] = (() => {
                 if (ayahAlignments[vk] && ayahAlignments[vk].length > 0) {
@@ -941,7 +929,7 @@ function MushafPageInner({
               })();
 
               return translation ? (
-                <div className="ayah-sheet-translation leading-relaxed" dir="ltr">
+                <div className="card ayah-sheet-translation p-4" dir="ltr">
                   {effectiveAlignments.length > 0 ? (
                     effectiveAlignments.map((item, idx) => {
                       const positions = Array.isArray(item.arabicPositions) ? item.arabicPositions : [];
@@ -972,13 +960,7 @@ function MushafPageInner({
                               return new Set(positions);
                             });
                           }}
-                          className={`transition-all duration-150 rounded px-1.5 py-0.5 mx-0.5 inline-block cursor-pointer ${
-                            isPhraseActive
-                              ? (highlightWord?.bundle
-                                  ? "bg-blue-500/25 text-blue-900 dark:text-blue-100 font-semibold ring-1 ring-blue-500/50 shadow-sm"
-                                  : "bg-amber-400/35 text-amber-950 dark:text-amber-100 font-semibold ring-1 ring-amber-500/60 shadow-sm")
-                              : "hover:bg-amber-500/10 text-[var(--foreground)]"
-                          }`}
+                          className={`phrase ${isPhraseActive ? (highlightWord?.bundle ? "heard-ml" : "heard-ar") : ""}`}
                           title="Click to highlight corresponding Arabic words"
                         >
                           {item.phrase}
@@ -990,11 +972,10 @@ function MushafPageInner({
                   )}
                 </div>
               ) : (
-                <div className="ayah-sheet-translation text-[var(--muted)] text-xs italic py-1 animate-pulse" dir="ltr">വിവർത്തനം ലഭ്യമാക്കുന്നു...</div>
+                <div className="card ayah-sheet-translation animate-pulse p-4 text-[var(--muted)]" dir="ltr">വിവർത്തനം ലഭ്യമാക്കുന്നു...</div>
               );
             })()}
-            <div className="ayah-sheet-divider" />
-            <div className="ayah-sheet-words">
+            <div className="card p-1.5">
               {sheetGroups.map((g, i) => {
                 const groupMl = g.ml || findWbwMeaning(wbwData, vk, g.words[g.words.length - 1].position);
                 const activeWordPositions = new Set<number>();
@@ -1013,7 +994,7 @@ function MushafPageInner({
                 const wordPositions = g.words.map((w) => w.position);
                 const isRowActive = wordPositions.some((pos) => isPosActive(pos));
                 const rowActiveClass = isRowActive
-                  ? (highlightWord?.bundle ? "ayah-sheet-row-active" : "ayah-sheet-row-active-ar")
+                  ? (highlightWord?.bundle ? "heard-ml" : "heard-ar")
                   : "";
 
                 return (
@@ -1028,11 +1009,10 @@ function MushafPageInner({
                         return new Set(wordPositions);
                       });
                     }}
-                    className={`ayah-sheet-word-row cursor-pointer ${rowActiveClass}`}
+                    className={`ayah-sheet-word-row ${rowActiveClass}`}
                     title="Click to highlight corresponding Malayalam phrase"
                   >
                     <span className="ayah-sheet-ml">{groupMl || ""}</span>
-                    <span className="ayah-sheet-col" />
                     <span className="ayah-sheet-arabic">
                       {[...g.words].reverse().map((gw, j) => (
                         <span key={j} style={{ fontFamily: `"${gw.font}", serif` }}>{gw.char}{j < g.words.length - 1 ? " " : ""}</span>
@@ -1041,6 +1021,7 @@ function MushafPageInner({
                   </div>
                 );
               })}
+            </div>
             </div>
           </div>
         </div>

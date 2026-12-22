@@ -4,6 +4,8 @@ import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { AyahInfo, HighlightWord } from "@/lib/types";
 import { fetchMalayalamWBW } from "@/lib/malayalam-wbw";
 import { loadPageFont, fetchPageData, PageLine } from "@/lib/qcf4";
+import Qalam from "@/components/glass/Qalam";
+import { IconButton } from "@/components/glass/kit";
 
 interface SwipeWBWViewProps {
   ayahs: AyahInfo[];
@@ -252,10 +254,10 @@ export default function SwipeWBWView({ ayahs, currentPage, mlFontSize, currentAy
     const aVK = `${a.surah.number}:${a.numberInSurah}`;
     const fullTranslation = translationMap?.get(aVK) || null;
     return (
-      <div className={`swipe-ayah-card ${isSingle ? "swipe-ayah-card-prev" : ""}`}>
+      <div className={`card overflow-hidden ${isSingle ? "opacity-50" : ""}`}>
         {fullTranslation && (
-          <div className="swipe-full-translation leading-relaxed" dir="ltr">
-            <span className="swipe-ayah-verse-num">{aVK}</span>
+          <div className="swipe-full-translation" dir="ltr">
+            <span className="mr-2 text-[12px] font-bold text-[var(--accent)]">{aVK}</span>
             {(() => {
               if (!groupsArr || groupsArr.length === 0) return fullTranslation;
               const mlTokens = fullTranslation.trim().split(/\s+/).filter(Boolean);
@@ -273,13 +275,7 @@ export default function SwipeWBWView({ ayahs, currentPage, mlFontSize, currentAy
                 return (
                   <span
                     key={gIdx}
-                    className={`transition-colors duration-150 rounded px-1 py-0.5 mx-0.5 inline-block ${
-                      isGrpActive
-                        ? (highlightWord?.bundle
-                            ? "bg-blue-500/25 text-blue-900 dark:text-blue-100 font-semibold ring-1 ring-blue-500/50"
-                            : "bg-amber-400/35 text-amber-950 dark:text-amber-100 font-semibold ring-1 ring-amber-500/60")
-                        : ""
-                    }`}
+                    className={`phrase ${isGrpActive ? (highlightWord?.bundle ? "heard-ml" : "heard-ar") : ""}`}
                   >
                     {chunk}{" "}
                   </span>
@@ -295,7 +291,7 @@ export default function SwipeWBWView({ ayahs, currentPage, mlFontSize, currentAy
               group.wordIndices.includes(highlightWord.wordIndex)
             );
             const activeRowClass = isGrpActive
-              ? (highlightWord?.bundle ? "swipe-word-row-active-ml" : "swipe-word-row-active")
+              ? (highlightWord?.bundle ? "heard-ml" : "heard-ar")
               : "";
 
             return (
@@ -303,22 +299,20 @@ export default function SwipeWBWView({ ayahs, currentPage, mlFontSize, currentAy
                 <div className="swipe-ml-wrap" style={{ fontSize: `${mlFontSize}%` }}>
                   {group.meaning ? (
                     <button
-                      className="swipe-speaker"
+                      type="button"
+                      className="icon-btn !h-9 !w-9 bg-[var(--track)]"
                       onPointerDown={(e) => speakMalayalam(e, group.meaning!)}
                       aria-label="Speak meaning"
                     >
-                      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-3 h-3">
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M19.114 5.636a9 9 0 0 1 0 12.728M16.463 8.288a5.25 5.25 0 0 1 0 7.424M6.75 8.25l4.72-4.72a.75.75 0 0 1 1.28.53v15.88a.75.75 0 0 1-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.009 9.009 0 0 1 2.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75Z" />
-                      </svg>
+                      <Qalam name="sound" size={18} />
                     </button>
                   ) : (
-                    <span className="swipe-speaker-placeholder" />
+                    <span className="w-9 shrink-0" />
                   )}
                   <span className="swipe-ml">
                     {group.meaning || ""}
                   </span>
                 </div>
-                <span className="swipe-col-divider" />
                 <span className="swipe-arabic" dir="rtl">
                   {group.arabicWords.join(" ")}
                 </span>
@@ -327,10 +321,8 @@ export default function SwipeWBWView({ ayahs, currentPage, mlFontSize, currentAy
           })
         ) : (
           <div className="swipe-word-row">
-            <span className="swipe-ml" />
-            <span className="swipe-col-divider" />
+            <span className="text-[13px] text-[var(--muted)]">{!wbwData && "Loading meanings..."}</span>
             <span className="swipe-arabic" dir="rtl">{a.text}</span>
-            {!wbwData && <span className="swipe-loading-hint">Loading meanings...</span>}
           </div>
         )}
       </div>
@@ -339,9 +331,9 @@ export default function SwipeWBWView({ ayahs, currentPage, mlFontSize, currentAy
 
   if (!ayah || ayahs.length === 0) {
     return (
-      <div className="swipe-wbw-empty">
-        <p>No ayahs available</p>
-      </div>
+      <p className="flex min-h-[40vh] items-center justify-center text-[15px] text-[var(--muted)]">
+        No ayahs available
+      </p>
     );
   }
 
@@ -360,38 +352,23 @@ export default function SwipeWBWView({ ayahs, currentPage, mlFontSize, currentAy
       onPointerUp={handlePointerUp}
     >
       <div className="swipe-header">
-        <button
-          className="swipe-nav-btn"
-          disabled={currentAyahIndex === 0}
-          onClick={goPrev}
-          aria-label="Previous ayah"
-        >
-          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
-          </svg>
+        <button type="button" className="chip !min-h-11 !w-11 !p-0" disabled={currentAyahIndex === 0} onClick={goPrev} aria-label="Previous ayah">
+          <Qalam name="chevronLeft" size={20} />
         </button>
-        <div className="swipe-header-info">
+        <div className="text-center">
           <span className="swipe-surah-name">
-            <span className="swipe-surah-arabic">{ayah.surah.name}</span>
-            <span className="swipe-surah-sep">&middot;</span>
+            <span className="arabic font-normal">{ayah.surah.name}</span>
             <span>{ayah.surah.englishName}</span>
           </span>
-          <span className="swipe-ayah-num">Ayah {ayah.numberInSurah}</span>
+          <span className="text-[13px] text-[var(--muted)]">Ayah {ayah.numberInSurah}</span>
         </div>
-        <button
-          className="swipe-nav-btn"
-          disabled={currentAyahIndex === ayahs.length - 1}
-          onClick={goNext}
-          aria-label="Next ayah"
-        >
-          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5">
-            <path strokeLinecap="round" strokeLinejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
-          </svg>
+        <button type="button" className="chip !min-h-11 !w-11 !p-0" disabled={currentAyahIndex === ayahs.length - 1} onClick={goNext} aria-label="Next ayah">
+          <Qalam name="chevronRight" size={20} />
         </button>
       </div>
 
       <div className="swipe-viewport" onPointerDown={() => showMinimap()}>
-        <div className={`swipe-slide-content ${slideDir === "next" ? "swipe-slide-next" : "swipe-slide-prev"}`} key={currentAyahIndex}>
+        <div className={`swipe-slide-content ${slideDir === "next" ? "" : "swipe-slide-prev"}`} key={currentAyahIndex}>
           {renderAyahContent(ayah, currentGroups, false)}
         </div>
         {prevAyah && prevGroups !== null && (
@@ -401,7 +378,7 @@ export default function SwipeWBWView({ ayahs, currentPage, mlFontSize, currentAy
         )}
       </div>
 
-      <div className="swipe-footer">
+      <div className="flex flex-col items-center gap-1 pt-4">
         <div className="swipe-dots" dir="rtl">
           {ayahs.map((_, i) => (
             <button
@@ -415,17 +392,17 @@ export default function SwipeWBWView({ ayahs, currentPage, mlFontSize, currentAy
             />
           ))}
         </div>
-        <span className="swipe-page-info">Page {currentPage} &middot; {ayahs.length} ayahs</span>
+        <span className="text-[12px] text-[var(--muted)]">Page {currentPage} &middot; {ayahs.length} ayahs</span>
       </div>
 
       {lineLayout && (
-        <div className={`swipe-minimap ${minimapPinned || minimapVisible ? "swipe-minimap-visible" : ""}`} style={{ bottom: "3.25rem" }}>
-          <div className="swipe-minimap-label">Page {currentPage}</div>
-          <div className="swipe-minimap-lines">
+        <div className={`swipe-minimap glass ${minimapPinned || minimapVisible ? "swipe-minimap-visible" : ""}`}>
+          <div className="text-center text-[11px] font-semibold text-[var(--muted)]">Page {currentPage}</div>
+          <div className="mt-1.5">
             {lineLayout.map((li) => (
-              <div key={li.line} className="swipe-minimap-line-row">
+              <div key={li.line}>
                 <div
-                  className={`swipe-minimap-line swipe-minimap-line-rtl ${li.isSurah ? "swipe-minimap-line-surah" : ""} ${li.isBsml ? "swipe-minimap-line-bsml" : ""}`}
+                  className={`swipe-minimap-line ${li.isSurah ? "swipe-minimap-line-surah" : ""} ${li.isBsml ? "swipe-minimap-line-bsml" : ""}`}
                 >
                   {li.highlight && (
                     <div
@@ -442,20 +419,14 @@ export default function SwipeWBWView({ ayahs, currentPage, mlFontSize, currentAy
 
     </div>
 
-      <button
-        className="swipe-minimap-toggle"
-        onClick={() => setMinimapPinned((p) => !p)}
-        aria-label={minimapPinned ? "Auto-hide minimap" : "Keep minimap visible"}
-        title={minimapPinned ? "Auto-hide minimap" : "Keep minimap visible"}
-      >
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-3.5 h-3.5">
-          {minimapPinned ? (
-            <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 3.75v4.5m0-4.5h4.5m-4.5 0L9 9M3.75 20.25v-4.5m0 4.5h4.5m-4.5 0L9 15M20.25 3.75h-4.5m4.5 0v4.5m0-4.5L15 9m5.25 11.25h-4.5m4.5 0v-4.5m0 4.5L15 15" />
-          ) : (
-            <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 3.75v4.5m0-4.5h4.5m-4.5 0L9 9M3.75 20.25v-4.5m0 4.5h4.5m-4.5 0L9 15M20.25 3.75h-4.5m4.5 0v4.5m0-4.5L15 9m5.25 11.25h-4.5m4.5 0v-4.5m0 4.5L15 15" />
-          )}
-        </svg>
-      </button>
+      <span className="swipe-minimap-toggle glass rounded-full">
+        <IconButton
+          icon={minimapPinned ? "pinned" : "pin"}
+          label={minimapPinned ? "Auto-hide minimap" : "Keep minimap visible"}
+          className={minimapPinned ? "on" : ""}
+          onClick={() => setMinimapPinned((p) => !p)}
+        />
+      </span>
     </>
   );
 }

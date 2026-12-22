@@ -1,6 +1,9 @@
 "use client";
 
 import { Component, ErrorInfo, ReactNode } from "react";
+import Problem from "@/components/glass/Problem";
+import Qalam from "@/components/glass/Qalam";
+import Sky from "@/components/glass/Sky";
 
 interface Props {
   children: ReactNode;
@@ -28,22 +31,21 @@ export default class ErrorBoundary extends Component<Props, State> {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen flex items-center justify-center p-4">
-          <div className="text-center max-w-md">
-            <p className="text-sm font-semibold text-[var(--muted)] mb-1">Something went wrong</p>
-            <p className="text-xs text-[var(--muted)] opacity-70 mb-3 font-mono break-all">
-              {this.state.error?.message || "Unknown error"}
-            </p>
+        <div className="flex min-h-screen p-4">
+          <Sky aura="orchid" />
+          <Problem text={`Something went wrong. ${this.state.error?.message || "Unknown error"}`}>
             <button
+              type="button"
+              className="chip"
               onClick={() => {
                 this.setState({ hasError: false, error: null });
                 window.location.reload();
               }}
-              className="px-3 py-1 text-xs font-medium border border-[var(--border)] rounded-md hover:bg-[var(--surface)] transition-colors"
             >
+              <Qalam name="replay" size={17} />
               Reload page
             </button>
-          </div>
+          </Problem>
         </div>
       );
     }
