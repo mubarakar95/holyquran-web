@@ -6,7 +6,7 @@ import "./journey.css";
 
 export const metadata: Metadata = {
   title: "Why we made this",
-  description: "You meant to finish the Quran. The days fill up, and what you learned slips away. A film that goes on as you scroll, to a city with a tower for each surah.",
+  description: "You meant to finish the Quran. The days fill up, and what you learned slips away. A film that goes on as you scroll, to a city where every building is a way in.",
   alternates: { canonical: "/journey" },
 };
 

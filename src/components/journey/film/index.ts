@@ -47,7 +47,7 @@ export async function film(canvas: HTMLCanvasElement, cast: Cast, told: (share: 
   await share(0.5);
   const third = leaves(renderer, noise, cast.notes, small);
   await share(0.62);
-  const last = shore(renderer, cast.opening[0].ayahs, cast.family);
+  const last = shore(renderer, cast);
   await share(0.72);
 
   let [dark, creme] = [false, false];
@@ -87,7 +87,7 @@ export async function film(canvas: HTMLCanvasElement, cast: Cast, told: (share: 
       const k = it.calm ? 1 : Math.min(1, past * 3.4);
       sway.x += ((it.calm ? 0 : mouse.x) - sway.x) * k;
       sway.y += ((it.calm ? 0 : mouse.y) - sway.y) * k;
-      if (t >= CLOUDS) return last.draw(t - BEHIND, time, sway, it.calm);
+      if (t >= CLOUDS) return last.draw(t - BEHIND, time, past, sway, it.calm);
       const way = it.way;
       const moment: Moment = { t: way < 1 ? BEFORE : t, time, share: held, x: sway.x, y: sway.y, slim: clamp(1.25 / (wide / high), 1, 2.4), dark, creme };
       // The glass breaks in the second act, which is behind it while it is held.

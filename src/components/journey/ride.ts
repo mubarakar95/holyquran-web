@@ -37,6 +37,13 @@ export function ride(view: HTMLElement) {
       return it.passed < HOLDS.length && it.now > it.wall - 0.16;
     },
 
+    /** Puts you at the end, for one who has been here before. */
+    arrive() {
+      it.open = true;
+      it.passed = HOLDS.length;
+      it.now = it.to = END;
+      it.veil = 1;
+    },
     /** Lets you in. */
     enter: () => void (it.open = true),
     hold: (down: boolean) => void (it.down = down),
@@ -124,7 +131,7 @@ export function ride(view: HTMLElement) {
   };
   const touch = (e: TouchEvent) => {
     const [t] = e.touches;
-    finger = e.touches.length === 1 && !(e.target as Element).closest(".hold, .gate, .journey-stick, .journey-find, .journey-ruler") ? { id: t.identifier, x: t.clientX, y: t.clientY, speed: 0, time: e.timeStamp, far: 0 } : null;
+    finger = e.touches.length === 1 && !(e.target as Element).closest(".hold, .gate, .journey-ruler") ? { id: t.identifier, x: t.clientX, y: t.clientY, speed: 0, time: e.timeStamp, far: 0 } : null;
   };
   const drag = (e: TouchEvent) => {
     const t = finger && [...e.touches].find((one) => one.identifier === finger!.id);

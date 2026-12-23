@@ -3,15 +3,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { IconButton, IconTile, TINTS } from "@/components/glass/kit";
+import { IconButton, IconTile } from "@/components/glass/kit";
 import Qalam from "@/components/glass/Qalam";
 import { inMushaf, openMushafSettings } from "@/lib/mushaf";
 import { HOME } from "@/lib/site";
 import ReadingSettings from "./ReadingSettings";
 import SearchBox from "./SearchBox";
 import SiteNav, { usePlaces } from "./SiteNav";
-
-const COLOURS = [TINTS.fresh, TINTS.teal, TINTS.older, TINTS.plum, TINTS.recent];
 
 export default function SiteHeader() {
   const path = usePathname();
@@ -52,9 +50,9 @@ export default function SiteHeader() {
       </div>
       {open && (
         <nav id="site-menu" aria-label="Site" className="site-menu lg:hidden">
-          {places.map((p, i) => (
+          {places.map((p) => (
             <Link key={p.href} href={p.href} className="row" aria-current={p.here ? "page" : undefined} onClick={() => setOpenAt(null)}>
-              <IconTile icon={p.icon} tint={COLOURS[i]} />
+              <IconTile icon={p.icon} tint={p.tint} />
               <span className="flex-1 font-semibold">{p.label}</span>
               <small className="text-[13px] text-[var(--muted)] tabular-nums">{p.note}</small>
             </Link>

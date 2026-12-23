@@ -4,27 +4,22 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as Press } from "react";
 import { Bead, IconButton } from "@/components/glass/kit";
-import Qalam, { type QalamName } from "@/components/glass/Qalam";
+import Qalam from "@/components/glass/Qalam";
 import { useMotion } from "@/components/landing/motion";
 import { usePlayer } from "@/components/site/Player";
 import { useLastRead } from "@/lib/reading";
 import { inSurahHref, surahHref } from "@/lib/search";
-import { HOME } from "@/lib/site";
 import { SURAHS } from "@/lib/surahs";
 import type { Film } from "./film";
 import { clamp, CLOUDS, ease, END, STANDS, STATIONS } from "./film/time";
 import Gate from "./Gate";
 import Hold from "./Hold";
 import { ride, type Ride } from "./ride";
+import Signs, { useDoors, type Door } from "./Signs";
 import Words, { Letters, Pair } from "./Words";
 
-const PLACES: [string, string, QalamName][] = [
-  ["All surahs", HOME, "lines"],
-  ["The mushaf", "/mushaf", "mushaf"],
-  ["Learn the words", "/learn", "cards"],
-  ["Similar verses", "/mushtabihat", "compare"],
-  ["Search", "/search", "search"],
-];
+/** In the address of one who has reached the city, for coming back to it to be coming back to it. */
+const CITY = "#city";
 const LAST = STATIONS.length - 1;
 const NOTES = ["Tomorrow, in shaa Allah.", "After the exams.", "When work slows down.", "This weekend, for sure.", "Next Ramadan.", "I knew this page once."];
 
@@ -46,19 +41,20 @@ interface Props {
   opening: { name: string; ayahs: string[] }[];
 }
 
-/** Why there is such a site, as a film that goes on as you scroll, and ends in a city of surahs. */
+/** Why there is such a site, as a film that goes on as you scroll, and ends in a city that is the way into it. */
 export default function Journey({ cover, easy, opening }: Props) {
   const router = useRouter();
   const [full, setFull] = useMotion();
   const pane = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const label = useRef<HTMLDivElement>(null);
+  const signs = useRef<HTMLDivElement>(null);
   const ruler = useRef<HTMLElement>(null);
   const ring = useRef<HTMLButtonElement>(null);
   const made = useRef<Film | null>(null);
   const going = useRef<Ride | null>(null);
   const calm = useRef(!full);
-  const lit = useRef(0);
+  /** The building that you are on your way into. */
+  const leaving = useRef<{ href: string; gone: number; sent: boolean } | null>(null);
   const [share, setShare] = useState(0);
   const [flat, setFlat] = useState(false);
   const [open, setOpen] = useState(false);
@@ -68,6 +64,7 @@ export default function Journey({ cover, easy, opening }: Props) {
   const [waiting, setWaiting] = useState(false);
   const [picked, setPicked] = useState(0);
   const [menu, setMenu] = useState(false);
+  const doors = useDoors();
   const last = useLastRead();
   const { current, playing, toggle } = usePlayer();
 
@@ -80,6 +77,35 @@ export default function Journey({ cover, easy, opening }: Props) {
     const veil = view.querySelector<HTMLElement>(".journey-veil")!;
     const slider = ruler.current!.querySelector("input")!;
     const trip = (going.current = ride(view));
+    const boards = [...signs.current!.querySelectorAll<HTMLElement>(".post")].map((el) => ({ el, board: el.querySelector<HTMLElement>(".post-board")!, more: el.querySelector<HTMLElement>(".post-more")!, id: +el.dataset.id!, stem: 0 }));
+    /** Puts every sign over its building, or as near to that as the others leave room for. */
+    const place = (film: Film, past: number) => {
+      const [w, h] = [view.clientWidth, view.clientHeight];
+      const put: { x: number; y: number; wide: number; high: number }[] = [];
+      const seen = boards.map((b) => ({ ...film.city.over(b.id), b })).sort((p, q) => q.y - p.y);
+      for (const { x, y, ahead, b } of seen) {
+        // The one that is open lies over the others, and does not push them away.
+        const [wide, high] = [b.board.offsetWidth, b.board.offsetHeight - b.more.offsetHeight];
+        const at = clamp(x, wide / 2 + 10, w - wide / 2 - 10);
+        // A phone on its side has nothing in the middle of its top.
+        const top = high + (h < 500 ? 8 : 78);
+        const own = clamp(y - 16, top, h - 90);
+        const beside = put.filter((o) => Math.abs(o.x - at) < (o.wide + wide) / 2 + 6);
+        const foot =
+          [own, ...beside.flatMap((o) => [o.y - o.high - 8, o.y + high + 8])]
+            .filter((f) => f >= top && beside.every((o) => f <= o.y - o.high - 6 || f - high >= o.y + 6))
+            .sort((p, q) => Math.abs(p - own) - Math.abs(q - own))[0] ?? own;
+        put.push({ x: at, y: foot, wide, high });
+        const stem = y - foot;
+        b.stem += (stem - b.stem) * (b.stem ? Math.min(1, past * 12) : 1);
+        b.el.style.transform = `translate(${at.toFixed(1)}px, ${(y - b.stem).toFixed(1)}px)`;
+        b.el.style.setProperty("--stem", `${Math.max(0, b.stem).toFixed(1)}px`);
+        b.el.style.setProperty("--lean", `${(x - at).toFixed(1)}px`);
+        // One that is kept in the window has lost its building, and its pole with it.
+        b.el.toggleAttribute("data-astray", Math.abs(x - at) > wide / 2 - 14);
+        b.el.style.visibility = ahead ? "" : "hidden";
+      }
+    };
     const go = (time: number) => {
       frame = requestAnimationFrame(go);
       const film = made.current;
@@ -108,6 +134,20 @@ export default function Journey({ cover, easy, opening }: Props) {
         stand = -1;
         hidden = Math.max(hidden, ease(CLOUDS - 0.06, CLOUDS, t) * (1 - ease(CLOUDS + 0.04, CLOUDS + 0.55, t)));
       }
+      const trek = leaving.current;
+      if (trek) {
+        trek.gone += past;
+        hidden = Math.max(hidden, ease(0.35, 0.95, trek.gone));
+        if (trek.gone > 1 && !trek.sent) {
+          trek.sent = true;
+          router.push(trek.href);
+        } else if (trek.gone > 9) {
+          // It never came. Better the city than nothing.
+          leaving.current = null;
+          film.city.leave();
+        }
+      }
+      signs.current!.style.opacity = trek ? (1 - ease(0, 0.35, trek.gone)).toFixed(2) : "";
       veil.style.opacity = hidden.toFixed(3);
       clock += past * (still ? 0.3 : 1);
       if (trip.open && !still) {
@@ -117,8 +157,8 @@ export default function Journey({ cover, easy, opening }: Props) {
       }
       film.draw(scene, trip.share, clock, past);
       for (const w of words) {
-        // The last ones make room as you go in closer.
-        const at = !trip.open || film.way < 1 || (w.to >= END && film.city.view.near > 1.2) ? 0 : ease(w.from, w.from + 0.26, t) * (w.to >= END ? 1 : 1 - ease(w.to - 0.22, w.to, t));
+        // The last ones make room as you look around.
+        const at = !trip.open || film.way < 1 || (w.to >= END && film.city.moved) ? 0 : ease(w.from, w.from + 0.26, t) * (w.to >= END ? 1 : 1 - ease(w.to - 0.22, w.to, t));
         if (at === w.at) continue;
         w.at = at;
         w.el.style.setProperty("--on", at.toFixed(3));
@@ -141,15 +181,10 @@ export default function Journey({ cover, easy, opening }: Props) {
           film.city.leave();
           setPicked(0);
         }
+        window.history.replaceState(null, "", now.arrived ? CITY : window.location.pathname);
       }
       was = now;
-      if (lit.current && now.arrived) {
-        const tower = film.city.towers.find((s) => s.id === lit.current);
-        if (tower) {
-          const [x, y] = film.city.over(tower);
-          label.current!.style.transform = `translate(${clamp(x, 130, view.clientWidth - 130)}px, ${clamp(y, 150, view.clientHeight - 170)}px)`;
-        }
-      }
+      if (now.arrived) place(film, past);
     };
     const family = getComputedStyle(view.querySelector(".arabic")!).fontFamily;
     import("./film")
@@ -157,6 +192,12 @@ export default function Journey({ cover, easy, opening }: Props) {
       .then((film) => {
         if (gone) return film.dispose();
         made.current = film;
+        if (window.location.hash === CITY) {
+          film.way = 1;
+          trip.arrive();
+          setOpen(true);
+          setGate(false);
+        }
         frame = requestAnimationFrame(go);
       })
       // Where there is no WebGL 2, the words are all there is, on a page like any other.
@@ -186,13 +227,12 @@ export default function Journey({ cover, easy, opening }: Props) {
       made.current?.dispose();
       made.current = null;
     };
-  }, [cover, opening]);
+  }, [cover, opening, router]);
 
   useEffect(() => {
     calm.current = !full;
   }, [full]);
   useEffect(() => {
-    lit.current = picked;
     made.current?.city.light(picked);
   }, [picked]);
 
@@ -219,10 +259,17 @@ export default function Journey({ cover, easy, opening }: Props) {
     const box = canvas.current!.getBoundingClientRect();
     return made.current?.city.under(((e.clientX - box.left) / box.width) * 2 - 1, 1 - ((e.clientY - box.top) / box.height) * 2)?.id ?? 0;
   };
-  const surah = SURAHS[(picked || 1) - 1];
+  const into = (door?: Door) => {
+    if (!door || leaving.current) return;
+    if (!full || !made.current) return router.push(door.href);
+    router.prefetch(door.href);
+    setPicked(door.id);
+    made.current.city.visit(door.id);
+    leaving.current = { href: door.href, gone: 0, sent: false };
+  };
 
   return (
-    <div className="journey" data-open={open || undefined} data-motion={full ? "full" : "calm"} data-part={part} data-arrived={arrived || undefined} data-flat={flat || undefined}>
+    <div className="journey" data-open={open || undefined} data-motion={full ? "full" : "calm"} data-part={part} data-arrived={arrived || undefined} data-flat={flat || undefined} data-pointing={picked > 0 || undefined}>
       <div ref={pane} className="journey-view">
         <canvas
           ref={canvas}
@@ -238,21 +285,18 @@ export default function Journey({ cover, easy, opening }: Props) {
             if (!d) return void (e.pointerType === "mouse" && setPicked(unproject(e)));
             const [dx, dy] = [e.clientX - d.x, e.clientY - d.y];
             drag.current = { x: e.clientX, y: e.clientY, far: d.far + Math.hypot(dx, dy) };
-            const scale = 92 / window.innerHeight / (made.current?.city.view.near ?? 1);
-            // A finger that goes up or down moves the journey, so across it turns the city round.
-            if (e.pointerType === "mouse") made.current?.city.move(-dx * scale, -dy * scale * 1.35);
-            else made.current?.city.turn(-dx * 0.006);
+            made.current?.city.turn(-dx * 0.005);
+            // A finger that goes up or down moves the journey.
+            if (e.pointerType === "mouse") made.current?.city.tilt(dy * 0.003);
           }}
           onPointerUp={(e) => {
             const d = drag.current;
             drag.current = null;
             if (!d || d.far > 8) return;
             const id = unproject(e);
-            if (id && e.pointerType === "mouse") router.push(surahHref(id));
-            else setPicked(id);
+            into(doors.find((one) => one.id === id));
           }}
           onPointerCancel={() => (drag.current = null)}
-          // A finger that lifts has left as well, and what it touched should stay.
           onPointerLeave={(e) => e.pointerType === "mouse" && !drag.current && setPicked(0)}
         />
         <div className="journey-shade" aria-hidden />
@@ -294,20 +338,13 @@ export default function Journey({ cover, easy, opening }: Props) {
           <Words from={14.6} to={15.4} at="high-left"><Pair first="come" then="back," /></Words>
           <Words from={14.78} to={15.4} at="low-right"><Pair first="and it" then="stays." /></Words>
           <Words from={15.75} to={END} at="city">
-            <h2>A city <span>of 114 surahs</span></h2>
-            <p>Each tower is a surah, as tall as its ayahs. <span className="by-mouse">Drag to look around, and press one to read it.</span><span className="by-touch">Swipe across to turn it, and touch a tower to meet it.</span></p>
+            <h2>Now, where to?</h2>
+            <p><span className="by-mouse">Press a building to go in, or drag to look around.</span><span className="by-touch">Touch a building to go in, or swipe across to look around.</span></p>
           </Words>
         </main>
         <Hold ref={ring} on={waiting} onDown={hold} />
 
-        <div ref={label} className="journey-label" data-on={(arrived && picked > 0) || undefined}>
-          <Link href={surahHref(surah.id)} prefetch={false} className="glass" tabIndex={arrived && picked ? 0 : -1}>
-            <span lang="ar" className="arabic">{surah.arabic}</span>
-            <b>{surah.id}. {surah.name}</b>
-            <small>{surah.meaning}, {surah.ayahs} ayahs</small>
-            <small><i data-madinan={surah.madinan || undefined} /> Revealed in {surah.madinan ? "Madinah" : "Makkah"}</small>
-          </Link>
-        </div>
+        <div ref={signs} className="posts-view"><Signs doors={doors} on={arrived || flat} picked={picked} onPick={setPicked} onEnter={into} /></div>
 
         <header className="journey-top">
           <Link href="/" className="wordmark glass"><span className="mark"><Qalam name="ornament" size={22} nuqta="var(--glow)" /></span><span>Quran <small>Easy Malayalam</small></span></Link>
@@ -330,14 +367,6 @@ export default function Journey({ cover, easy, opening }: Props) {
         </header>
 
         <div className="journey-map" inert={!arrived}>
-          <Stick onMove={(x, y) => made.current?.city.move(x * 0.8, y * 0.8)} />
-          <label className="chip journey-find">
-            <Qalam name="search" size={17} nuqta="var(--mid)" />
-            <select value={picked} onChange={(e) => made.current?.city.visit(+e.target.value) && setPicked(+e.target.value)} aria-label="Find a surah in the city">
-              <option value={0}>Find a surah</option>
-              {SURAHS.map((s) => <option key={s.id} value={s.id}>{s.id}. {s.name}</option>)}
-            </select>
-          </label>
           <div className="journey-pad glass">
             <button type="button" className="icon-btn" aria-label="Nearer" title="Nearer" onClick={() => made.current?.city.nearer(1.35)}>+</button>
             <button type="button" className="icon-btn" aria-label="Farther" title="Farther" onClick={() => made.current?.city.nearer(1 / 1.35)}>−</button>
@@ -350,7 +379,7 @@ export default function Journey({ cover, easy, opening }: Props) {
           <p className="journey-hint" aria-hidden data-on={(open && !gate && !waiting && part < LAST) || undefined}><i /> Scroll</p>
           {menu && (
             <nav aria-label="Site" className="journey-menu glass">
-              {PLACES.map(([name, href, icon]) => <Link key={href} href={href}><Bead icon={icon} size={38} /> {name}</Link>)}
+              {doors.map(({ href, label, icon }) => <Link key={href} href={href}><Bead icon={icon} size={38} /> {label}</Link>)}
             </nav>
           )}
           <div className="glass">
@@ -362,58 +391,5 @@ export default function Journey({ cover, easy, opening }: Props) {
         {gate && <Gate share={share} full={full} onOpen={enter} onMotion={setFull} onWipe={(...at) => made.current?.wipe(...at)} />}
       </div>
     </div>
-  );
-}
-
-/** A stick to push, which moves the city for as long as it is held. */
-function Stick({ onMove }: { onMove: (x: number, y: number) => void }) {
-  const knob = useRef<HTMLSpanElement>(null);
-  const push = useRef({ x: 0, y: 0, frame: 0 });
-  const run = () => {
-    const p = push.current;
-    onMove(p.x, p.y);
-    p.frame = requestAnimationFrame(run);
-  };
-  const set = (x: number, y: number) => {
-    Object.assign(push.current, { x, y });
-    knob.current!.style.transform = `translate(${x * 26}px, ${y * 26}px)`;
-  };
-  const at = (e: Press) => {
-    const box = e.currentTarget.getBoundingClientRect();
-    const [x, y] = [((e.clientX - box.left) / box.width) * 2 - 1, ((e.clientY - box.top) / box.height) * 2 - 1];
-    const long = Math.max(1, Math.hypot(x, y));
-    set(x / long, y / long);
-  };
-  const stop = () => {
-    cancelAnimationFrame(push.current.frame);
-    push.current.frame = 0;
-    set(0, 0);
-  };
-  useEffect(() => {
-    const p = push.current;
-    return () => cancelAnimationFrame(p.frame);
-  }, []);
-  return (
-    <button
-      type="button"
-      className="journey-stick glass"
-      aria-label="Move over the city, with the arrow keys or by pushing"
-      onPointerDown={(e) => {
-        e.currentTarget.setPointerCapture(e.pointerId);
-        at(e);
-        if (!push.current.frame) run();
-      }}
-      onPointerMove={(e) => push.current.frame && at(e)}
-      onPointerUp={stop}
-      onPointerCancel={stop}
-      onKeyDown={(e) => {
-        const way = { ArrowLeft: [-3, 0], ArrowRight: [3, 0], ArrowUp: [0, -3], ArrowDown: [0, 3] }[e.key];
-        if (!way) return;
-        e.preventDefault();
-        onMove(way[0], way[1]);
-      }}
-    >
-      <span ref={knob} />
-    </button>
   );
 }

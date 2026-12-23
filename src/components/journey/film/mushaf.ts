@@ -196,7 +196,7 @@ function binding(name: string, family: string) {
 }
 
 /** The opening of the mushaf: one of its two pages, set within a painted frame. */
-function painted(name: string, ayahs: string[], family: string) {
+export function painted(name: string, ayahs: string[], family: string) {
   const [w, h] = [900, 1240];
   return drawing(w, h, (pen) => {
     pen.fillStyle = "#fdf5e2";

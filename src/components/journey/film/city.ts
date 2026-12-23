@@ -1,99 +1,24 @@
 import * as THREE from "three";
-import { SURAHS } from "@/lib/surahs";
+import { TINTS } from "@/components/glass/kit";
+import { court, gate, house, lectern, materials, observatory, spiral, stand, twins, type Extra } from "./landmarks";
 import { sky } from "./look";
+import type { Lettering } from "./mushaf";
+import { PLACES } from "./places";
+import { FINIAL, pierced, Solid } from "./solid";
 import { some } from "./time";
 
 export const CITY = new THREE.Vector3(0, 0, -430);
-/** The terraces, from the middle outwards: how far each goes and how high it lies. */
-const TERRACES = [[12, 2.7], [18, 2.2], [24, 1.7], [30.2, 1.2], [37, 0.7]] as const;
-const RINGS = [8.6, 15, 21, 27, 33.4];
-const [CORAL, TEAL, SAND, GOLD] = ["#ff7d55", "#12a596", "#fbe3cc", "#ffc56b"].map((c) => new THREE.Color(c));
+/** How far the island in the middle goes, how far off the others lie, and how big they are. */
+const [MIDDLE, OUT, ISLE] = [13.4, 26.4, 8.8];
+/** How high the middle, the others and the ring round them lie. */
+const [HIGH, LOW, QUAY] = [1.5, 1, 0.8];
+/** The ring that keeps the sea out, and the half of its way in, which is towards you. */
+const [IN, REACH, MOUTH] = [40, 42.8, 0.62];
 
-export interface Tower { id: number; x: number; z: number; y: number; top: number; wide: number }
+/** Which way from the middle each of the others lies. The way of 0 is towards you. */
+const TURN: Record<number, number> = { [PLACES.mushaf]: 0, [PLACES.learn]: -1.2566, [PLACES.similar]: 1.2566, [PLACES.bookmarks]: 2.5133, [PLACES.search]: -2.5133 };
 
-/** Faces, gathered for one draw. Each knows which surah it belongs to. */
-class Solid {
-  at: number[] = [];
-  normal: number[] = [];
-  uv: number[] = [];
-  colour: number[] = [];
-  id: number[] = [];
-  now = 0;
-  tint = SAND;
-
-  corner(x: number, y: number, z: number, n: THREE.Vector3, u = 0, v = 0) {
-    this.at.push(x, y, z);
-    this.normal.push(n.x, n.y, n.z);
-    this.uv.push(u, v);
-    this.colour.push(this.tint.r, this.tint.g, this.tint.b);
-    this.id.push(this.now);
-  }
-
-  /** Straight walls with n sides. A bay of the picture is `bay` wide and half as high again. */
-  walls(cx: number, cz: number, n: number, below: number, above: number, y0: number, y1: number, turn: number, bay = 0) {
-    const n3 = new THREE.Vector3();
-    const [high, skip] = [bay ? Math.max(1, Math.round((y1 - y0) / (bay * 1.4))) / 4 : 0, bay ? Math.floor(some(cx * 3 + cz + y0) * 4) / 4 : 0];
-    for (let i = 0; i < n; i++) {
-      const [a, b] = [turn + ((i - 0.5) / n) * Math.PI * 2, turn + ((i + 0.5) / n) * Math.PI * 2];
-      const [sa, ca, sb, cb] = [Math.sin(a), Math.cos(a), Math.sin(b), Math.cos(b)];
-      const wide = bay ? Math.max(1, Math.round((Math.hypot(sa - sb, ca - cb) * below) / bay)) / 4 : 0;
-      const u = skip + i * wide;
-      n3.set(Math.sin((a + b) / 2), (below - above) / Math.max(0.01, y1 - y0), Math.cos((a + b) / 2)).normalize();
-      const p = [[sa * below, y0, ca * below, u, 0], [sb * below, y0, cb * below, u + wide, 0], [sb * above, y1, cb * above, u + wide, high], [sa * above, y1, ca * above, u, high]];
-      for (const k of [0, 1, 2, 0, 2, 3]) this.corner(cx + p[k][0], p[k][1], cz + p[k][2], n3, p[k][3], p[k][4]);
-    }
-  }
-
-  /** A flat top, or the ring of one. Its picture is laid on in units of the ground. */
-  flat(cx: number, cz: number, n: number, inner: number, outer: number, y: number, turn = 0) {
-    const up = new THREE.Vector3(0, 1, 0);
-    for (let i = 0; i < n; i++) {
-      const [a, b] = [turn + ((i - 0.5) / n) * Math.PI * 2, turn + ((i + 0.5) / n) * Math.PI * 2];
-      const p = [[Math.sin(a) * inner, Math.cos(a) * inner], [Math.sin(a) * outer, Math.cos(a) * outer], [Math.sin(b) * outer, Math.cos(b) * outer], [Math.sin(b) * inner, Math.cos(b) * inner]];
-      for (const k of inner ? [0, 1, 2, 0, 2, 3] : [0, 1, 2]) this.corner(cx + p[k][0], y, cz + p[k][1], up, (cx + p[k][0]) / 3, (cz + p[k][1]) / 3);
-    }
-  }
-
-  /** Turned as on a wheel: how wide it is at each height. */
-  turned(cx: number, cz: number, y: number, line: readonly (readonly [number, number])[], sides: number, wide: number, tall: number) {
-    const slope = line.map((_, i) => {
-      const [a, b] = [line[Math.max(0, i - 1)], line[Math.min(line.length - 1, i + 1)]];
-      return new THREE.Vector2((b[1] - a[1]) * tall, (a[0] - b[0]) * wide).normalize();
-    });
-    const put = (i: number, j: number) => {
-      const a = (j / sides) * Math.PI * 2;
-      this.corner(cx + Math.sin(a) * line[i][0] * wide, y + line[i][1] * tall, cz + Math.cos(a) * line[i][0] * wide, new THREE.Vector3(Math.sin(a) * slope[i].x, slope[i].y, Math.cos(a) * slope[i].x));
-    };
-    for (let i = 0; i < line.length - 1; i++)
-      for (let j = 0; j < sides; j++) for (const [a, b] of [[0, 0], [0, 1], [1, 1], [0, 0], [1, 1], [1, 0]]) put(i + a, j + b);
-  }
-
-  /** A block lying out from the middle at an angle. */
-  block(turn: number, from: number, to: number, side: number, wide: number, y0: number, y1: number) {
-    const [s, c] = [Math.sin(turn), Math.cos(turn)];
-    const spot = (r: number, w: number): [number, number] => [s * r + c * w, c * r - s * w];
-    const [a, b, d, e] = [spot(from, side - wide / 2), spot(to, side - wide / 2), spot(to, side + wide / 2), spot(from, side + wide / 2)];
-    const up = new THREE.Vector3(0, 1, 0);
-    for (const [x, z] of [a, b, d, a, d, e]) this.corner(x, y1, z, up, x / 3, z / 3);
-    for (const [p, q] of [[a, b], [b, d], [d, e], [e, a]]) {
-      const n = new THREE.Vector3(p[1] - q[1], 0, q[0] - p[0]).normalize();
-      for (const [x, z, y] of [[...p, y0], [...q, y0], [...q, y1], [...p, y0], [...q, y1], [...p, y1]]) this.corner(x, y, z, n);
-    }
-  }
-
-  done() {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.Float32BufferAttribute(this.at, 3));
-    g.setAttribute("normal", new THREE.Float32BufferAttribute(this.normal, 3));
-    g.setAttribute("uv", new THREE.Float32BufferAttribute(this.uv, 2));
-    g.setAttribute("color", new THREE.Float32BufferAttribute(this.colour, 3));
-    g.setAttribute("aId", new THREE.Float32BufferAttribute(this.id, 1));
-    return g;
-  }
-}
-
-const DOME = [[1, 0], [1.07, 0.14], [1.08, 0.3], [1, 0.5], [0.84, 0.72], [0.6, 0.93], [0.35, 1.1], [0.16, 1.24], [0.05, 1.38], [0, 1.5]] as const;
-const FINIAL = [[0.05, 0], [0.05, 0.3], [0.16, 0.4], [0.16, 0.5], [0.04, 0.6], [0.1, 0.72], [0.02, 0.82], [0, 1.2]] as const;
+export interface Building { id: number; x: number; z: number; top: number; wide: number; isle: number; ground: number }
 
 /** Four by four windows with pointed heads. The second picture is only their light. */
 function facade(): [THREE.Texture, THREE.Texture] {
@@ -159,14 +84,14 @@ function facade(): [THREE.Texture, THREE.Texture] {
         b.fill();
       }
     }
-  const of = (c: HTMLCanvasElement) => {
+  const made = (c: HTMLCanvasElement) => {
     const t = new THREE.CanvasTexture(c);
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 8;
     return t;
   };
-  return [of(wall), of(glow)];
+  return [made(wall), made(glow)];
 }
 
 /** The floor: eight-pointed stars and the crosses between them. */
@@ -203,262 +128,264 @@ function paving(): THREE.Texture {
   return t;
 }
 
-/** An ayah to go round a ring, as many times as it fits. */
-function band(ayah: string, family: string): THREE.Texture {
-  const [w, h] = [4096, 220];
-  const c = document.createElement("canvas");
-  c.width = w;
-  c.height = h;
-  const pen = c.getContext("2d")!;
-  pen.font = `112px ${family}`;
-  pen.direction = "rtl";
-  pen.textAlign = "center";
-  pen.textBaseline = "alphabetic";
-  pen.fillStyle = "#fff";
-  const long = pen.measureText(ayah).width + 190;
-  const times = Math.max(1, Math.floor(w / long));
-  const fit = Math.min(1, w / long);
-  for (let i = 0; i < times; i++) {
-    const x = ((i + 0.5) / times) * w;
-    pen.save();
-    pen.translate(x, 142);
-    pen.scale(fit, fit);
-    pen.fillText(ayah, 0, 0);
-    pen.restore();
-    const [sx, sy] = [(i / times) * w, h / 2];
-    for (const shift of [0, w]) {
-      pen.beginPath();
-      for (let k = 0; k < 16; k++) {
-        const [a, r] = [(k / 16) * Math.PI * 2, k % 2 ? 19 : 26];
-        pen.lineTo(sx + shift + Math.cos(a) * r, sy + Math.sin(a) * r);
-      }
-      pen.fill();
+/** A sail and a hull, for boats that go round the water between the islands. */
+function boat(): THREE.BufferGeometry {
+  const s = new Solid();
+  const n = new THREE.Vector3();
+  const [long, many] = [1.5, 10];
+  const at = (i: number, side: number, up: number): [number, number, number] => {
+    const t = (i / many) * 2 - 1;
+    const wide = 0.42 * (1 - Math.abs(t) ** 2.4) * (0.55 + up * 0.45);
+    return [side * wide, 0.05 + up * (0.34 + t * t * 0.3), t * long * (0.86 + up * 0.14)];
+  };
+  const face = (p: [number, number, number][]) => {
+    n.subVectors(new THREE.Vector3(...p[1]), new THREE.Vector3(...p[0])).cross(new THREE.Vector3(...p[2]).sub(new THREE.Vector3(...p[0])));
+    if (n.lengthSq() < 1e-9) n.set(0, 1, 0);
+    n.normalize();
+    for (const k of [0, 1, 2, 0, 2, 3]) s.corner(...p[k], n);
+  };
+  for (let i = 0; i < many; i++) {
+    s.dye("#8a5236");
+    for (const side of [-1, 1]) {
+      const p = [at(i, side, 0), at(i, side, 1), at(i + 1, side, 1), at(i + 1, side, 0)];
+      face(side > 0 ? p : p.reverse());
     }
+    s.dye("#d9a36f");
+    const deck = [at(i, -1, 0.8), at(i + 1, -1, 0.8), at(i + 1, 1, 0.8), at(i, 1, 0.8)];
+    face(deck);
   }
-  const t = new THREE.CanvasTexture(c);
-  t.wrapS = THREE.RepeatWrapping;
-  t.anisotropy = 8;
-  return t;
+  s.dye("#8a5236").box(0.06, 2.5, 0.06, 0, 0.3, 0.15);
+  // The sail is filled by the wind.
+  s.dye("#fff6e8");
+  const sail = (u: number, v: number): [number, number, number] => [Math.sin(u * Math.PI) * (1 - v) * 0.46, 0.75 + v * 2.1 + u * (1 - v) * 0.1, 1.15 - u * (1 - v * 0.86) * 2.25 - v * 0.7];
+  for (let i = 0; i < 6; i++) for (let j = 0; j < 5; j++) face([sail(i / 6, j / 5), sail((i + 1) / 6, j / 5), sail((i + 1) / 6, (j + 1) / 5), sail(i / 6, (j + 1) / 5)]);
+  return s.done();
 }
 
-/** An island with a tower for each surah, as tall as its ayahs, in their order from the middle outwards. */
-export function city(ayahs: string[], family: string) {
+/** A city on the water with one building for each place of the site, and each looks like what is in it. */
+export function city({ opening, family }: Pick<Lettering, "opening" | "family">) {
   const group = new THREE.Group();
   group.position.copy(CITY);
-  const [walls, plain, floor, water, green] = [new Solid(), new Solid(), new Solid(), new Solid(), new Solid()];
-  const towers: Tower[] = [];
-
-  // The ground, a step lower with every ring.
-  TERRACES.forEach(([far, y], i) => {
-    const near = i ? TERRACES[i - 1][0] : 0;
-    const below = TERRACES[i + 1]?.[1] ?? 0.16;
-    floor.flat(0, 0, 96, near, far, y);
-    plain.tint = new THREE.Color("#f3cfb2");
-    plain.walls(0, 0, 96, far, far, below, y + 0.001, 0);
-    plain.tint = new THREE.Color("#fff0df");
-    plain.walls(0, 0, 96, far + 0.12, far + 0.12, y - 0.16, y + 0.12, 0);
-    plain.flat(0, 0, 96, far - 0.2, far + 0.12, y + 0.12);
-    green.tint = new THREE.Color("#6fae6a");
-    for (let k = 0; k < 8; k++)
-      for (let s = 0; s < 6; s++) {
-        const half = (1.6 + far * 0.012) / far;
-        const [a, b] = [(k + half * 1.2) * 1, k + 1 - half * 1.2].map((v) => (v * Math.PI) / 4);
-        const [from, to] = [a + ((b - a) * s) / 6, a + ((b - a) * (s + 1)) / 6];
-        const [r0, r1] = [far - 1.25, far - 0.3];
-        const p = [[from, r0], [from, r1], [to, r1], [from, r0], [to, r1], [to, r0]];
-        for (const [t, r] of p) green.corner(Math.sin(t) * r, y + 0.05, Math.cos(t) * r, new THREE.Vector3(0, 1, 0));
-      }
-  });
-  plain.tint = new THREE.Color("#e8bd9e");
-  plain.flat(0, 0, 96, 37, 40, 0.16);
-  plain.walls(0, 0, 96, 40.6, 40, -1.2, 0.16, 0);
-
-  // Water from the middle to the sea, eight ways.
-  for (let k = 0; k < 8; k++) {
-    const turn = (k * Math.PI) / 4;
-    TERRACES.forEach(([far, y], i) => {
-      const near = i ? TERRACES[i - 1][0] : 5;
-      water.block(turn, near, far + 0.16, 0, 1.15, y - 0.2, y + 0.06);
-      plain.tint = new THREE.Color("#fff3e6");
-      for (const s of [-0.72, 0.72]) plain.block(turn, near + 0.1, far + 0.14, s, 0.26, y - 0.1, y + 0.15);
-    });
-    water.block(turn, 37, 40.2, 0, 1.15, -0.2, 0.2);
-  }
-  water.flat(0, 0, 64, 3.5, 5.1, 2.78);
-  plain.tint = new THREE.Color("#fff3e6");
-  plain.walls(0, 0, 64, 5.3, 5.3, 2.6, 2.95, 0);
-  plain.flat(0, 0, 64, 5.06, 5.3, 2.95);
-
-  // The towers.
-  const spots: [number, number, number, number][] = [];
-  RINGS.forEach((r, i) => {
-    const many = 8 * (i + 1);
-    // The way in is left open towards you.
-    for (let j = i === 4 ? 3 : 0; j < (i === 4 ? 36 : many); j++) spots.push([r, ((j + 0.5) / many) * Math.PI * 2, TERRACES[i][1], i]);
-  });
-  SURAHS.slice(1).forEach((s, i) => {
-    const [r, turn, y] = spots[i];
-    const [x, z] = [Math.sin(turn) * r, Math.cos(turn) * r];
-    const pages = (SURAHS[s.id]?.page ?? 605) - s.page;
-    const tall = 1.15 + 11.6 * (s.ayahs / 286) ** 0.8;
-    const wide = 0.98 + 0.165 * Math.sqrt(Math.max(0, pages));
-    const k = some(s.id * 5);
-    const main = s.madinan ? TEAL : CORAL;
-    const wash = SAND.clone().lerp(main, 0.1 + k * 0.16);
-    const sides = s.madinan ? 8 : 4;
-    const steps = tall > 6 ? 3 : tall > 2.9 ? 2 : 1;
-    for (const part of [walls, plain]) part.now = s.id;
-    plain.tint = new THREE.Color("#fff0df");
-    plain.walls(x, z, sides, wide * 1.22, wide * 1.22, y, y + 0.2, turn);
-    plain.flat(x, z, sides, 0, wide * 1.22, y + 0.2, turn);
-    let [foot, now] = [y + 0.2, wide];
-    const share = [[1], [0.64, 0.36], [0.54, 0.29, 0.17]][steps - 1];
-    share.forEach((part, step) => {
-      const top = foot + tall * part;
-      walls.tint = wash;
-      walls.walls(x, z, sides, now, now * 0.965, foot, top, turn, 0.62);
-      plain.tint = new THREE.Color("#fff6ea");
-      plain.walls(x, z, sides, now * 1.0, now * 1.09, top - 0.1, top + 0.06, turn);
-      plain.walls(x, z, sides, now * 1.09, now * 1.09, top + 0.06, top + 0.17, turn);
-      plain.flat(x, z, sides, 0, now * 1.09, top + 0.17, turn);
-      if (!step && steps > 1)
-        for (let c = 0; c < 4; c++) {
-          // A little tower at every corner of the first roof.
-          const a = turn + ((c + 0.5) * Math.PI) / 2;
-          const far = now * (sides === 4 ? 0.88 : 0.86);
-          const [tx, tz, tw] = [x + Math.sin(a) * far, z + Math.cos(a) * far, now * 0.15];
-          plain.tint = wash;
-          plain.walls(tx, tz, 8, tw, tw, top + 0.1, top + 0.55 + now * 0.2, turn);
-          plain.tint = main;
-          plain.turned(tx, tz, top + 0.55 + now * 0.2, DOME, 10, tw * 1.05, tw * 1.3);
-        }
-      foot = top + 0.17;
-      now *= 0.7;
-    });
-    const dome = (now / 0.7) * 0.72;
-    plain.tint = wash;
-    plain.walls(x, z, 16, dome * 0.98, dome * 0.98, foot, foot + dome * 0.42, turn);
-    plain.tint = main;
-    plain.turned(x, z, foot + dome * 0.42, DOME, 22, dome, dome * 0.98);
-    plain.tint = GOLD;
-    plain.turned(x, z, foot + dome * 1.82, FINIAL, 6, 0.5, 0.42 + dome * 0.35);
-    towers.push({ id: s.id, x: x + CITY.x, z: z + CITY.z, y, top: foot + dome * 1.9, wide: wide * 1.2 });
-  });
-
-  // Al-Fatihah, the way in: an open house of eight pillars, with the light in it.
-  plain.now = 1;
-  plain.tint = new THREE.Color("#fff6ea");
-  for (const [r, y] of [[3.3, 0.22], [2.95, 0.44], [2.6, 0.66]]) {
-    plain.walls(0, 0, 8, r, r, 2.7, 2.7 + y, 0);
-    plain.flat(0, 0, 8, 0, r, 2.7 + y, 0);
-  }
-  for (let i = 0; i < 8; i++) {
-    const a = ((i + 0.5) * Math.PI) / 4;
-    const [x, z] = [Math.sin(a) * 2.25, Math.cos(a) * 2.25];
-    plain.turned(x, z, 3.36, [[1.5, 0], [1.5, 0.04], [1, 0.07], [0.86, 0.86], [1.5, 0.96], [1.6, 1]], 10, 0.17, 3.1);
-  }
-  plain.walls(0, 0, 8, 2.62, 2.75, 6.46, 6.95, 0);
-  plain.walls(0, 0, 8, 1.86, 1.86, 6.46, 6.95, 0);
-  plain.flat(0, 0, 8, 1.8, 2.75, 6.95, 0);
-  plain.tint = GOLD;
-  for (let i = 0; i < 8; i++) {
-    const a = ((i + 0.5) * Math.PI) / 4;
-    plain.turned(Math.sin(a) * 2.4, Math.cos(a) * 2.4, 6.95, FINIAL, 6, 0.8, 0.7);
-  }
-  towers.push({ id: 1, x: CITY.x, z: CITY.z, y: 2.7, top: 8, wide: 3.2 });
-
-  const on = { uOn: { value: 0 }, uOnGlow: { value: new THREE.Color("#ffcf7a") } };
-  const lift = (material: THREE.MeshStandardMaterial) => {
+  const own = { uTime: sky.uTime, uDark: { value: 0 }, uStrong: { value: 1 } };
+  const on = { uOn: { value: 0 }, uLit: { value: 0 } };
+  /** Lets a building light up on its own, by what is written in its corners or by its number. */
+  const lift = <M extends THREE.MeshStandardMaterial>(material: M, id?: number): M => {
     material.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, on);
-      shader.vertexShader = `attribute float aId; uniform float uOn; varying float vPicked;\n${shader.vertexShader}`.replace("#include <begin_vertex>", "#include <begin_vertex>\nvPicked = uOn > 0.5 && abs(aId - uOn) < 0.5 ? 1.0 : 0.0;");
-      shader.fragmentShader = `uniform vec3 uOnGlow; varying float vPicked;\n${shader.fragmentShader}`.replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += uOnGlow * vPicked * 0.42;");
+      shader.vertexShader = `${id ? `const float aId = ${id}.0;` : "attribute float aId;"} uniform float uOn, uLit; varying float vPicked;\n${shader.vertexShader}`.replace("#include <begin_vertex>", "#include <begin_vertex>\nvPicked = abs(aId - uOn) < 0.5 ? uLit : 0.0;");
+      shader.fragmentShader = `varying float vPicked;\n${shader.fragmentShader}`.replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += (diffuseColor.rgb * 0.5 + vec3(0.16, 0.1, 0.03)) * vPicked;");
     };
+    material.customProgramCacheKey = () => `lift${id ?? ""}`;
     return material;
   };
+
+  const kit = materials();
+  const { plain, glaze, gold, lamp, floor, green } = kit;
+  const buildings: Building[] = [];
+  const moving: ((time: number) => void)[] = [];
+  const isles: THREE.Vector3[] = [new THREE.Vector3(0, 0, MIDDLE)];
+
+  /** Round ground out of the water, with a pavement and a garden at its edge. */
+  const ground = (r: number, y: number, ways: number[]) => {
+    plain.dye("#e2b698").walls(0, 0, 72, r + 0.5, r, y - 2.4, y - 0.3);
+    plain.dye("#fff0df").walls(0, 0, 72, r + 0.12, r + 0.12, y - 0.3, y + 0.12).flat(0, 0, 72, r - 0.2, r + 0.12, y + 0.12);
+    floor.flat(0, 0, 72, 0, r - 0.1, y);
+    green.dye("#6fae6a");
+    const gap = 1.9 / r;
+    const all = [...ways].sort((a, b) => a - b);
+    all.forEach((from, i) => {
+      const to = (all[i + 1] ?? all[0] + Math.PI * 2) - gap;
+      if (to > from + gap) green.arc(r - 1.55, r - 0.35, y, y + 0.09, from + gap, to, Math.ceil((to - from) * 10));
+    });
+  };
+  const build = (id: number, x: number, z: number, y: number, turn: number, make: () => Extra) => {
+    stand(kit, id, x, y, z, turn);
+    const { top, wide, things = [], update } = make();
+    const here = new THREE.Group();
+    here.position.set(x, y, z);
+    here.rotation.y = turn;
+    if (things.length) group.add(here.add(...things));
+    if (update) moving.push(update);
+    buildings.push({ id, x: x + CITY.x, z: z + CITY.z, top: y + top, wide, isle: id === PLACES.quran ? MIDDLE : ISLE, ground: y });
+  };
+
+  // The middle.
+  stand(kit, PLACES.quran, 0, HIGH, 0);
+  ground(MIDDLE, 0, Object.values(TURN));
+  build(PLACES.quran, 0, 0, HIGH, 0, () => court(kit, opening[0].ayahs, family, own));
+  const words = [...new Set(opening.flatMap((s) => s.ayahs).flatMap((a) => a.split(/\s+/)).filter((w) => w.length > 4))];
+  const makers: Record<number, () => Extra> = {
+    [PLACES.mushaf]: () => lectern(kit, { opening, family }, lift, PLACES.mushaf),
+    [PLACES.learn]: () => spiral(kit, words, family, lift, PLACES.learn),
+    [PLACES.similar]: () => twins(kit),
+    [PLACES.bookmarks]: () => gate(kit, own, lift, PLACES.bookmarks),
+    [PLACES.search]: () => observatory(kit, lift, PLACES.search),
+  };
+  const trees: [x: number, z: number, y: number, size: number, palm: boolean][] = [];
+  for (const [key, turn] of Object.entries(TURN)) {
+    const id = +key;
+    const [x, z] = [Math.sin(turn) * OUT, Math.cos(turn) * OUT];
+    isles.push(new THREE.Vector3(x, z, ISLE));
+    stand(kit, id, x, LOW, z);
+    const back = turn + Math.PI;
+    ground(ISLE, 0, [back]);
+    // Each looks towards you, and a little towards the middle.
+    build(id, x, z, LOW, -Math.sin(turn) * 0.42, makers[id]);
+    for (let i = 0; i < 26; i++) {
+      const a = back + ((i + 1) / 27) * Math.PI * 2;
+      if (Math.abs(Math.sin((a - back) / 2)) < 0.17) continue;
+      const r = ISLE - 0.95 + (some(i + id * 40) - 0.5) * 0.5;
+      // In front they are low, for the building to be seen over them.
+      const facing = Math.cos(a) > 0.35;
+      if (facing && i % 2) continue;
+      trees.push([x + Math.sin(a) * r, z + Math.cos(a) * r, LOW, (facing ? 0.62 : 0.95) + some(i * 3 + id) * 0.4, some(i * 7 + id * 3) > 0.5]);
+    }
+
+    // A bridge to it.
+    stand(kit, 0, 0, 0, 0, turn);
+    const [from, to] = [MIDDLE - 0.35, OUT - ISLE + 0.35];
+    const long = to - from;
+    const many = 10;
+    const rise = (t: number) => HIGH + (LOW - HIGH) * t + Math.sin(t * Math.PI) * 0.75;
+    const line: [number, number][] = [[-long / 2, 0], [long / 2, 0]];
+    for (let i = many; i >= 0; i--) line.push([(i / many - 0.5) * long, rise(1 - i / many) + 0.3]);
+    plain.dye("#fff0df");
+    const span = pierced(line, [[0, 1.9, 1.75, 0.02], [-long * 0.36, 0.85, 1.05, 0.02], [long * 0.36, 0.85, 1.05, 0.02]], 2.3).rotateY(Math.PI / 2);
+    plain.add(span, 0, -0.3, (from + to) / 2);
+    for (let i = 0; i < many; i++) {
+      const [a, b] = [rise(i / many), rise((i + 1) / many)];
+      for (const side of [-1, 1]) {
+        const rail = new THREE.BoxGeometry(0.16, 0.42, long / many + 0.05).rotateX(-Math.atan((b - a) / (long / many)));
+        plain.dye("#fffaf2").add(rail, side * 1.12, (a + b) / 2 + 0.16, from + ((i + 0.5) / many) * long);
+      }
+    }
+    for (const end of [from + 0.2, to - 0.2])
+      for (const side of [-1, 1]) {
+        plain.dye("#fffaf2").box(0.36, 1.1, 0.36, side * 1.14, rise(end < 15 ? 0 : 1), end);
+        gold.dye("#ffd27a").turned(side * 1.14, end, rise(end < 15 ? 0 : 1) + 1.1, FINIAL, 6, 0.6, 0.6);
+      }
+  }
+
+  // Houses, between the bridges and the court, and all along the ring round the water.
+  stand(kit, 0, 0, 0, 0);
+  const ways = Object.values(TURN);
+  const near = (a: number, from: number) => Math.abs(Math.atan2(Math.sin(a - from), Math.cos(a - from)));
+  for (let i = 0; i < 30; i++) {
+    const a = (i / 30) * Math.PI * 2 + 0.1;
+    if (ways.some((w) => near(a, w) < 0.17)) continue;
+    // None before the court, where they would hide it.
+    if (near(a, 0) < 0.75) trees.push([Math.sin(a) * 12.4, Math.cos(a) * 12.4, HIGH, 0.7 + some(i) * 0.3, i % 3 === 0]);
+    else if (some(i * 5) > 0.24) house(kit, Math.sin(a) * 11.5, Math.cos(a) * 11.5, HIGH, a, i + 60);
+    else trees.push([Math.sin(a) * 11.6, Math.cos(a) * 11.6, HIGH, 1.1, true]);
+    trees.push([Math.sin(a + 0.1) * 12.7, Math.cos(a + 0.1) * 12.7, HIGH, 0.6 + some(i * 3) * 0.4, some(i * 9) > 0.6]);
+  }
+  plain.dye("#e2b698").arc(IN - 0.4, REACH + 0.4, -1.2, QUAY - 0.25, MOUTH - 0.01, Math.PI * 2 - MOUTH + 0.01, 120);
+  plain.dye("#fff0df").arc(IN - 0.12, REACH + 0.12, QUAY - 0.25, QUAY, MOUTH, Math.PI * 2 - MOUTH, 120);
+  floor.arc(IN + 0.1, REACH - 0.1, QUAY + 0.02, QUAY + 0.02, MOUTH, Math.PI * 2 - MOUTH, 120);
+  const homes = 118;
+  for (let i = 0; i < homes; i++) {
+    const a = MOUTH + 0.09 + ((i + 0.5) / homes) * (Math.PI * 2 - MOUTH * 2 - 0.18);
+    const k = some(i * 11 + 4);
+    if (k > 0.3) house(kit, Math.sin(a) * 41.6, Math.cos(a) * 41.6, QUAY, a, i);
+    else trees.push([Math.sin(a) * 41.4, Math.cos(a) * 41.4, QUAY, 1.1 + k, true]);
+    if (i % 2) trees.push([Math.sin(a + 0.022) * 40.35, Math.cos(a + 0.022) * 40.35, QUAY, 0.62 + k * 0.5, k > 0.5]);
+  }
+  // A tower at each side of the way in.
+  for (const side of [-1, 1]) {
+    const [x, z] = [Math.sin(MOUTH * side) * 41.4, Math.cos(MOUTH) * 41.4];
+    plain.dye("#fff0df").drum(x, z, 8, 2.2, -1, 1.3).walls(x, z, 8, 1.25, 0.95, 1.3, 5.2);
+    glaze.dye(TINTS.rose).walls(x, z, 8, 1.2, 1.14, 2.4, 3).walls(x, z, 8, 1.07, 1, 4, 4.6);
+    plain.dye("#fffaf2").drum(x, z, 8, 1.35, 5.2, 5.45);
+    lamp.walls(x, z, 8, 0.6, 0.6, 5.45, 6.5);
+    plain.drum(x, z, 8, 0.95, 6.5, 6.7);
+    glaze.dye(TINTS.rose).dome(x, z, 6.7, 0.8, 0.95, 8);
+    gold.dye("#ffd27a").turned(x, z, 8, FINIAL, 6, 0.8, 0.9);
+  }
+
   const [wall, glow] = facade();
-  const materials = {
+  const made = {
     walls: lift(new THREE.MeshStandardMaterial({ map: wall, emissiveMap: glow, emissive: "#ffffff", bumpMap: wall, bumpScale: 1.4, vertexColors: true, roughness: 0.82 })),
-    plain: lift(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 })),
-    floor: new THREE.MeshStandardMaterial({ map: paving(), vertexColors: false, roughness: 0.75 }),
-    water: new THREE.MeshPhysicalMaterial({ color: "#3cc6d0", roughness: 0.06, metalness: 0.25, clearcoat: 1 }),
+    plain: lift(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 })),
+    glaze: lift(new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.12, envMapIntensity: 1.6 })),
+    gold: lift(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.27, metalness: 0.92, envMapIntensity: 2.4 })),
+    lamp: lift(new THREE.MeshStandardMaterial({ color: "#7d4f58", emissive: "#ff9d45", roughness: 1 })),
+    floor: lift(new THREE.MeshStandardMaterial({ map: paving(), roughness: 0.75 })),
+    water: lift(new THREE.MeshPhysicalMaterial({ color: "#3cc6d0", roughness: 0.06, metalness: 0.25, clearcoat: 1 })),
     green: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }),
   };
-  for (const [solid, material] of [[walls, materials.walls], [plain, materials.plain], [floor, materials.floor], [water, materials.water], [green, materials.green]] as const) {
-    const mesh = new THREE.Mesh(solid.done(), material);
-    mesh.castShadow = solid === walls || solid === plain;
+  for (const [name, solid] of Object.entries(kit) as [keyof typeof made, Solid][]) {
+    const mesh = new THREE.Mesh(solid.done(), made[name]);
+    mesh.castShadow = !["floor", "water", "green", "lamp"].includes(name);
     mesh.receiveShadow = true;
     group.add(mesh);
   }
 
-  // Cypresses and palms by the water, and a palm between every two towers.
-  const trees: [x: number, z: number, y: number, size: number, palm: boolean][] = [];
-  const levelOf = (r: number) => TERRACES.find(([far]) => r < far)?.[1] ?? 0.16;
-  for (let k = 0; k < 8; k++)
-    for (const side of [-1, 1])
-      for (let r = 12.9, n = 0; r < 36.4; r += 1.62, n++) {
-        const turn = (k * Math.PI) / 4;
-        if (TERRACES.some(([far]) => Math.abs(r - far) < 0.45)) continue;
-        const w = side * 1.36;
-        trees.push([Math.sin(turn) * r + Math.cos(turn) * w, Math.cos(turn) * r - Math.sin(turn) * w, levelOf(r), 0.75 + some(k * 9 + n) * 0.35, n % 3 === 1]);
-      }
-  RINGS.forEach((ring, i) => {
-    const many = 8 * (i + 1);
-    for (let j = 0; j < many; j++) {
-      if (j % (i + 1) === 0) continue;
-      const turn = (j / many) * Math.PI * 2;
-      for (const r of [ring + 1.5, ring - 1.3]) {
-        if (r > 36 || levelOf(r) !== TERRACES[i][1]) continue;
-        const size = 0.8 + some(j * 3 + i) * 0.45;
-        trees.push([Math.sin(turn) * r, Math.cos(turn) * r, levelOf(r), size, some(j * 7 + i * 3 + r) > 0.45]);
-      }
-    }
-  });
-  for (let i = 0; i < 90; i++) {
-    const a = some(i * 3) * Math.PI * 2;
-    if (Math.abs(Math.sin(a * 4)) < 0.22) continue;
-    trees.push([Math.sin(a) * 38.4, Math.cos(a) * 38.4, 0.16, 0.8 + some(i) * 0.6, true]);
-  }
   const cypress = new THREE.LatheGeometry([[0.05, 0], [0.05, 0.16], [0.24, 0.3], [0.3, 0.7], [0.24, 1.25], [0.12, 1.8], [0, 2.2]].map(([x, y]) => new THREE.Vector2(x, y)), 7);
-  const palm = palmTree();
   const spot = new THREE.Object3D();
   for (const [isPalm, geometry, material] of [
     [false, cypress, new THREE.MeshStandardMaterial({ color: "#3f8a63", roughness: 0.9 })],
-    [true, palm, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide })],
+    [true, palmTree(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide })],
   ] as const) {
-    const some_ = trees.filter((t) => t[4] === isPalm);
-    const mesh = new THREE.InstancedMesh(geometry, material, some_.length);
-    some_.forEach(([x, z, y, size], i) => {
+    const these = trees.filter((t) => t[4] === isPalm);
+    const mesh = new THREE.InstancedMesh(geometry, material, these.length);
+    these.forEach(([x, z, y, size], i) => {
       spot.position.set(x, y, z);
       spot.rotation.y = some(i * 11) * 6.28;
-      spot.scale.setScalar(size * (isPalm ? 0.92 : 0.8));
+      spot.scale.setScalar(size * (isPalm ? 1.05 : 0.9));
       spot.updateMatrix();
       mesh.setMatrixAt(i, spot.matrix);
     });
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
+    mesh.castShadow = mesh.receiveShadow = true;
     group.add(mesh);
   }
 
-  // Foam where the island meets the sea.
-  const own = { uTime: sky.uTime, uDark: { value: 0 }, uStrong: { value: 1 } };
+  // Boats: some between the islands and the ring, and bigger ones out at sea, away from where the words are.
+  const fleet = Array.from({ length: 26 }, (_, i) => {
+    const inside = i < 11;
+    return { r: inside ? 37.2 + (i % 2) * 0.9 : 50 + some(i * 3) * 30, a: inside ? (i / 11) * Math.PI * 2 + some(i) * 0.4 : ((i - 11) / 15) * 4.2 - 1.2, way: inside || i < 19 ? 1 : -1, size: inside ? 0.85 : 1.5 + some(i * 9) * 0.8 };
+  });
+  const boats = new THREE.InstancedMesh(boat(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide }), fleet.length);
+  const tint = new THREE.Color();
+  fleet.forEach((_, i) => boats.setColorAt(i, tint.set(["#ffffff", "#ffe2c8", "#ffd3c2", "#d8f0ee"][i % 4])));
+  boats.frustumCulled = false;
+  group.add(boats);
+  moving.push((time) => {
+    fleet.forEach(({ r, a, way, size }, i) => {
+      const turn = a + (way * time * 0.42) / r;
+      spot.position.set(Math.sin(turn) * r, Math.sin(time * 0.9 + i) * 0.05, Math.cos(turn) * r);
+      spot.rotation.set(0, turn + (way * Math.PI) / 2, Math.sin(time * 0.7 + i * 2) * 0.05);
+      spot.scale.setScalar(size);
+      spot.updateMatrix();
+      boats.setMatrixAt(i, spot.matrix);
+    });
+    boats.instanceMatrix.needsUpdate = true;
+  });
+
+  // The water is shallow between the islands, and breaks on every shore.
   const foam = new THREE.Mesh(
-    new THREE.RingGeometry(39.6, 47, 128, 1).rotateX(-Math.PI / 2),
+    new THREE.CircleGeometry(60, 96).rotateX(-Math.PI / 2),
     new THREE.ShaderMaterial({
       transparent: true,
       depthWrite: false,
-      uniforms: own,
+      uniforms: { ...own, uIsles: { value: isles } },
       vertexShader: `varying vec3 vAt; void main() { vAt = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
       fragmentShader: /* glsl */ `
-uniform float uTime, uDark; varying vec3 vAt;
+uniform float uTime, uDark; uniform vec3 uIsles[6]; varying vec3 vAt;
 float some(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(some(i), some(i + vec2(1, 0)), f.x), mix(some(i + vec2(0, 1)), some(i + vec2(1, 1)), f.x), f.y); }
 void main() {
-  float r = length(vAt.xz) + noise(vAt.xz * 0.9 + uTime * 0.2) * 0.9;
-  float shoal = smoothstep(47.0, 40.0, r) * 0.55;
-  float line = smoothstep(0.75, 1.0, sin(r * 2.1 - uTime * 0.8 + noise(vAt.xz * 0.4) * 5.0)) * smoothstep(46.0, 40.5, r) * noise(vAt.xz * 1.7 + uTime * 0.1);
-  vec3 c = mix(vec3(0.35, 0.86, 0.86), vec3(0.16, 0.3, 0.62), uDark);
-  gl_FragColor = vec4(mix(c, vec3(1.0), clamp(line * 1.4, 0.0, 1.0) * (1.0 - uDark * 0.6)), max(shoal, line * 0.9));
+  vec2 p = vAt.xz; float r = length(p), shore = 99.0;
+  for (int i = 0; i < 6; i++) shore = min(shore, length(p - uIsles[i].xy) - uIsles[i].z - 0.4);
+  // The ring ends in a round tower on either side of the way in.
+  if (abs(atan(p.x, p.y)) > ${MOUTH.toFixed(2)}) shore = min(shore, abs(r - ${((IN + REACH) / 2).toFixed(1)}) - ${((REACH - IN) / 2 + 0.4).toFixed(1)});
+  shore = min(shore, length(vec2(abs(p.x), p.y) - vec2(${(Math.sin(MOUTH) * 41.4).toFixed(2)}, ${(Math.cos(MOUTH) * 41.4).toFixed(2)})) - 2.2);
+  shore += (noise(p * 0.9 + uTime * 0.2) - 0.5) * 0.9;
+  float shoal = max(smoothstep(6.0, 0.0, shore) * 0.72, 0.4 * smoothstep(42.0, 34.0, r));
+  float line = smoothstep(0.72, 1.0, sin(shore * 2.6 + uTime * 0.8 + noise(p * 0.4) * 4.0)) * smoothstep(4.4, 0.2, shore) * noise(p * 1.7 + uTime * 0.1) + smoothstep(0.5, 0.0, shore) * 0.5;
+  // Light that is bent by the ripples, on the bed of it.
+  float net = pow(1.0 - abs(noise(p * 1.1 + uTime * 0.25) * 2.0 - 1.0), 5.0) * pow(1.0 - abs(noise(p * 1.4 - uTime * 0.21) * 2.0 - 1.0), 2.0);
+  vec3 c = mix(vec3(0.16, 0.72, 0.76), vec3(0.08, 0.26, 0.55), uDark) + net * mix(0.4, 0.2, uDark);
+  gl_FragColor = vec4(mix(c, vec3(1.0), clamp(line * 1.3, 0.0, 1.0) * (1.0 - uDark * 0.6)), max(shoal, line * 0.9));
   #include <colorspace_fragment>
 }`,
     }),
@@ -467,53 +394,55 @@ void main() {
   foam.renderOrder = -7;
   group.add(foam);
 
-  // The light over the middle, and the seven ayahs going round it.
-  const beam = new THREE.Mesh(
-    new THREE.CylinderGeometry(1.5, 1.5, 90, 40, 1, true).translate(0, 45, 0),
+  // A ring of light round the one you are pointing at.
+  const halo = new THREE.Mesh(
+    new THREE.RingGeometry(0.98, 1.3, 96, 1).rotateX(-Math.PI / 2),
     new THREE.ShaderMaterial({
       transparent: true,
       depthWrite: false,
-      side: THREE.DoubleSide,
-      uniforms: own,
-      vertexShader: `varying vec2 vOn; varying vec3 vN, vD; void main() { vOn = uv; vN = normalize(normalMatrix * normal); vec4 at = modelViewMatrix * vec4(position, 1.0); vD = normalize(-at.xyz); gl_Position = projectionMatrix * at; }`,
-      fragmentShader: `uniform float uTime, uDark, uStrong; varying vec2 vOn; varying vec3 vN, vD; void main() { float a = pow(abs(dot(normalize(vN), vD)), 2.2) * pow(1.0 - vOn.y, 2.4) * (0.62 + 0.05 * sin(vOn.y * 190.0 - uTime * 2.0)); gl_FragColor = vec4(mix(vec3(1.0, 0.97, 0.86), vec3(1.0, 0.86, 0.6), uDark), a * uStrong * 0.8); }`,
+      uniforms: { ...own, uLit: on.uLit },
+      vertexShader: `varying vec3 vAt; void main() { vAt = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: `uniform float uLit, uTime; varying vec3 vAt; void main() { float r = length(vAt.xz); float a = smoothstep(1.3, 1.03, r) * (0.75 + 0.25 * sin(uTime * 2.4)) ; gl_FragColor = vec4(1.0, 0.86, 0.5, a * a * uLit * 0.95);\n#include <colorspace_fragment>\n}`,
     }),
   );
-  beam.position.y = 3.2;
-  beam.renderOrder = 9;
-  group.add(beam);
-  const rings = ayahs.map((ayah, i) => {
-    const [r, tall] = [4.5 + (i % 2) * 0.35, 1.75];
-    const ring = new THREE.Group();
-    const shape = new THREE.CylinderGeometry(r, r, tall, 96, 1, true);
-    const uniforms = { ...own, uBand: { value: band(ayah, family) } };
-    const vertexShader = `varying vec2 vOn; void main() { vOn = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
-    const edge = `float edge = smoothstep(0.045, 0.0, abs(abs(vOn.y - 0.5) - 0.455));`;
-    // Only the side towards you has the words on it: from behind they would be the wrong way round.
-    const front = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms, vertexShader, fragmentShader: `uniform sampler2D uBand; uniform float uDark, uStrong; varying vec2 vOn; void main() { ${edge} float a = texture2D(uBand, vOn).a; vec3 glass = mix(vec3(1.0, 0.98, 0.94), vec3(0.2, 0.13, 0.42), uDark), ink = mix(vec3(0.34, 0.05, 0.16), vec3(1.0, 0.88, 0.62), uDark); gl_FragColor = vec4(mix(mix(glass, vec3(1.0, 0.82, 0.5), edge), ink, a), max(max(a, edge * 0.9), mix(0.62, 0.5, uDark)) * uStrong);\n#include <colorspace_fragment>\n}` });
-    const back = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.BackSide, uniforms, vertexShader, fragmentShader: `uniform float uDark, uStrong; varying vec2 vOn; void main() { ${edge} gl_FragColor = vec4(mix(vec3(1.0, 0.94, 0.86), vec3(0.5, 0.36, 0.8), uDark), (0.2 + edge * 0.5) * uStrong); }` });
-    const [a, b] = [new THREE.Mesh(shape, back), new THREE.Mesh(shape, front)];
-    a.renderOrder = 8.5;
-    b.renderOrder = 9.5;
-    ring.add(a, b);
-    // The first of them on top.
-    ring.position.y = 11.6 + (ayahs.length - 1 - i) * 2.05;
-    group.add(ring);
-    return ring;
+  halo.renderOrder = -6;
+  halo.position.y = 0.06;
+  group.add(halo);
+
+  // What the lamps throw on the ground at night.
+  const spill = new Solid();
+  for (const b of buildings) spill.flat(b.x - CITY.x, b.z - CITY.z, 48, 0, b.isle - 0.3, b.ground + 0.07);
+  const spilt = spill.done();
+  const [on_, mid] = [spilt.attributes.uv, spilt.attributes.position];
+  buildings.forEach((b, i) => {
+    const many = mid.count / buildings.length;
+    for (let k = i * many; k < (i + 1) * many; k++) on_.setXY(k, Math.hypot(mid.getX(k) - b.x + CITY.x, mid.getZ(k) - b.z + CITY.z) / b.isle, 0);
   });
+  const pool = new THREE.Mesh(
+    spilt,
+    new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      uniforms: own,
+      vertexShader: `varying float vFar; void main() { vFar = uv.x; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: `uniform float uDark; varying float vFar; void main() { gl_FragColor = vec4(vec3(1.0, 0.5, 0.2) * pow(max(0.0, 1.0 - vFar), 0.8) * 0.75 * uDark, 1.0); }`,
+    }),
+  );
+  pool.renderOrder = 1;
+  group.add(pool);
 
   // Thirty lamps on the water, one for a juz.
   const lamps: number[] = [];
-  const buoys = new Solid();
-  buoys.tint = GOLD;
+  const buoys = new Solid().dye("#ffc56b");
   for (let i = 0; i < 30; i++) {
-    const [a, r] = [((i + 0.5) / 30) * Math.PI * 2, 45 + (i % 2) * 2.6];
-    const [x, z] = [Math.sin(a) * r, Math.cos(a) * r];
+    const isle = isles[1 + (i % 5)];
+    const a = Math.atan2(isle.x, isle.y) + (Math.floor(i / 5) / 5 - 0.5) * 3.4;
+    const [x, z] = [isle.x + Math.sin(a) * (ISLE + 1.7), isle.y + Math.cos(a) * (ISLE + 1.7)];
     lamps.push(x, 0.7, z);
-    buoys.turned(x, z, 0, [[1.4, 0], [1.4, 0.12], [0.7, 0.18], [0.75, 0.7], [0.4, 0.9], [0, 1.1]], 8, 0.34, 1);
+    buoys.turned(x, z, 0, [[1.4, 0], [1.4, 0.12], [0.7, 0.18], [0.75, 0.7], [0.4, 0.9], [0, 1.1]], 8, 0.24, 0.74);
   }
-  const buoy = new THREE.Mesh(buoys.done(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, emissive: "#ffb35c", emissiveIntensity: 0.6 }));
-  group.add(buoy);
+  group.add(new THREE.Mesh(buoys.done(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, emissive: "#ffb35c", emissiveIntensity: 0.6 })));
   const shine = new THREE.BufferGeometry();
   shine.setAttribute("position", new THREE.Float32BufferAttribute(lamps, 3));
   const shining = new THREE.Points(
@@ -533,39 +462,54 @@ void main() {
   const sun = new THREE.DirectionalLight("#fff", 3);
   sun.position.set(-52, 58, 34);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(3072, 3072);
+  sun.shadow.mapSize.set(4096, 4096);
   Object.assign(sun.shadow.camera, { left: -46, right: 46, top: 46, bottom: -46, near: 10, far: 170 });
   sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 0.05;
   const air = new THREE.HemisphereLight("#fff", "#fff", 1);
   group.add(sun, sun.target, air);
+  const pages: THREE.MeshStandardMaterial[] = [];
+  group.traverse((o) => void (o.name === "page" && pages.push((o as THREE.Mesh).material as THREE.MeshStandardMaterial)));
+  let wanted = 0;
 
   return {
     group,
-    towers,
+    buildings,
     shining: (shining.material as THREE.ShaderMaterial).uniforms.uPix,
     strong: own.uStrong,
-    /** Which tower is lit. */
-    light: (id: number) => void (on.uOn.value = id),
-    update(time: number) {
-      rings.forEach((ring, i) => (ring.rotation.y = time * (i % 2 ? -0.045 : 0.06) + i * 0.9));
+    /** Which building is lit. */
+    light(id: number) {
+      wanted = id;
+      const b = buildings.find((one) => one.id === id);
+      if (!b) return;
+      on.uOn.value = id;
+      halo.position.set(b.x - CITY.x, 0.06, b.z - CITY.z);
+      halo.scale.set(b.isle + 0.4, 1, b.isle + 0.4);
+    },
+    update(time: number, past: number) {
+      on.uLit.value += (+(wanted > 0) - on.uLit.value) * Math.min(1, past * 9);
+      halo.visible = on.uLit.value > 0.01;
+      for (const move of moving) move(time);
     },
     theme(dark: boolean) {
       own.uDark.value = +dark;
-      sun.color.set(dark ? "#aab4ff" : "#ffe0b8");
+      pool.visible = dark;
+      sun.color.set(dark ? "#aab4ff" : "#ffe6c6");
       sun.intensity = dark ? 1.5 : 4.4;
       air.color.set(dark ? "#5b55b8" : "#cfe0ff");
-      air.groundColor.set(dark ? "#2a1546" : "#e8a98a");
+      air.groundColor.set(dark ? "#2a1546" : "#ecc2ab");
       air.intensity = dark ? 0.9 : 0.95;
-      materials.walls.emissiveIntensity = dark ? 2.1 : 0.35;
-      materials.water.color.set(dark ? "#2a63b8" : "#2fc0cc");
+      made.walls.emissiveIntensity = dark ? 2.1 : 0.35;
+      made.lamp.emissiveIntensity = dark ? 1.9 : 0.34;
+      made.water.color.set(dark ? "#2a63b8" : "#2fc0cc");
+      for (const page of pages) page.emissiveIntensity = dark ? 0.62 : 0.12;
     },
   };
 }
 
 function palmTree(): THREE.BufferGeometry {
   const s = new Solid();
-  s.tint = new THREE.Color("#a5714c");
+  s.dye("#a5714c");
   const lean = 0.18;
   const [high, sides] = [1.9, 5];
   const n = new THREE.Vector3();
@@ -580,7 +524,7 @@ function palmTree(): THREE.BufferGeometry {
   for (let f = 0; f < 10; f++) {
     const a = (f / 10) * Math.PI * 2 + (f % 2) * 0.2;
     const [dx, dz, up] = [Math.sin(a), Math.cos(a), f % 2 ? 0.42 : 0.16];
-    s.tint = new THREE.Color(f % 2 ? "#62a558" : "#4a9152");
+    s.dye(f % 2 ? "#62a558" : "#4a9152");
     const at = (t: number, side: number): [number, number, number] => {
       const wide = 0.17 * Math.sin(Math.min(1, t * 1.15 + 0.12) * Math.PI) * side;
       const out = t * 0.98;
