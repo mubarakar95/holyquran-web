@@ -26,7 +26,7 @@ interface Props {
   children: ReactNode;
 }
 
-/** What the mushaf can do, down the right of it. */
+/** What the mushaf can do, down the right of it, or beneath it on a small screen. */
 export default function Tools(p: Props) {
   return (
     <aside className="mushaf-tools glass" aria-label="Mushaf tools">
@@ -54,7 +54,7 @@ export default function Tools(p: Props) {
         <IconButton icon="chevronRight" size={19} label="Previous page" disabled={p.page <= 1} onClick={p.onPrevious} />
       </span>
       <hr />
-      <Tool label="Two pages" on={p.twoPages && !p.swipe} onClick={() => (p.swipe ? p.onSwipe() : null, p.twoPages ? null : p.onTwoPages())}>
+      <Tool label="Two pages" className="for-two" on={p.twoPages && !p.swipe} onClick={() => (p.swipe ? p.onSwipe() : null, p.twoPages ? null : p.onTwoPages())}>
         <path d="M12 6v13M12 6C9.2 4.4 6.2 4.2 3 5v13c3.2-.8 6.2-.6 9 1 2.8-1.6 5.8-1.8 9-1V5c-3.2-.8-6.2-.6-9 1Z" />
       </Tool>
       <Tool label="One page beside its meaning" on={!p.twoPages && !p.swipe} onClick={() => (p.swipe ? p.onSwipe() : null, p.twoPages ? p.onTwoPages() : null)}>
@@ -69,7 +69,7 @@ export default function Tools(p: Props) {
         <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
       </Tool>
       {p.children}
-      <IconButton icon="tune" label="Mushaf settings" onClick={p.onSettings} />
+      <IconButton icon="tune" className="for-settings" label="Mushaf settings" onClick={p.onSettings} />
     </aside>
   );
 }
@@ -82,9 +82,9 @@ function Toggle({ icon, label, on, onClick }: { icon: QalamName; label: string; 
   );
 }
 
-function Tool({ label, on, onClick, children }: { label: string; on: boolean; onClick: () => void; children: ReactNode }) {
+function Tool({ label, className = "", on, onClick, children }: { label: string; className?: string; on: boolean; onClick: () => void; children: ReactNode }) {
   return (
-    <button type="button" className={`icon-btn ${on ? "on" : ""}`} aria-pressed={on} aria-label={label} title={label} onClick={onClick}>
+    <button type="button" className={`icon-btn ${className} ${on ? "on" : ""}`} aria-pressed={on} aria-label={label} title={label} onClick={onClick}>
       <svg viewBox="0 0 24 24" width={20} height={20} fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
         {children}
       </svg>

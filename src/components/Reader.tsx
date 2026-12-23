@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { HOME, SITE_NAME } from "@/lib/site";
+import { SITE_NAME } from "@/lib/site";
 import { usePathname } from "next/navigation";
 import { useState, useCallback, useEffect, useRef, useMemo } from "react";
 import { createPortal } from "react-dom";
@@ -21,7 +20,7 @@ import ShortcutLegend from "@/components/ShortcutLegend";
 import Problem from "@/components/glass/Problem";
 import Qalam from "@/components/glass/Qalam";
 import Sky from "@/components/glass/Sky";
-import { IconButton } from "@/components/glass/kit";
+import DotNumber from "@/components/glass/DotNumber";
 import Book from "@/components/mushaf/Book";
 import Meaning from "@/components/mushaf/Meaning";
 import Tools from "@/components/mushaf/Tools";
@@ -30,6 +29,7 @@ import { auraOfSurah, auraStyle, type Theme } from "@/lib/aura";
 import { moves } from "@/lib/light";
 import { connect, openingAt, pageIn, setWhole, showOpening, useOpening, useWhole } from "@/lib/mushaf";
 import { markRead } from "@/lib/record";
+import { SURAHS } from "@/lib/surahs";
 import { THEMES } from "@/lib/theme";
 
 const THEME_NAMES: Record<Theme, string> = { light: "Light", creme: "Parchment", dark: "Dark" };
@@ -497,7 +497,9 @@ export default function Reader() {
 
   const surahName = pageData?.ayahs[0]?.surah.englishName;
   const juzNumber = pageData?.ayahs[0]?.juz;
-  const aura = auraOfSurah((opening ?? openingAt(currentPage, lastPage)).surah);
+  const at = opening ?? openingAt(currentPage, lastPage);
+  const surah = SURAHS[at.surah - 1];
+  const aura = auraOfSurah(at.surah);
 
   const pageLabel = effectiveTwoPageMode && currentPage + 1 <= TOTAL_PAGES
     ? `${currentPage}–${currentPage + 1}`
@@ -553,37 +555,28 @@ export default function Reader() {
     <Sky aura={aura} still />
     <h1 className="sr-only">Page {pageLabel} of the mushaf{surahName && `, ${surahName}`}</h1>
     <div className="mobile-layout" data-audio={audioVisible || undefined}>
-      <header className="mobile-header">
-        <div className="glass min-w-0 pr-4 pl-px">
-          <Link href={HOME} className="icon-btn" aria-label="Quran home" title="Quran home">
-            <Qalam name="ornament" size={21} nuqta="var(--accent)" />
-          </Link>
-          <IconButton icon="lines" label="Open menu" onClick={() => { setSidebarTab("navigate"); setSidebarOpen(true); }} />
-          <p className="min-w-0 truncate text-[14px] font-bold tracking-tight">
-            {surahName ?? "Quran"}
-            <span className="ml-2 text-[12px] font-medium tracking-normal text-[var(--muted)] tabular-nums">
-              {juzNumber && `Juz ${juzNumber} · `}
-              {pageLabel}
-            </span>
+      <header className="mushaf-head">
+        <DotNumber text={`${currentPage}`} height={30} />
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[19px] leading-tight font-bold tracking-[-0.035em]">{surah.name}</p>
+          <p className="truncate text-[13px] tabular-nums">
+            {lastPage > currentPage && `to ${lastPage}, `}Juz {at.juz}
           </p>
         </div>
-
-        <p className="brand max-md:sr-only">
-          Quran <span className="font-medium text-[var(--muted)]">Easy Malayalam</span>
-        </p>
-
-        <div className="glass shrink-0 gap-0.5 pr-px pl-3">
-          <PageSide page={currentPage} />
-          <button
-            type="button"
-            onClick={() => setTheme(THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length])}
-            className="icon-btn"
-            title={`Theme: ${THEME_NAMES[theme]}`}
-            aria-label="Toggle theme"
-          >
-            {theme === "dark" ? <Sun /> : <Qalam name={theme === "creme" ? "mushaf" : "moon"} size={21} nuqta="var(--mid)" />}
-          </button>
-        </div>
+        <p lang="ar" className="arabic px-3 text-[34px] leading-[1.25] max-sm:hidden">{surah.arabic}</p>
+        <PageSide page={currentPage} />
+        <button
+          type="button"
+          onClick={() => setTheme(THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length])}
+          className="icon-btn"
+          title={`Theme: ${THEME_NAMES[theme]}`}
+          aria-label="Toggle theme"
+        >
+          {theme === "dark" ? <Sun /> : <Qalam name={theme === "creme" ? "mushaf" : "moon"} size={21} nuqta="var(--mid)" />}
+        </button>
+        <button type="button" className="chip" aria-haspopup="dialog" onClick={() => { setSidebarTab("navigate"); setSidebarOpen(true); }}>
+          Surahs
+        </button>
       </header>
 
       <div
@@ -606,36 +599,34 @@ export default function Reader() {
             />
           </div>
           {!showSwipeWBW && (
-            effectiveTwoPageMode ? (
+            <div className="page-and-meaning">
               <Book page={currentPage} last={lastPage} onTurn={goToPage}>
-                <PageFlipBook
-                  currentPage={currentPage}
-                  twoPageMode={true}
-                  onPageChange={goToPage}
-                  renderPage={(p) => renderMushafPage(p, false)}
-                />
-              </Book>
-            ) : (
-              <div className="page-and-meaning">
-                <Book page={currentPage} last={currentPage} onTurn={goToPage}>
+                {effectiveTwoPageMode ? (
+                  <PageFlipBook
+                    currentPage={currentPage}
+                    twoPageMode={true}
+                    onPageChange={goToPage}
+                    renderPage={(p) => renderMushafPage(p, false)}
+                  />
+                ) : (
                   <div className="quran-single-page-wrapper">
                     <div className="quran-single-page-container">
                       {renderMushafPage(currentPage, true)}
                     </div>
                   </div>
-                </Book>
-                {isMushafMode && (
-                  <Meaning
-                    ayahs={ayahs}
-                    translations={translationMap}
-                    current={highlightVerseKey}
-                    onPick={handleVerseClick}
-                    onPlay={handlePlayAyah}
-                    onOpen={handleOpenAyahSheet}
-                  />
                 )}
-              </div>
-            )
+              </Book>
+              {isMushafMode && (
+                <Meaning
+                  ayahs={ayahs}
+                  translations={translationMap}
+                  current={highlightVerseKey}
+                  onPick={handleVerseClick}
+                  onPlay={handlePlayAyah}
+                  onOpen={handleOpenAyahSheet}
+                />
+              )}
+            </div>
           )}
           {error && (
             <div className="px-4 py-4">
@@ -671,7 +662,7 @@ export default function Reader() {
         onWhole={() => setWhole(!whole)}
         onSettings={openSettings}
       >
-        <ShortcutLegend docked />
+        <ShortcutLegend />
       </Tools>
 
       <div
@@ -689,14 +680,8 @@ export default function Reader() {
           audioMode={audioMode}
           onAudioModeChange={setAudioMode}
           highlightVerseKey={highlightVerseKey}
-          compact={true}
-          pageLabel={pageLabel}
           currentPage={currentPage}
-          onGoNext={goNext}
-          onGoPrev={goPrev}
           onPageComplete={goNext}
-          canGoNext={effectiveTwoPageMode ? currentPage + 1 < TOTAL_PAGES : currentPage < TOTAL_PAGES}
-          canGoPrev={currentPage > 1}
           arabicPlaybackRate={playerArabicPlaybackRate}
           onArabicPlaybackRateChange={handleArabicPlaybackRateChange}
           malayalamPlaybackRate={playerMalayalamPlaybackRate}
@@ -706,25 +691,6 @@ export default function Reader() {
           playRequest={playMalayalamRequest}
         />
       </div>
-
-      <ShortcutLegend audioVisible={audioVisible} />
-
-      <nav
-        aria-label="Pages"
-        className="bottom-bar glass"
-        style={{ display: audioVisible ? "none" : "flex" }}
-      >
-        <IconButton
-          icon="chevronLeft"
-          label="Next page"
-          onClick={goNext}
-          disabled={effectiveTwoPageMode ? currentPage + 1 >= TOTAL_PAGES : currentPage >= TOTAL_PAGES}
-        />
-        <span>
-          {pageLabel} <span className="font-medium text-[var(--muted)]">/ {TOTAL_PAGES}</span>
-        </span>
-        <IconButton icon="chevronRight" label="Previous page" onClick={goPrev} disabled={currentPage <= 1} />
-      </nav>
     </div>
 
     {savedTheme && createPortal(

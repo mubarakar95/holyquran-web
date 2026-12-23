@@ -528,46 +528,8 @@ button.row:disabled {
   transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s;
 }
 
-.mobile-header {
-  position: relative;
-  z-index: 30;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  width: 100%;
-  max-width: 1180px;
-  margin-inline: auto;
-  padding: calc(5px + env(safe-area-inset-top, 0px)) 8px 3px;
-}
-.mobile-header > .glass {
-  display: flex;
-  align-items: center;
-  height: 40px;
-  border-radius: 100px;
-}
-.mobile-header .icon-btn {
-  width: 38px;
-  height: 38px;
-}
-.brand {
-  position: absolute;
-  left: 50%;
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  transform: translateX(-50%);
-}
-
-.mobile-player {
-  flex-shrink: 0;
-  z-index: 20;
-  width: 100%;
-  padding: 2px 8px calc(8px + env(safe-area-inset-bottom, 0px));
-}
 .audio-player {
   display: grid;
-  grid-template: "transport seek options" auto "notice notice notice" auto / auto 1fr auto;
   align-items: center;
   column-gap: 14px;
   padding: 6px 10px 6px 6px;
@@ -678,46 +640,7 @@ button.row:disabled {
   outline: 2px solid var(--foreground);
 }
 
-.bottom-bar,
-.player-page-nav {
-  align-items: center;
-  font-size: 13px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-.bottom-bar {
-  display: flex;
-  flex-shrink: 0;
-  z-index: 20;
-  gap: 10px;
-  width: fit-content;
-  height: 46px;
-  margin: 2px auto calc(8px + env(safe-area-inset-bottom, 0px));
-  padding: 0 4px;
-  border-radius: 100px;
-}
-.bottom-bar .icon-btn {
-  width: 38px;
-  height: 38px;
-}
-.player-page-nav {
-  display: none;
-}
-
 @media (max-width: 768px) {
-  .mobile-header {
-    padding: calc(3px + env(safe-area-inset-top, 0px)) 6px 1px;
-  }
-  .mobile-player {
-    padding: 0 6px calc(6px + env(safe-area-inset-bottom, 0px));
-  }
-  .audio-player {
-    grid-template: "seek nav" 28px "transport options" auto "notice notice" auto / 1fr auto;
-    justify-content: space-between;
-    gap: 1px 8px;
-    padding: 4px 8px 5px 6px;
-    border-radius: 28px;
-  }
   .audio-player .icon-btn {
     width: 34px;
     height: 34px;
@@ -738,15 +661,6 @@ button.row:disabled {
     height: 40px;
   }
   .wave-seek {
-    height: 28px;
-  }
-  .player-page-nav {
-    grid-area: nav;
-    justify-self: end;
-    display: flex;
-    font-size: 12px;
-  }
-  .player-page-nav .icon-btn {
     height: 28px;
   }
 }

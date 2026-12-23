@@ -84,13 +84,7 @@ interface AudioPlayerProps {
   audioMode?: AudioMode;
   onAudioModeChange?: (mode: AudioMode) => void;
   highlightVerseKey?: string | null;
-  compact?: boolean;
-  pageLabel?: string;
   currentPage?: number;
-  onGoNext?: () => void;
-  onGoPrev?: () => void;
-  canGoNext?: boolean;
-  canGoPrev?: boolean;
   arabicPlaybackRate?: number;
   onArabicPlaybackRateChange?: (rate: number) => void;
   malayalamPlaybackRate?: number;
@@ -135,13 +129,7 @@ export default function AudioPlayer({
   audioMode = "arabic",
   onAudioModeChange,
   highlightVerseKey,
-  compact = false,
-  pageLabel,
   currentPage,
-  onGoNext,
-  onGoPrev,
-  canGoNext = true,
-  canGoPrev = true,
   arabicPlaybackRate: arabicPlaybackRateProp,
   onArabicPlaybackRateChange,
   malayalamPlaybackRate: malayalamPlaybackRateProp,
@@ -1262,14 +1250,6 @@ export default function AudioPlayer({
         <WaveSeek label="Seek" step={0.01} value={currentTime} max={duration || 0} playing={isPlaying} onChange={handleSeek} />
         <time>{formatTime(duration)}</time>
       </div>
-
-      {compact && (
-        <div className="player-page-nav">
-          <IconButton icon="chevronLeft" size={18} label="Next page" onClick={onGoNext} disabled={!canGoNext} />
-          <span className="whitespace-nowrap">{pageLabel}</span>
-          <IconButton icon="chevronRight" size={18} label="Previous page" onClick={onGoPrev} disabled={!canGoPrev} />
-        </div>
-      )}
 
       <div className="dock-transport">
         <IconButton icon="previous" label="Previous ayah" onClick={() => skipAyah(-1)} disabled={currentAyahIndex === 0} />
