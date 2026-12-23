@@ -9,6 +9,8 @@ import { Bead, IconButton, IconTile, LitButton, Segments, Spinner, SwitchRow, TI
 
 interface SidebarProps {
   isOpen: boolean;
+  tab: "navigate" | "settings";
+  onTabChange: (tab: "navigate" | "settings") => void;
   onClose: () => void;
   onGoToPage: (page: number) => void;
   currentPage: number;
@@ -70,6 +72,8 @@ const surahPageMap: Record<number, number> = {
 
 export default function Sidebar({
   isOpen,
+  tab: activeTab,
+  onTabChange: setActiveTab,
   onClose,
   onGoToPage,
   currentPage,
@@ -101,7 +105,6 @@ export default function Sidebar({
   hoverFontSize,
   onHoverFontSizeChange,
 }: SidebarProps) {
-  const [activeTab, setActiveTab] = useState<"navigate" | "settings">("navigate");
   const [navTab, setNavTab] = useState<"surah" | "juz" | "page">("surah");
   const [surahs, setSurahs] = useState<SurahItem[]>([]);
   const [loading, setLoading] = useState(false);

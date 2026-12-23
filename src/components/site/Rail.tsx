@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { Segments } from "@/components/glass/kit";
 import Qalam from "@/components/glass/Qalam";
 import { moves } from "@/lib/light";
+import { JUZ_PAGES } from "@/lib/pages";
 import { useRecord } from "@/lib/record";
 import { findSurahs, surahHref } from "@/lib/search";
 import { JUZ_STARTS, spansOfJuz, SURAHS } from "@/lib/surahs";
@@ -14,6 +15,8 @@ export type By = "surah" | "juz" | "order";
 export interface Open {
   by: "surah" | "juz";
   id: number;
+  /** The juz it is open at, where there is one. */
+  juz?: number;
 }
 
 const MADINAN = "#1fa07d";
@@ -21,7 +24,7 @@ const MAKKAN = "#f0713c";
 const length = (ayahs: number) => 0.12 + 0.88 * Math.sqrt(ayahs / 286);
 
 /** The whole Quran down the left of the site. What is open in it is lit, and that light fills the stage. */
-export default function Rail({ open, onPick }: { open: Open | null; onPick: (o: Open) => void }) {
+export default function Rail({ open, mushaf, onPick }: { open: Open | null; mushaf: boolean; onPick: (o: Open, e: MouseEvent) => void }) {
   const list = useRef<HTMLDivElement>(null);
   const { inSurah } = useRecord();
   const [query, setQuery] = useState("");
@@ -36,7 +39,7 @@ export default function Rail({ open, onPick }: { open: Open | null; onPick: (o: 
         const { surah, from } = spans[0];
         const ayahs = spans.reduce((n, s) => n + s.to - s.from + 1, 0);
         const read = spans.reduce((n, s) => n + (inSurah[s.surah.id - 1] / s.surah.ayahs) * (s.to - s.from + 1), 0);
-        return { id: i + 1, n: i + 1, name: `Juz ${i + 1}`, note: `from ${surah.name} ${surah.id}:${from}`, arabic: "", href: `/juz/${i + 1}`, colour: "var(--mid)", length: 0.2 + 0.8 * Math.sqrt(ayahs / 564), fill: read / ayahs };
+        return { id: i + 1, n: i + 1, name: `Juz ${i + 1}`, note: mushaf ? `page ${JUZ_PAGES[i]}` : `from ${surah.name} ${surah.id}:${from}`, arabic: "", href: mushaf ? `/page/${JUZ_PAGES[i]}` : `/juz/${i + 1}`, colour: "var(--mid)", length: 0.2 + 0.8 * Math.sqrt(ayahs / 564), fill: read / ayahs };
       });
     }
     const found = query.trim() ? findSurahs(query) : SURAHS;
@@ -45,16 +48,16 @@ export default function Rail({ open, onPick }: { open: Open | null; onPick: (o: 
       id: s.id,
       n: by === "order" ? s.order : s.id,
       name: s.name,
-      note: `${s.meaning}, ${s.ayahs}`,
+      note: mushaf ? `page ${s.page}` : `${s.meaning}, ${s.ayahs}`,
       arabic: s.arabic,
-      href: surahHref(s.id),
+      href: mushaf ? `/page/${s.page}` : surahHref(s.id),
       colour: s.madinan ? MADINAN : MAKKAN,
       length: length(s.ayahs),
       fill: inSurah[s.id - 1] / s.ayahs,
     }));
-  }, [by, query, inSurah]);
+  }, [by, query, inSurah, mushaf]);
 
-  const current = open && (open.by === "juz") === (by === "juz") ? open.id : null;
+  const current = !open ? null : (open.by === "juz") === (by === "juz") ? open.id : by === "juz" ? (open.juz ?? null) : null;
 
   // Brings what is open into view.
   const born = useRef(0);
@@ -109,7 +112,7 @@ export default function Rail({ open, onPick }: { open: Open | null; onPick: (o: 
               aria-current={r.id === current ? "page" : undefined}
               onClick={(e) => {
                 // One opened in another tab changes nothing here.
-                if (!e.metaKey && !e.ctrlKey && !e.shiftKey) onPick({ by: by === "juz" ? "juz" : "surah", id: r.id });
+                if (!e.metaKey && !e.ctrlKey && !e.shiftKey) onPick({ by: by === "juz" ? "juz" : "surah", id: r.id }, e);
               }}
             >
               <span className="rail-number">{r.n}</span>

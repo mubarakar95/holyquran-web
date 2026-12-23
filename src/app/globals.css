@@ -482,13 +482,9 @@ body {
   background: #FBF7EE;
 }
 
-/* Ornate Frame Area bounded by authentic white paper margins (Madani Mushaf) */
+/* Ornate frame, placed by MadaniFrame */
 .madani-sheet-frame-area {
   position: absolute;
-  left: 11.8%;
-  right: 11.6%;
-  top: 12.6%;
-  bottom: 12.8%;
 }
 
 /* In single page mode, frame expands with only a small border */
@@ -582,9 +578,9 @@ body {
   overflow: visible !important;
 }
 
-/* Words - calibrated to authentic Madani Mushaf advance metrics (~16.25 em per line) */
+/* Words. A full line is 16.25 em, and the frame leaves it 76% of the page. */
 .madani-slot-area .mushaf-word {
-  font-size: calc(4.82cqw * var(--ar-font-scale, 1)) !important;
+  font-size: calc(4.6cqw * var(--ar-font-scale, 1)) !important;
   font-weight: 500 !important;
   color: #111827;
   white-space: nowrap;

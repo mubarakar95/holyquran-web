@@ -12,18 +12,22 @@ const SHORTCUTS: { does: string; keys: [id: string, face: string][] }[] = [
   { does: "Playback Speed", keys: [["p", "P"]] },
   { does: "Switch Voice", keys: [["e", "E"]] },
   { does: "Turn Page", keys: [["arrowleft", "←"], ["arrowright", "→"]] },
+  { does: "Fill the Window", keys: [["f", "F"]] },
 ];
 
 interface ShortcutLegendProps {
   audioVisible?: boolean;
+  /** Among the tools beside the mushaf, where it opens only when asked for. */
+  docked?: boolean;
 }
 
-export default function ShortcutLegend({ audioVisible = true }: ShortcutLegendProps) {
-  const [isOpen, setIsOpen] = useState(true);
+export default function ShortcutLegend({ audioVisible = true, docked = false }: ShortcutLegendProps) {
+  const [isOpen, setIsOpen] = useState(!docked);
   const [activeKey, setActiveKey] = useState<string | null>(null);
   const [bottomOffset, setBottomOffset] = useState(audioVisible ? 106 : 64);
 
   useEffect(() => {
+    if (docked) return;
     const updateOffset = () => {
       if (audioVisible) {
         const playerEl = document.querySelector(".mobile-player") || document.querySelector(".audio-player");
@@ -64,17 +68,19 @@ export default function ShortcutLegend({ audioVisible = true }: ShortcutLegendPr
       if (ro) ro.disconnect();
       window.removeEventListener("resize", updateOffset);
     };
-  }, [audioVisible]);
+  }, [audioVisible, docked]);
 
   useEffect(() => {
+    if (docked) return;
     try {
       if (localStorage.getItem("quran-shortcut-legend-open") === "false") setIsOpen(false);
     } catch {}
-  }, []);
+  }, [docked]);
 
   const handleToggle = () => {
     setIsOpen((prev) => {
       const next = !prev;
+      if (docked) return next;
       try {
         localStorage.setItem("quran-shortcut-legend-open", String(next));
       } catch {}
@@ -104,6 +110,7 @@ export default function ShortcutLegend({ audioVisible = true }: ShortcutLegendPr
       else if (e.key.toLowerCase() === "r") keyId = "r";
       else if (e.key.toLowerCase() === "p") keyId = "p";
       else if (e.key.toLowerCase() === "e") keyId = "e";
+      else if (e.key.toLowerCase() === "f") keyId = "f";
 
       if (keyId) {
         setActiveKey(keyId);
@@ -119,18 +126,19 @@ export default function ShortcutLegend({ audioVisible = true }: ShortcutLegendPr
   return (
     <aside
       aria-label="Keyboard Shortcuts Legend"
-      className="fixed left-3 z-20 hidden select-none md:block"
-      style={{ bottom: `${bottomOffset}px` }}
+      className={docked ? "contents" : "fixed left-3 z-20 hidden select-none md:block lg:hidden"}
+      style={docked ? undefined : { bottom: `${bottomOffset}px` }}
     >
+      {docked && <IconButton icon="keyboard" label="Keyboard shortcuts" aria-expanded={isOpen} className={isOpen ? "on" : ""} onClick={handleToggle} />}
       {isOpen ? (
-        <div className="glass w-58 rounded-[26px] p-3.5 text-[13px]">
+        <div className={`glass w-58 rounded-[26px] p-3.5 text-[13px] ${docked ? "docked-keys" : ""}`}>
           <div className="mb-2 flex items-center gap-2 pl-1 font-semibold">
             <Qalam name="keyboard" size={19} />
             <span className="flex-1">Shortcuts</span>
             <IconButton icon="chevronDown" size={17} className="!h-7 !w-7" label="Minimize shortcuts legend" onClick={handleToggle} />
           </div>
           <dl className="space-y-1.5 pl-1">
-            {SHORTCUTS.map(({ does, keys }) => (
+            {SHORTCUTS.filter((s) => docked || s.keys[0][0] !== "f").map(({ does, keys }) => (
               <div key={does} className="flex items-center justify-between gap-2">
                 <dt className="text-[var(--muted)]">{does}</dt>
                 <dd className="flex gap-1">
@@ -142,7 +150,7 @@ export default function ShortcutLegend({ audioVisible = true }: ShortcutLegendPr
             ))}
           </dl>
         </div>
-      ) : (
+      ) : docked ? null : (
         <button
           type="button"
           onClick={handleToggle}

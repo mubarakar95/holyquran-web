@@ -9,6 +9,7 @@ import { fetchPageAlignments } from "@/lib/ar-ml-alignments";
 import Qalam, { type QalamName } from "@/components/glass/Qalam";
 import WaveSeek from "@/components/glass/WaveSeek";
 import { IconButton, Spinner } from "@/components/glass/kit";
+import { SURAHS } from "@/lib/surahs";
 
 function getArabicClauseTimings(
   verseKey: string,
@@ -1177,6 +1178,9 @@ export default function AudioPlayer({
         return;
       }
 
+      // Such as reloading or printing the page.
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+
       if (e.code === "Space") {
         e.preventDefault();
         togglePlay();
@@ -1247,6 +1251,12 @@ export default function AudioPlayer({
 
   return (
     <div className="audio-player glass">
+      {ayahs[currentAyahIndex] && (
+        <p className="dock-now">
+          <b>{SURAHS[ayahs[currentAyahIndex].surah.number - 1].name} {ayahs[currentAyahIndex].surah.number}:{ayahs[currentAyahIndex].numberInSurah}</b>
+          <span>{reciter.name}</span>
+        </p>
+      )}
       <div className="dock-seek">
         <time>{formatTime(currentTime)}</time>
         <WaveSeek label="Seek" step={0.01} value={currentTime} max={duration || 0} playing={isPlaying} onChange={handleSeek} />

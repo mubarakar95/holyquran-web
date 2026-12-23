@@ -4,6 +4,7 @@ import React, { useState, useEffect, useMemo, useCallback, useRef } from "react"
 import { createPortal } from "react-dom";
 import { PageLine, loadPageFont, fetchPageData, getCachedPageData, isFontLoaded, SURAH_NAMES, getVocalizedSurahTitle } from "@/lib/qcf4";
 import { HighlightWord, JUZ_DATA, toArabicDigits, AudioMode } from "@/lib/types";
+import { surahOfPage } from "@/lib/pages";
 import { fetchMalayalamWBW } from "@/lib/malayalam-wbw";
 import { fetchTranslationPage } from "@/lib/quran-api";
 import { fetchAyahAlignment, fetchPageAlignments, subscribeAlignments, PhraseAlignment } from "@/lib/ar-ml-alignments";
@@ -1028,7 +1029,7 @@ function MushafPageInner({
       );
     }
 
-    const currentSurahNumber = firstVerseKey ? parseInt(firstVerseKey.split(":")[0], 10) : 1;
+    const currentSurahNumber = firstVerseKey ? parseInt(firstVerseKey.split(":")[0], 10) : surahOfPage(currentPage);
     const surahHeaderArabic = getVocalizedSurahTitle(currentSurahNumber);
     const juzHeaderArabic = currentJuzObj.name;
     const pageNumberArabic = toArabicDigits(currentPage);

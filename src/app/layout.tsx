@@ -5,6 +5,7 @@ import { PREFS_SCRIPT } from "@/lib/prefs";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 import { THEME_SCRIPT } from "@/lib/theme";
 import "./globals.css";
+import "./mushaf.css";
 
 // The app's icons. Hidden rather than swapped while it loads: no other font has them.
 const qalam = localFont({

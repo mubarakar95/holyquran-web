@@ -4,8 +4,11 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { auraOfSurah, auraStyle, type AuraName } from "@/lib/aura";
 import { moves } from "@/lib/light";
+import { inMushaf, openingAt, pageIn, turnTo, useOpening, useWhole } from "@/lib/mushaf";
+import { JUZ_PAGES } from "@/lib/pages";
 import { useLastRead } from "@/lib/reading";
 import { HOME } from "@/lib/site";
+import { SURAHS } from "@/lib/surahs";
 import Rail, { type Open } from "./Rail";
 import SiteFooter from "./SiteFooter";
 import SiteHeader from "./SiteHeader";
@@ -28,19 +31,31 @@ export default function Desk({ children }: { children: ReactNode }) {
   const last = useLastRead();
   // What was pressed is lit at once, before its page has come.
   const [picked, setPicked] = useState<{ open: Open; from: string } | null>(null);
-  const open = picked?.from === path ? picked.open : openAt(path, last);
+  const mushaf = inMushaf(path);
+  const whole = useWhole() && mushaf;
+  const opening = useOpening();
+  const at = mushaf ? (opening ?? openingAt(pageIn(path) ?? 1)) : null;
+  const open: Open | null = at ? { by: "surah", id: at.surah, juz: at.juz } : picked?.from === path ? picked.open : openAt(path, last);
   const aura = open ? (open.by === "juz" ? "sky" : auraOfSurah(open.id)) : (AURAS[path.split("/")[1]] ?? "sage");
 
   const desk = useFlow();
   useKeptScroll(path);
 
   return (
-    <div className="site" data-home={path === HOME || undefined} style={auraStyle(aura)}>
+    <div className="site" data-home={path === HOME || undefined} data-mushaf={mushaf || undefined} data-whole={whole || undefined} style={auraStyle(aura)}>
       <SiteHeader />
       <div ref={desk} className="desk">
         <div className="flow" aria-hidden />
         <svg className="flow-rim" aria-hidden><path /></svg>
-        <Rail open={open} onPick={(o) => setPicked({ open: o, from: path })} />
+        <Rail
+          open={open}
+          mushaf={mushaf}
+          onPick={(o, e) => {
+            if (!mushaf) setPicked({ open: o, from: path });
+            // The mushaf that is open turns to it, as a book does.
+            else if (turnTo(o.by === "juz" ? JUZ_PAGES[o.id - 1] : SURAHS[o.id - 1].page, o.by === "surah" ? o.id : null)) e.preventDefault();
+          }}
+        />
         <main id="content" className="stage">{children}</main>
       </div>
       <SiteFooter />

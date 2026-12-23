@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { IconButton, IconTile, TINTS } from "@/components/glass/kit";
 import Qalam from "@/components/glass/Qalam";
+import { inMushaf, openMushafSettings } from "@/lib/mushaf";
 import { HOME } from "@/lib/site";
 import ReadingSettings from "./ReadingSettings";
 import SearchBox from "./SearchBox";
@@ -37,7 +38,7 @@ export default function SiteHeader() {
         <div className="ml-auto flex items-center gap-0.5">
           <SearchBox slash className="mr-1 w-[clamp(150px,34vw-198px,380px)] max-md:hidden" />
           <Link href="/search" className="icon-btn md:hidden" aria-label="Search"><Qalam name="search" size={21} /></Link>
-          <ReadingSettings />
+          {inMushaf(path) ? <IconButton icon="tune" label="Mushaf settings" onClick={openMushafSettings} /> : <ReadingSettings />}
           <IconButton
             icon={open ? "close" : "lines"}
             label={open ? "Close menu" : "Open menu"}

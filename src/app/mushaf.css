@@ -1,0 +1,473 @@
+/*
+ * The mushaf on the stage of the site. The book lies between its own edges,
+ * which show how much of it lies behind and ahead and turn to any part of it.
+ * What is on its pages is styled in globals.css.
+ *
+ * Comes after them, and is in no layer, since they are in none either.
+ */
+
+/* On a phone or a tablet the mushaf is all there is. */
+@media (max-width: 1023px) {
+  .site[data-mushaf] > .site-header,
+  .site[data-mushaf] > .site-footer,
+  .site[data-mushaf] .rail,
+  .mushaf-tools,
+  .meaning,
+  .edge {
+    display: none;
+  }
+  .site[data-mushaf],
+  .site[data-mushaf] > .desk,
+  .site[data-mushaf] .stage {
+    display: block;
+    min-height: 0;
+    padding: 0;
+  }
+  .book-frame,
+  .book,
+  .page-and-meaning {
+    width: 100%;
+    height: 100%;
+  }
+  .book-pages {
+    width: 100%;
+    height: 100%;
+    padding: 0;
+  }
+  [data-view="two"] .book-pages {
+    padding: 4px 12px;
+  }
+  .dock-now {
+    display: none;
+  }
+}
+
+.page-and-meaning {
+  display: flex;
+  min-height: 0;
+}
+
+/* turn.js measures the book as soon as it has set its size. Where less motion is
+   asked for everything has a transition of an instant, and it would find the old one. */
+#quran-flipbook,
+#quran-flipbook > *,
+#quran-flipbook > * > *,
+.turn-page-slot {
+  transition-property: none !important;
+}
+
+/* Nor may the margin that centres it squeeze it while it is measured. */
+#quran-flipbook {
+  flex: none;
+}
+
+/* ------------------------------------------------------------- the edges */
+
+.edge {
+  --paper: #f7f1e3;
+  --leafline: #8d7b5538;
+  --gold: #c9992e;
+  position: relative;
+  flex: none;
+  width: max(3px, var(--part) * var(--stack));
+  height: calc(100% - 10px);
+  transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+html.creme .edge {
+  --paper: #f1e7d0;
+  --gold: #bb8a22;
+}
+html.dark .edge {
+  --paper: #232a35;
+  --leafline: #0006;
+  --gold: #b98f35;
+}
+/* The pages from the side, a hair's breadth each. */
+.edge-pages {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--paper);
+  cursor: pointer;
+  touch-action: none;
+}
+.edge-pages > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.edge-pages path {
+  fill: var(--gold);
+  opacity: 0.85;
+}
+.edge-pages::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(90deg, var(--leafline) 0 1px, transparent 1px 3px);
+}
+.ahead > .edge-pages {
+  border-radius: 7px 0 0 7px;
+  box-shadow: -10px 14px 26px -12px #0005, inset 7px 0 8px -7px #0003;
+}
+.behind > .edge-pages {
+  border-radius: 0 7px 7px 0;
+  box-shadow: 10px 14px 26px -12px #0005, inset -7px 0 8px -7px #0003;
+}
+
+/* A tab to each juz, from the page it begins on out past the edge, as steps are cut in a dictionary. */
+.thumb {
+  position: absolute;
+  top: calc(var(--n) * 100% / 30);
+  display: flex;
+  align-items: center;
+  height: calc(100% / 30 - 2px);
+  padding: 0 5px;
+  color: var(--foreground);
+  background: color-mix(in srgb, var(--bead) 70%, var(--mid) 12%);
+  box-shadow: 0 1px 3px #0002;
+  font-size: clamp(9px, 1.35vh, 12px);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  cursor: pointer;
+  animation: thumb-in 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: background 0.2s;
+}
+.ahead > .thumb {
+  --from: -1;
+  right: calc(100% - var(--in) * 100%);
+  left: calc(var(--tab) * -1);
+  justify-content: flex-start;
+  border-radius: 7px 0 0 7px;
+}
+.behind > .thumb {
+  --from: 1;
+  right: calc(var(--tab) * -1);
+  left: calc(100% - var(--in) * 100%);
+  justify-content: flex-end;
+  border-radius: 0 7px 7px 0;
+}
+.thumb[aria-current] {
+  z-index: 1;
+  height: calc(100% / 30 + 6px);
+  margin-top: -4px;
+  color: #fff;
+  background: linear-gradient(270deg, var(--core) 45%, var(--mid));
+  box-shadow: 0 3px 12px -2px var(--mid);
+}
+@keyframes thumb-in {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--from) * 10px));
+  }
+}
+@media (hover: hover) {
+  .thumb:hover:not([aria-current]) {
+    background: var(--bead);
+  }
+}
+.edge-name {
+  position: absolute;
+  left: 50%;
+  z-index: 5;
+  margin-top: -42px;
+  padding: 6px 12px;
+  border-radius: 100px;
+  color: var(--on-pill);
+  background: var(--pill);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
+/* --------------------------------------------------------- in the window */
+
+@media (min-width: 1024px) {
+  .site[data-mushaf]:has(.mobile-layout[data-audio]) {
+    --dock: 82px;
+  }
+  .site[data-mushaf] .stage {
+    padding: 12px;
+  }
+  .site[data-mushaf] .mobile-layout {
+    flex: 1;
+    flex-direction: row;
+    gap: 12px;
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+  }
+  .mobile-layout > .mobile-header,
+  .mobile-layout > .bottom-bar {
+    display: none !important;
+  }
+  .mobile-layout .mobile-content,
+  .mobile-layout .mobile-content.mushaf-mode {
+    width: auto;
+    min-width: 0;
+    overflow: visible;
+  }
+
+  .page-and-meaning {
+    flex: 1;
+    gap: 12px;
+    width: 100%;
+    height: 100%;
+  }
+  .page-and-meaning > .book-frame {
+    flex: 1.2 1 0;
+  }
+  .book-frame {
+    container-type: size;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+  }
+  .book {
+    /* A spread is 1.2734 as wide as it is tall, and a page half that. */
+    --ratio: 1.2734;
+    --stack: clamp(26px, 5.2cqw, 58px);
+    --tab: 25px;
+    --tall: min(100cqh, (100cqw - var(--stack) - 6px - 2 * var(--tab)) / var(--ratio));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+  }
+  [data-view="one"] .book {
+    --ratio: 0.6367;
+  }
+  .book-pages {
+    flex: none;
+    width: calc(var(--tall) * var(--ratio));
+    height: var(--tall);
+  }
+  .edge {
+    height: calc(var(--tall) - 8px);
+  }
+  .book-pages .quran-single-page-wrapper {
+    padding: 0;
+  }
+  [data-view] #quran-flipbook,
+  [data-view="one"] .quran-single-page-container {
+    box-shadow: 0 18px 44px -14px #0006;
+  }
+  /* A page of verses with their translation is a list, and has no edges. */
+  [data-view="list"] .edge {
+    display: none;
+  }
+  [data-view="list"] .book-pages {
+    width: 100%;
+    height: 100%;
+  }
+
+  .meaning {
+    flex: 1 1 0;
+    background: var(--leaf);
+  }
+  .meaning > .scrolls {
+    padding: 8px 10px 20px;
+  }
+
+  .mushaf-tools {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    width: 56px;
+    padding: 6px 0;
+    border-radius: 28px;
+  }
+  .page-field {
+    width: 44px;
+    height: 34px;
+    border-radius: 100px;
+    color: var(--on-pill);
+    background: var(--pill);
+    font-size: 14px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    outline-offset: 2px;
+  }
+  .mushaf-tools hr {
+    width: 26px;
+    margin: 5px 0;
+    border: 0;
+    border-top: 1px solid var(--hairline);
+  }
+  .mushaf-tools .flex > .icon-btn {
+    width: 26px;
+    height: 36px;
+  }
+  .docked-keys {
+    position: absolute;
+    right: calc(100% + 10px);
+    bottom: 0;
+    background: color-mix(in srgb, var(--sheet) 94%, transparent);
+  }
+
+  /* Ayah by ayah, the small map of the page stands beside the tools. */
+  .swipe-minimap,
+  .swipe-minimap-toggle {
+    right: 98px;
+  }
+  .swipe-minimap {
+    bottom: 80px;
+  }
+  .swipe-minimap-toggle {
+    bottom: 28px;
+  }
+
+  /* The player lies where that of the site does. */
+  .mobile-layout > .mobile-player {
+    position: fixed;
+    right: 12px;
+    bottom: 12px;
+    left: calc(clamp(248px, 20.5vw, 330px) + 24px);
+    width: auto;
+    max-width: none;
+    padding: 0;
+  }
+  .mobile-player > .audio-player {
+    grid-template:
+      "transport now options" auto
+      "transport seek options" auto
+      "notice notice notice" auto / auto minmax(0, 1fr) auto;
+    min-height: 64px;
+    padding: 7px 14px 7px 9px;
+    border-radius: 34px;
+  }
+  .dock-now {
+    display: flex;
+    grid-area: now;
+    gap: 8px;
+    align-items: baseline;
+    min-width: 0;
+    padding-left: 6px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  .dock-now > span {
+    overflow: hidden;
+    color: var(--muted);
+    font-size: 12px;
+    text-overflow: ellipsis;
+  }
+
+  /* The book alone. */
+  .site[data-whole] > .site-header,
+  .site[data-whole] .rail {
+    display: none;
+  }
+  .site[data-whole] > .desk {
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    padding-top: var(--gap);
+  }
+  .site[data-whole] .mobile-player {
+    left: 12px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .swipe-minimap {
+    bottom: 32px;
+    opacity: 1;
+    visibility: visible;
+  }
+  .swipe-minimap-toggle {
+    display: none;
+  }
+}
+
+.meaning-surah {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 10px 14px 4px;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+.meaning-surah > span:not(.arabic) {
+  font-size: 13px;
+  letter-spacing: 0;
+}
+.meaning-surah > .arabic {
+  margin-left: auto;
+  font-size: 26px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.meaning-ayah {
+  padding: 4px 4px 12px 14px;
+  border-radius: 20px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.meaning-ayah > p {
+  padding-right: 12px;
+  font-size: calc(15.5px * var(--ml-scale, 1));
+  line-height: 1.75;
+}
+.meaning-ayah .icon-btn {
+  width: 34px;
+  height: 34px;
+  opacity: 0.6;
+}
+.meaning-ayah.on {
+  background: color-mix(in srgb, var(--mid) 20%, transparent);
+}
+@media (hover: hover) {
+  .meaning-ayah:hover:not(.on) {
+    background: var(--track);
+  }
+  .meaning-ayah .icon-btn:hover {
+    opacity: 1;
+  }
+}
+
+/* --------------------------------------------------------- word by word */
+
+/* With a meaning under each word fifteen lines are more than a page holds, so
+   they keep their breaks, wrap where they must, and scroll within the frame. */
+.madani-slot-area .mushaf-container:has(> .wbw-active) {
+  justify-content: flex-start !important;
+  padding-bottom: 18px !important;
+  overflow-y: auto;
+  scrollbar-width: none;
+  touch-action: pan-y;
+  mask-image: linear-gradient(#000 calc(100% - 22px), transparent);
+}
+.madani-slot-area .mushaf-container:has(> .wbw-active) > .mushaf-line {
+  flex: none !important;
+  flex-wrap: wrap;
+  align-items: flex-start !important;
+  justify-content: center !important;
+  gap: 5px 3px !important;
+  padding: 5px 0 !important;
+}
+.madani-slot-area .mushaf-container:has(> .wbw-active) > .mushaf-line + .mushaf-line {
+  border-top: 1px solid #8882;
+}
+.madani-slot-area .wbw-group {
+  gap: 4px;
+  max-width: 100%;
+  margin: 0;
+  padding: 5px 5px 4px;
+  border: 0;
+}
+.madani-slot-area .wbw-group .wbw-ml {
+  max-width: 12em;
+  font-size: calc(11px * var(--ml-scale, 1));
+  line-height: 1.3;
+  overflow-wrap: break-word;
+  word-break: normal;
+}

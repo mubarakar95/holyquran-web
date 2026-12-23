@@ -26,6 +26,7 @@ interface Player {
   playSurah: (surah: number) => void;
   reciter: Reciter;
   setReciter: (id: string) => void;
+  close: () => void;
 }
 
 const PlayerContext = createContext<Player | null>(null);
@@ -162,8 +163,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   }, [current, previous, next, load, reciter]);
 
   const shared = useMemo(
-    () => ({ current, playing, toggle, playSurah, reciter, setReciter }),
-    [current, playing, toggle, playSurah, reciter, setReciter],
+    () => ({ current, playing, toggle, playSurah, reciter, setReciter, close }),
+    [current, playing, toggle, playSurah, reciter, setReciter, close],
   );
 
   const ended = () => {

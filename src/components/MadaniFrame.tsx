@@ -30,20 +30,20 @@ export default function MadaniFrame({
           style={
             isSinglePage
               ? { top: "0.8%", height: "3.2%", left: "1.5%", right: "1.5%" }
-              : { top: "8.6%", height: "3.4%", left: "11.8%", right: "11.6%" }
+              : { top: "2%", height: "3.2%", left: "4%", right: "4%" }
           }
         >
           {header}
         </div>
       )}
 
-      {/* Ornate Frame Area (authentic page margins matching Madani Mushaf for two-page spread, or small border for single page) */}
+      {/* Ornate Frame Area (wide enough on either kind of page for the longest of its lines) */}
       <div
         className="madani-sheet-frame-area absolute"
         style={
           isSinglePage
             ? { top: "4.2%", bottom: "4.2%", left: "1.5%", right: "1.5%" }
-            : { top: "12.6%", bottom: "12.8%", left: "11.8%", right: "11.6%" }
+            : { top: "5.4%", bottom: "5.4%", left: "3%", right: "3%" }
         }
       >
         {/* Ornate Official Madani Vector Border Overlay */}
@@ -69,7 +69,7 @@ export default function MadaniFrame({
           style={
             isSinglePage
               ? { bottom: "0.8%", height: "3.2%", left: 0, right: 0 }
-              : { bottom: "8.5%", height: "3.5%", left: 0, right: 0 }
+              : { bottom: "1.4%", height: "3.5%", left: 0, right: 0 }
           }
         >
           {footer}

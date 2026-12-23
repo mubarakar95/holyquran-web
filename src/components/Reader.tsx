@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { HOME, SITE_NAME } from "@/lib/site";
+import { usePathname } from "next/navigation";
 import { useState, useCallback, useEffect, useRef, useMemo } from "react";
+import { createPortal } from "react-dom";
 import MushafPage from "@/components/MushafPage";
 import AudioPlayer from "@/components/AudioPlayer";
 import Sidebar from "@/components/Sidebar";
@@ -20,24 +22,29 @@ import Problem from "@/components/glass/Problem";
 import Qalam from "@/components/glass/Qalam";
 import Sky from "@/components/glass/Sky";
 import { IconButton } from "@/components/glass/kit";
+import Book from "@/components/mushaf/Book";
+import Meaning from "@/components/mushaf/Meaning";
+import Tools from "@/components/mushaf/Tools";
+import { usePlayer } from "@/components/site/Player";
 import { auraOfSurah, auraStyle, type Theme } from "@/lib/aura";
+import { moves } from "@/lib/light";
+import { connect, openingAt, pageIn, setWhole, showOpening, useOpening, useWhole } from "@/lib/mushaf";
 import { markRead } from "@/lib/record";
 import { THEMES } from "@/lib/theme";
 
 const THEME_NAMES: Record<Theme, string> = { light: "Light", creme: "Parchment", dark: "Dark" };
 
-/** The page in an address such as /page/50. NaN at any other. */
-const pageInAddress = () => parseInt(/^\/page\/(\d+)/.exec(window.location.pathname)?.[1] ?? "");
-
 /** The mushaf, at the page in the address or else where it was left. */
 export default function Reader() {
-  const [currentPage, setCurrentPage] = useState(1);
+  const path = usePathname();
+  const [currentPage, setCurrentPage] = useState(() => pageIn(path) ?? 1);
   const [pageData, setPageData] = useState<ApiPageData | null>(null);
   const [pageDataRight, setPageDataRight] = useState<ApiPageData | null>(null);
   const [, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [simpleMode, setSimpleMode] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarTab, setSidebarTab] = useState<"navigate" | "settings">("navigate");
   const [reciter, setReciter] = useState<Reciter>(RECITERS[0]);
   // Unknown until the saved one is read, so that nothing is written over it.
   const [savedTheme, setTheme] = useState<Theme | null>(null);
@@ -129,9 +136,9 @@ export default function Reader() {
 
   useEffect(() => {
     try {
-      const urlPage = pageInAddress();
+      const urlPage = pageIn(window.location.pathname);
       const savedPage = parseInt(localStorage.getItem("quran-page") || "1");
-      const targetPage = (!isNaN(urlPage) && urlPage >= 1 && urlPage <= TOTAL_PAGES) ? urlPage : savedPage;
+      const targetPage = urlPage ?? savedPage;
       if (targetPage >= 1 && targetPage <= TOTAL_PAGES) setCurrentPage(targetPage);
       // Light theme is the default enabled
       setTheme(THEMES.find((t) => t === localStorage.getItem("quran-theme")) ?? "light");
@@ -185,6 +192,18 @@ export default function Reader() {
     }
   }, []);
 
+  // The address follows the pages once they have come to rest, and may name either one of two that are open.
+  useEffect(() => {
+    const rest = setTimeout(() => {
+      try { localStorage.setItem("quran-page", currentPage.toString()); } catch {}
+      const named = pageIn(window.location.pathname);
+      if (named === currentPage || (effectiveTwoPageMode && named === currentPage + 1)) return;
+      window.history.replaceState(null, "", `/page/${currentPage}`);
+      document.title = `Page ${currentPage} of the mushaf | ${SITE_NAME}`;
+    }, 150);
+    return () => clearTimeout(rest);
+  }, [currentPage, effectiveTwoPageMode]);
+
   useEffect(() => {
     preloadNeighborPages(currentPage);
     let cancelled = false;
@@ -197,13 +216,6 @@ export default function Reader() {
         if (!cancelled) {
           setPageData(data);
           setLoading(false);
-          try { localStorage.setItem("quran-page", currentPage.toString()); } catch {}
-          // The address follows the pages, and may name either one of two that are open.
-          const named = pageInAddress();
-          if (named !== currentPage && !(effectiveTwoPageMode && named === currentPage + 1)) {
-            window.history.replaceState(null, "", `/page/${currentPage}`);
-            document.title = `Page ${currentPage} of the mushaf | ${SITE_NAME}`;
-          }
           if (simpleMode) {
             window.scrollTo({ top: 0, behavior: "smooth" });
           }
@@ -272,6 +284,7 @@ export default function Reader() {
 
   useEffect(() => {
     document.documentElement.style.setProperty("--ml-font-size", `${mlFontSize}%`);
+    document.documentElement.style.setProperty("--ml-scale", `${mlFontSize / 100}`);
     const labelSpace = `${1.5 * (mlFontSize / 100)}rem`;
     document.documentElement.style.setProperty("--ml-label-space", labelSpace);
     try { localStorage.setItem("quran-ml-font-size", mlFontSize.toString()); } catch {}
@@ -439,9 +452,52 @@ export default function Reader() {
     return () => clearTimeout(read);
   }, [ayahs]);
 
+  // What is around the mushaf shows where it is open, and can turn it.
+  const lastPage = effectiveTwoPageMode ? Math.min(TOTAL_PAGES, currentPage + 1) : currentPage;
+  const { close: stopSite } = usePlayer();
+  const opening = useOpening();
+  const openSettings = useCallback(() => {
+    setSidebarTab("settings");
+    setSidebarOpen(true);
+  }, []);
+  useEffect(() => stopSite(), [stopSite]);
+  useEffect(() => connect(goToPage, openSettings), [goToPage, openSettings]);
+  useEffect(() => showOpening(openingAt(currentPage, lastPage)), [currentPage, lastPage, goToPage, openSettings]);
+
+  // A link to another page, followed while the mushaf is open.
+  const shown = useRef({ currentPage, lastPage });
+  useEffect(() => {
+    shown.current = { currentPage, lastPage };
+  }, [currentPage, lastPage]);
+  useEffect(() => {
+    const named = pageIn(path);
+    if (named && (named < shown.current.currentPage || named > shown.current.lastPage)) goToPage(named);
+  }, [path, goToPage]);
+
+  // Word by word the lines scroll within the frame, and follow what is recited.
+  useEffect(() => {
+    if (!showWordByWord || !highlightVerseKey) return;
+    const heard = document.querySelector(".wbw-group-ar-highlighted, .wbw-group-ml-highlighted") ?? document.querySelector(".wbw-active .mushaf-word.highlighted");
+    const pane = heard?.closest(".mushaf-container");
+    if (!heard || !pane) return;
+    const [a, b] = [pane.getBoundingClientRect(), heard.getBoundingClientRect()];
+    if (b.top < a.top || b.bottom > a.bottom - 24) pane.scrollBy({ top: b.top - a.top - 16, behavior: moves() ? "smooth" : "auto" });
+  }, [showWordByWord, highlightVerseKey, highlightWord]);
+
+  const whole = useWhole();
+  useEffect(() => {
+    const press = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || (e.target as HTMLElement).closest?.("input, select, textarea")) return;
+      if (e.key.toLowerCase() === "f") setWhole(!whole);
+      else if (e.key === "Escape" && whole && !document.querySelector(".scrim")) setWhole(false);
+    };
+    window.addEventListener("keydown", press);
+    return () => window.removeEventListener("keydown", press);
+  }, [whole]);
+
   const surahName = pageData?.ayahs[0]?.surah.englishName;
   const juzNumber = pageData?.ayahs[0]?.juz;
-  const aura = auraOfSurah(pageData?.ayahs[0]?.surah.number ?? 1);
+  const aura = auraOfSurah((opening ?? openingAt(currentPage, lastPage)).surah);
 
   const pageLabel = effectiveTwoPageMode && currentPage + 1 <= TOTAL_PAGES
     ? `${currentPage}–${currentPage + 1}`
@@ -495,13 +551,14 @@ export default function Reader() {
     <ErrorBoundary>
     <div className="contents" style={auraStyle(aura)}>
     <Sky aura={aura} still />
-    <div className="mobile-layout">
+    <h1 className="sr-only">Page {pageLabel} of the mushaf{surahName && `, ${surahName}`}</h1>
+    <div className="mobile-layout" data-audio={audioVisible || undefined}>
       <header className="mobile-header">
         <div className="glass min-w-0 pr-4 pl-px">
           <Link href={HOME} className="icon-btn" aria-label="Quran home" title="Quran home">
             <Qalam name="ornament" size={21} nuqta="var(--accent)" />
           </Link>
-          <IconButton icon="lines" label="Open menu" onClick={() => setSidebarOpen(true)} />
+          <IconButton icon="lines" label="Open menu" onClick={() => { setSidebarTab("navigate"); setSidebarOpen(true); }} />
           <p className="min-w-0 truncate text-[14px] font-bold tracking-tight">
             {surahName ?? "Quran"}
             <span className="ml-2 text-[12px] font-medium tracking-normal text-[var(--muted)] tabular-nums">
@@ -511,9 +568,9 @@ export default function Reader() {
           </p>
         </div>
 
-        <h1 className="brand max-lg:sr-only">
+        <p className="brand max-md:sr-only">
           Quran <span className="font-medium text-[var(--muted)]">Easy Malayalam</span>
-        </h1>
+        </p>
 
         <div className="glass shrink-0 gap-0.5 pr-px pl-3">
           <PageSide page={currentPage} />
@@ -529,8 +586,9 @@ export default function Reader() {
         </div>
       </header>
 
-      <main
+      <div
         className={`mobile-content ${isMushafMode ? "mushaf-mode" : ""}`}
+        data-view={showSwipeWBW ? "swipe" : effectiveTwoPageMode ? "two" : isMushafMode ? "one" : "list"}
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
       >
@@ -549,17 +607,33 @@ export default function Reader() {
           </div>
           {!showSwipeWBW && (
             effectiveTwoPageMode ? (
-              <PageFlipBook
-                currentPage={currentPage}
-                twoPageMode={true}
-                onPageChange={goToPage}
-                renderPage={(p) => renderMushafPage(p, false)}
-              />
+              <Book page={currentPage} last={lastPage} onTurn={goToPage}>
+                <PageFlipBook
+                  currentPage={currentPage}
+                  twoPageMode={true}
+                  onPageChange={goToPage}
+                  renderPage={(p) => renderMushafPage(p, false)}
+                />
+              </Book>
             ) : (
-              <div className="quran-single-page-wrapper">
-                <div className="quran-single-page-container">
-                  {renderMushafPage(currentPage, true)}
-                </div>
+              <div className="page-and-meaning">
+                <Book page={currentPage} last={currentPage} onTurn={goToPage}>
+                  <div className="quran-single-page-wrapper">
+                    <div className="quran-single-page-container">
+                      {renderMushafPage(currentPage, true)}
+                    </div>
+                  </div>
+                </Book>
+                {isMushafMode && (
+                  <Meaning
+                    ayahs={ayahs}
+                    translations={translationMap}
+                    current={highlightVerseKey}
+                    onPick={handleVerseClick}
+                    onPlay={handlePlayAyah}
+                    onOpen={handleOpenAyahSheet}
+                  />
+                )}
               </div>
             )
           )}
@@ -577,7 +651,28 @@ export default function Reader() {
         <div style={{ display: simpleMode ? "block" : "none" }}>
           <QuranPage pageData={pageData} currentPage={currentPage} loading={false} />
         </div>
-      </main>
+      </div>
+
+      <Tools
+        page={currentPage}
+        last={lastPage}
+        onTurn={goToPage}
+        onNext={goNext}
+        onPrevious={goPrev}
+        twoPages={effectiveTwoPageMode}
+        onTwoPages={toggleTwoPageMode}
+        words={showWordByWord}
+        onWords={toggleWordByWord}
+        swipe={showSwipeWBW}
+        onSwipe={toggleSwipe}
+        translation={showTranslation}
+        onTranslation={toggleTranslation}
+        whole={whole}
+        onWhole={() => setWhole(!whole)}
+        onSettings={openSettings}
+      >
+        <ShortcutLegend docked />
+      </Tools>
 
       <div
         className="mobile-player"
@@ -632,8 +727,12 @@ export default function Reader() {
       </nav>
     </div>
 
+    {savedTheme && createPortal(
+    <div className="contents" style={auraStyle(aura)}>
     <Sidebar
       isOpen={sidebarOpen}
+      tab={sidebarTab}
+      onTabChange={setSidebarTab}
       onClose={() => setSidebarOpen(false)}
       onGoToPage={goToPage}
       currentPage={currentPage}
@@ -665,6 +764,8 @@ export default function Reader() {
       hoverFontSize={hoverFontSize}
       onHoverFontSizeChange={handleHoverFontSizeChange}
     />
+    </div>,
+    document.body)}
     <GeminiToast />
     </div>
     </ErrorBoundary>

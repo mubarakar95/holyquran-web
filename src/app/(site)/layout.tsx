@@ -1,7 +1,7 @@
 import Desk from "@/components/site/Desk";
 import { PlayerProvider } from "@/components/site/Player";
 
-/** Every page but the mushaf, which takes the whole window. */
+/** Around every page: the header, the list of surahs and the player. */
 export default function SiteLayout({ children }: { children: React.ReactNode }) {
   return (
     <PlayerProvider>

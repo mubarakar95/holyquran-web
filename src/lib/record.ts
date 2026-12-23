@@ -63,6 +63,8 @@ export function useRecord() {
     });
     return {
       isRead,
+      /** The same, by an ayah’s number from the start of the Quran. */
+      isReadAt: (at: number) => has(bits, at - 1) === 1,
       /** How many ayahs of each surah have been read, from the first. */
       inSurah,
       ayahs: inSurah.reduce((a, b) => a + b, 0),
