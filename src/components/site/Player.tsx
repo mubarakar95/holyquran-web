@@ -202,8 +202,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
             </button>
             <IconButton icon="next" label="Next ayah" disabled={!next} onClick={() => next && load(next, reciter)} />
           </div>
-          <div className="min-w-0 flex-1">
-            <p className="flex min-w-0 items-baseline gap-2 px-1 text-[13px]">
+          <div className="player-middle">
+            <p className="player-now">
               <Link href={inSurahHref(current)} className="shrink-0 font-bold tabular-nums">
                 {SURAHS[+current.split(":")[0] - 1].name} {current}
               </Link>
@@ -211,7 +211,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
                 {failed ? "This recitation could not be loaded." : reciter.name}
               </span>
             </p>
-            <div className="flex items-center gap-2 text-[12px] text-[var(--muted)] tabular-nums max-sm:hidden">
+            <div className="player-seek">
               <WaveSeek
                 label="Seek"
                 value={time.at}

@@ -87,7 +87,7 @@ export default function SearchBox({
           autoComplete="off"
           dir="auto"
           aria-label="Search the Quran"
-          placeholder={large ? "Surah, 2:255, juz 30, or any word" : "Search"}
+          placeholder={large ? "Surah, 2:255, juz 30, or any word" : "Surah, 2:255 or any word"}
           role="combobox"
           aria-expanded={open && options.length > 0}
           aria-controls={id}
@@ -101,7 +101,7 @@ export default function SearchBox({
           onFocus={() => setOpen(true)}
           onKeyDown={press}
         />
-        {slash && !query && <kbd className="key max-lg:hidden" aria-hidden>/</kbd>}
+        {slash && !query && <kbd className="key max-xl:hidden" aria-hidden>/</kbd>}
       </div>
       {open && options.length > 0 && (
         <ul id={id} role="listbox" aria-label="Suggestions" className="search-options">

@@ -2,25 +2,48 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { QalamName } from "@/components/glass/Qalam";
+import Qalam, { type QalamName } from "@/components/glass/Qalam";
+import { useOpening } from "@/lib/mushaf";
+import { useBookmarks, useLastRead, useMushafPage } from "@/lib/reading";
 import { HOME } from "@/lib/site";
 
-export const PLACES: { href: string; label: string; icon: QalamName; within: RegExp }[] = [
-  { href: HOME, label: "Quran", icon: "ornament", within: /^\/(home|surah|juz|search)/ },
-  { href: "/mushaf", label: "Mushaf", icon: "mushaf", within: /^\/(mushaf|page)/ },
-  { href: "/learn", label: "Learn", icon: "cards", within: /^\/learn/ },
-  { href: "/mushtabihat", label: "Similar verses", icon: "compare", within: /^\/mushtabihat/ },
-  { href: "/bookmarks", label: "Bookmarks", icon: "bookmark", within: /^\/bookmarks/ },
-];
+interface Place {
+  href: string;
+  label: string;
+  icon: QalamName;
+  within: RegExp;
+  /** Where the reader is in it, or what it holds. */
+  note: string;
+  here: boolean;
+}
 
-/** The places of the site, in a line. */
-export default function SiteNav({ className = "" }: { className?: string }) {
+/** The places of the site. */
+export function usePlaces(): Place[] {
   const path = usePathname();
+  const last = useLastRead();
+  const saved = useBookmarks().length;
+  const kept = useMushafPage();
+  const page = useOpening()?.page ?? kept;
+  const places: Omit<Place, "here">[] = [
+    { href: HOME, label: "Quran", icon: "ornament", within: /^\/(home|surah|juz|search)/, note: last ? `At ${last}` : "114 surahs" },
+    { href: "/mushaf", label: "Mushaf", icon: "mushaf", within: /^\/(mushaf|page)/, note: page && page > 1 ? `Page ${page}` : "604 pages" },
+    { href: "/learn", label: "Learn", icon: "cards", within: /^\/learn/, note: "Words, quiz" },
+    { href: "/mushtabihat", label: "Similar verses", icon: "compare", within: /^\/mushtabihat/, note: "Side by side" },
+    { href: "/bookmarks", label: "Bookmarks", icon: "bookmark", within: /^\/bookmarks/, note: saved ? `${saved} saved` : "None yet" },
+  ];
+  return places.map((p) => ({ ...p, here: p.within.test(path) }));
+}
+
+/** The places as tabs of the stage. The open one is a single piece of glass with it, which Desk draws. */
+export default function SiteNav() {
   return (
-    <nav aria-label="Site" className={`site-nav ${className}`}>
-      {PLACES.map((p) => (
-        <Link key={p.href} href={p.href} aria-current={p.within.test(path) ? "page" : undefined}>
-          {p.label}
+    <nav aria-label="Site" className="site-nav">
+      {usePlaces().map((p) => (
+        <Link key={p.href} href={p.href} aria-current={p.here ? "page" : undefined}>
+          <Qalam name={p.icon} size={21} className="max-xl:hidden" nuqta={p.here ? "var(--mid)" : undefined} />
+          <span>
+            {p.label} <small>{p.note}</small>
+          </span>
         </Link>
       ))}
     </nav>

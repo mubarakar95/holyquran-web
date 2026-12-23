@@ -187,7 +187,7 @@ html.dark .edge {
 
 @media (min-width: 1024px) {
   .site[data-mushaf]:has(.mobile-layout[data-audio]) {
-    --dock: 82px;
+    --dock: 76px;
   }
   .site[data-mushaf] .stage {
     padding: 12px;
@@ -329,30 +329,29 @@ html.dark .edge {
   /* The player lies where that of the site does. */
   .mobile-layout > .mobile-player {
     position: fixed;
-    right: 12px;
-    bottom: 12px;
-    left: calc(clamp(248px, 20.5vw, 330px) + 24px);
+    right: var(--gap);
+    bottom: var(--gap);
+    left: var(--gap);
     width: auto;
     max-width: none;
     padding: 0;
   }
   .mobile-player > .audio-player {
     grid-template:
-      "transport now options" auto
-      "transport seek options" auto
-      "notice notice notice" auto / auto minmax(0, 1fr) auto;
+      "transport now seek options" auto
+      "notice notice notice notice" auto / auto minmax(calc(var(--rail) - 206px), auto) minmax(0, 1fr) auto;
     min-height: 64px;
-    padding: 7px 14px 7px 9px;
+    padding: 6px 14px 6px 10px;
     border-radius: 34px;
   }
   .dock-now {
     display: flex;
     grid-area: now;
-    gap: 8px;
-    align-items: baseline;
+    flex-direction: column;
+    gap: 1px;
+    max-width: 260px;
     min-width: 0;
-    padding-left: 6px;
-    font-size: 13px;
+    font-size: 14px;
     white-space: nowrap;
   }
   .dock-now > span {
@@ -370,9 +369,6 @@ html.dark .edge {
   .site[data-whole] > .desk {
     grid-template: minmax(0, 1fr) / minmax(0, 1fr);
     padding-top: var(--gap);
-  }
-  .site[data-whole] .mobile-player {
-    left: 12px;
   }
 }
 

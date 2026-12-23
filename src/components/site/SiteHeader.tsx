@@ -9,7 +9,7 @@ import { inMushaf, openMushafSettings } from "@/lib/mushaf";
 import { HOME } from "@/lib/site";
 import ReadingSettings from "./ReadingSettings";
 import SearchBox from "./SearchBox";
-import SiteNav, { PLACES } from "./SiteNav";
+import SiteNav, { usePlaces } from "./SiteNav";
 
 const COLOURS = [TINTS.fresh, TINTS.teal, TINTS.older, TINTS.plum, TINTS.recent];
 
@@ -18,6 +18,7 @@ export default function SiteHeader() {
   // Where the menu was opened, so that going anywhere closes it.
   const [openAt, setOpenAt] = useState<string | null>(null);
   const open = openAt === path;
+  const places = usePlaces();
 
   useEffect(() => {
     if (!open) return;
@@ -31,12 +32,12 @@ export default function SiteHeader() {
       <a href="#content" className="skip-link">Skip to content</a>
       <div className="site-bar">
         <Link href={HOME} className="wordmark">
-          <Qalam name="ornament" size={24} nuqta="var(--accent)" />
-          <span>Quran <span className="font-medium text-[var(--muted)]">Easy Malayalam</span></span>
+          <span className="mark"><Qalam name="ornament" size={23} nuqta="var(--glow)" /></span>
+          <span>Quran <small>Easy Malayalam</small></span>
         </Link>
-        <SiteNav className="max-lg:hidden" />
-        <div className="ml-auto flex items-center gap-0.5">
-          <SearchBox slash className="mr-1 w-[clamp(150px,34vw-198px,380px)] max-md:hidden" />
+        <SiteNav />
+        <div className="site-tools">
+          <SearchBox slash className="max-md:hidden" />
           <Link href="/search" className="icon-btn md:hidden" aria-label="Search"><Qalam name="search" size={21} /></Link>
           {inMushaf(path) ? <IconButton icon="tune" label="Mushaf settings" onClick={openMushafSettings} /> : <ReadingSettings />}
           <IconButton
@@ -51,11 +52,11 @@ export default function SiteHeader() {
       </div>
       {open && (
         <nav id="site-menu" aria-label="Site" className="site-menu lg:hidden">
-          {PLACES.map((p, i) => (
-            <Link key={p.href} href={p.href} className="row" aria-current={p.within.test(path) ? "page" : undefined} onClick={() => setOpenAt(null)}>
+          {places.map((p, i) => (
+            <Link key={p.href} href={p.href} className="row" aria-current={p.here ? "page" : undefined} onClick={() => setOpenAt(null)}>
               <IconTile icon={p.icon} tint={COLOURS[i]} />
-              <span className="flex-1">{p.label}</span>
-              <Qalam name="chevronRight" size={18} />
+              <span className="flex-1 font-semibold">{p.label}</span>
+              <small className="text-[13px] text-[var(--muted)] tabular-nums">{p.note}</small>
             </Link>
           ))}
         </nav>

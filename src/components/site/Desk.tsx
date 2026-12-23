@@ -72,16 +72,32 @@ const BLOOM = 170;
 const OPENING = 900;
 const ease = (t: number) => 1 - (1 - t) ** 4;
 
-/** The outline of the stage, joined to the row at `tongue` by soft corners. */
-function outline(x0: number, y0: number, x1: number, y1: number, tongue: { x: number; a: number; b: number } | null) {
-  const r = RADIUS;
-  const right = `H${x1 - r}a${r} ${r} 0 0 1 ${r} ${r}V${y1 - r}a${r} ${r} 0 0 1 ${-r} ${r}`;
-  if (!tongue) return `M${x0 + r} ${y0}${right}H${x0 + r}a${r} ${r} 0 0 1 ${-r} ${-r}V${y0 + r}a${r} ${r} 0 0 1 ${r} ${-r}Z`;
+/** The outline of the stage, joined by soft corners to the row at `tongue` and the place at `tab`. */
+function outline(
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+  tongue: { x: number; a: number; b: number } | null,
+  tab: { y: number; a: number; b: number } | null,
+) {
+  let r = RADIUS;
+  let up = "";
+  if (tab) {
+    const beside = Math.max(0, tab.a - x0);
+    const f = Math.min(FILLET, beside / 2);
+    const t = 22;
+    r = Math.min(r, beside - f);
+    up = `H${tab.a - f}a${f} ${f} 0 0 0 ${f} ${-f}V${tab.y + t}a${t} ${t} 0 0 1 ${t} ${-t}H${tab.b - t}a${t} ${t} 0 0 1 ${t} ${t}V${y0 - FILLET}a${FILLET} ${FILLET} 0 0 0 ${FILLET} ${FILLET}`;
+  }
+  const R = RADIUS;
+  const right = `${up}H${x1 - R}a${R} ${R} 0 0 1 ${R} ${R}V${y1 - R}a${R} ${R} 0 0 1 ${-R} ${R}`;
+  if (!tongue) return `M${x0 + r} ${y0}${right}H${x0 + R}a${R} ${R} 0 0 1 ${-R} ${-R}V${y0 + r}a${r} ${r} 0 0 1 ${r} ${-r}Z`;
   const { x, a, b } = tongue;
   // Near a corner of the stage there is less room for both curves.
   const [above, below] = [Math.max(0, a - y0), Math.max(0, y1 - b)];
   const [f1, f2] = [Math.min(FILLET, above / 2), Math.min(FILLET, below / 2)];
-  const [r1, r2] = [Math.min(r, above - f1), Math.min(r, below - f2)];
+  const [r1, r2] = [Math.min(r, above - f1), Math.min(R, below - f2)];
   const t = Math.min(23, (b - a) / 2);
   return [
     `M${x0 + r1} ${y0}${right}`,
@@ -89,6 +105,33 @@ function outline(x0: number, y0: number, x1: number, y1: number, tongue: { x: nu
     `H${x + t}a${t} ${t} 0 0 1 ${-t} ${-t}V${a + t}a${t} ${t} 0 0 1 ${t} ${-t}`,
     `H${x0 - f1}a${f1} ${f1} 0 0 0 ${f1} ${-f1}V${y0 + r1}a${r1} ${r1} 0 0 1 ${r1} ${-r1}Z`,
   ].join("");
+}
+
+/** What is lit travels from one place to the next, and keeps up with a place that moves. */
+function traveller() {
+  const born = performance.now();
+  let key: unknown;
+  let from: number[] = [];
+  let at: number[] = [];
+  let since = 0;
+  return {
+    /** Where it is now on its way to `to`, and whether it has arrived. */
+    toward(next: unknown, to: number[]) {
+      const now = performance.now();
+      if (next !== key) {
+        from = at.length && now - born >= OPENING ? at : to;
+        key = next;
+        since = now;
+      }
+      const t = moves() ? Math.min(1, (now - since) / TURN) : 1;
+      at = to.map((v, i) => from[i] + (v - from[i]) * ease(t));
+      return { at, there: t === 1 };
+    },
+    leave() {
+      key = undefined;
+      at = [];
+    },
+  };
 }
 
 /** Pours the light of the open row into the stage, as one piece of glass, wherever the list is scrolled to. */
@@ -100,14 +143,11 @@ function useFlow() {
     const rim = box.querySelector(".flow-rim > path")!;
     const stage = box.querySelector<HTMLElement>(".stage")!;
     const list = box.querySelector<HTMLElement>(".rail-list")!;
+    const nav = box.parentElement!.querySelector<HTMLElement>(".site-nav")!;
     const wide = matchMedia("(min-width: 1024px)");
     let frame = 0;
-    // Where in the list the light is, and where it is going.
-    let at: number | null = null;
-    let from = 0;
-    let to: number | null = null;
-    let since = 0;
-    const born = performance.now();
+    const inList = traveller();
+    const inNav = traveller();
 
     const draw = () => {
       frame = 0;
@@ -115,21 +155,15 @@ function useFlow() {
         delete box.dataset.lit;
         return;
       }
-      const o = box.getBoundingClientRect();
       const s = stage.getBoundingClientRect();
+      // The light reaches up behind the header, to the tabs.
+      const o = lit.getBoundingClientRect();
       const l = list.getBoundingClientRect();
       const row = list.querySelector<HTMLElement>("[aria-current]");
       let tongue = null;
       if (row) {
-        const now = performance.now();
-        if (to !== row.offsetTop) {
-          from = now - born < OPENING ? row.offsetTop : (at ?? row.offsetTop);
-          to = row.offsetTop;
-          since = now;
-        }
-        const t = moves() ? Math.min(1, (now - since) / TURN) : 1;
-        at = from + (to - from) * ease(t);
-        if (t < 1) soon();
+        const { at: [at], there } = inList.toward(row.offsetTop, [row.offsetTop]);
+        if (!there) soon();
         const top = l.top - o.top + at - list.scrollTop;
         const a = Math.max(top, l.top - o.top);
         const b = Math.min(top + row.offsetHeight, l.bottom - o.top);
@@ -141,8 +175,16 @@ function useFlow() {
         lit.style.setProperty("--y", `${top + row.offsetHeight / 2}px`);
         lit.style.setProperty("--reach", `${half + BLOOM}px`);
         lit.style.setProperty("--dark", `${((half / (half + BLOOM)) * 100 + 1).toFixed(1)}%`);
-      } else at = to = null;
-      const d = outline(s.left - o.left, s.top - o.top, s.right - o.left, s.bottom - o.top, tongue);
+      } else inList.leave();
+      const here = nav.querySelector<HTMLElement>("[aria-current]");
+      let tab = null;
+      if (here?.offsetWidth) {
+        const h = here.getBoundingClientRect();
+        const { at: [a, b], there } = inNav.toward(here, [h.left - o.left, h.right - o.left]);
+        if (!there) soon();
+        tab = { y: h.top - o.top, a, b };
+      } else inNav.leave();
+      const d = outline(s.left - o.left, s.top - o.top, s.right - o.left, s.bottom - o.top, tongue, tab);
       lit.style.clipPath = `path("${d}")`;
       rim.setAttribute("d", d);
       box.dataset.lit = tongue ? "row" : "stage";
@@ -155,9 +197,9 @@ function useFlow() {
     list.addEventListener("scroll", draw, { passive: true });
     wide.addEventListener("change", soon);
     const sized = new ResizeObserver(soon);
-    [box, stage, list].forEach((e) => sized.observe(e));
+    [box, stage, list, nav].forEach((e) => sized.observe(e));
     const changed = new MutationObserver(soon);
-    changed.observe(list, { childList: true, subtree: true, attributeFilter: ["aria-current"] });
+    for (const e of [list, nav]) changed.observe(e, { childList: true, subtree: true, attributeFilter: ["aria-current"] });
     return () => {
       cancelAnimationFrame(frame);
       list.removeEventListener("scroll", draw);
