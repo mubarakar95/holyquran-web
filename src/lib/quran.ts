@@ -3,6 +3,7 @@ import text from "../../public/quran-text.json";
 import pages from "../../public/verse-page-map.json";
 import words from "../../public/malayalam-wbw.json";
 import mushtabihat from "../../public/mushtabihat.json";
+import { shareInBuild } from "./build-share";
 import { SURAHS } from "./surahs";
 import { EDITIONS, type Lang } from "./translations";
 import { groupAyahWords } from "./word-groups";
@@ -61,15 +62,21 @@ function once<K, V>(run: (key: K) => Promise<V>) {
   };
 }
 
-/** A whole translation, surah by surah. */
-export const getEdition = once(async (lang: Lang) => {
+const building = process.env.NEXT_PHASE === "phase-production-build";
+
+async function loadEdition(lang: Lang) {
   const { surahs } = await ask<{ surahs: { ayahs: Ayahs }[] }>(`/quran/${EDITIONS[lang].id}`);
   return SURAHS.map(({ id }) => whole(id, surahs[id - 1] && textsOf(surahs[id - 1].ayahs)));
-});
+}
+
+/** A whole translation, surah by surah. */
+export const getEdition = once((lang: Lang) =>
+  building ? shareInBuild(EDITIONS[lang].id, () => loadEdition(lang)) : loadEdition(lang),
+);
 
 const getTranslation = once(async (surah: number): Promise<Record<Lang, string[]>> => {
   // A build needs every surah, and asking for each in turn is more than the service allows.
-  if (process.env.NEXT_PHASE === "phase-production-build") {
+  if (building) {
     const [en, ml] = await Promise.all([getEdition("en"), getEdition("ml")]);
     return { en: en[surah - 1], ml: ml[surah - 1] };
   }
