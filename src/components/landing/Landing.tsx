@@ -27,7 +27,7 @@ import { leaves, type Leaves } from "./solid/leaves";
 import { moon, type Moon, phase, prepare } from "./solid/moon";
 import Stage from "./solid/Stage";
 
-const PLACES: [string, string][] = [["Read", HOME], ["Mushaf", "/mushaf"], ["Learn", "/learn"], ["Similar verses", "/mushtabihat"]];
+const PLACES: [string, string][] = [["Read", HOME], ["Mushaf", "/mushaf"], ["Learn", "/learn"], ["Similar verses", "/mushtabihat"], ["The journey", "/journey"]];
 const FIGURES: [string, string][] = [["114", "surahs"], ["6,236", "ayahs"], ["604", "pages of the mushaf"], [`${RECITERS.length}`, "voices to hear"]];
 const STARTS: { icon: QalamName; name: string; note: string; href: string; picture: ReactNode }[] = [
   { icon: "ornament", name: "Al-Fatihah", note: "Seven ayahs, said in every prayer", href: surahHref(1), picture: <Leaf juz={1} /> },
@@ -255,6 +255,7 @@ export default function Landing({ words, ayah, first, signs, pair, pairs }: Prop
         <div>
           <p className="foot-name">{SITE_NAME}</p>
           <p>The Quran in Arabic, English and Malayalam.</p>
+          <Link href="/journey" prefetch={false}>Take the journey</Link>
           <Link href="/about" prefetch={false}>About and sources</Link>
         </div>
         {FOOT.map(([title, links]) => (

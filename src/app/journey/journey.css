@@ -1,0 +1,842 @@
+/*
+ * The journey. One window that stays, with a film in it, and a page behind it
+ * that is only there to be scrolled. What shows over the film is told by
+ * Journey.tsx how much it is there, as --on from 0 to 1.
+ */
+
+.journey {
+  --ink: #2b0a34;
+  --core: #f0476a;
+  --mid: #ff7d45;
+  --glow: #ffd27a;
+  position: relative;
+  color: var(--foreground);
+  background: #2b0a34;
+}
+html.creme .journey {
+  --ink: #3a1608;
+}
+html.dark .journey {
+  --ink: #fff;
+}
+html:has(.journey) {
+  overscroll-behavior: none;
+  scrollbar-width: none;
+}
+html:has(.journey)::-webkit-scrollbar {
+  display: none;
+}
+.journey :is(a, button, select):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+.journey-run {
+  height: calc((var(--far) + 1) * 100svh);
+}
+.journey-view {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 100svh;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.journey-view > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: pan-y;
+}
+.journey[data-arrived] .journey-view > canvas {
+  cursor: grab;
+}
+.journey[data-arrived] .journey-view > canvas:active {
+  cursor: grabbing;
+}
+.journey-veil,
+.journey-shade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.journey-veil {
+  background: radial-gradient(#fffdf8, #ffeedd);
+}
+html.dark .journey-veil {
+  background: radial-gradient(#b9a9f4, #4d3f96);
+}
+.journey[data-motion="calm"] .journey-veil {
+  background: var(--background);
+}
+/* The edges are a little darker where it is night, for the words to stand on. */
+.journey-shade {
+  background: linear-gradient(transparent 55%, #0a051f8c);
+  opacity: 0;
+  transition: opacity 0.8s;
+}
+.journey[data-part="2"] .journey-shade,
+html.dark .journey .journey-shade {
+  opacity: 1;
+}
+
+/* --------------------------------------------------------------- the words */
+
+.say {
+  position: absolute;
+  z-index: 2;
+  color: var(--ink);
+  opacity: var(--on, 0);
+  filter: blur(calc((1 - var(--on, 0)) * 14px));
+  transform: translate3d(0, calc((1 - var(--on, 0)) * (var(--gone, 0) * -100px + 50px)), 0);
+  pointer-events: none;
+}
+.journey[data-motion="calm"] .say {
+  filter: none;
+  transform: none;
+  transition: opacity 0.4s;
+}
+.say :is(button, a) {
+  pointer-events: auto;
+}
+.say:is([data-from="6.7"], [data-from="7.85"], [data-from="8.6"], [data-from="9.52"]) {
+  color: #fff;
+}
+.say :is(h1, h2, .big) {
+  font-weight: 700;
+  letter-spacing: -0.05em;
+  line-height: 0.94;
+}
+.say h2 {
+  font-size: clamp(42px, min(6.6vw, 12svh), 128px);
+}
+.say .big {
+  font-size: clamp(36px, min(9vw, 17svh), 190px);
+}
+.say :is(h1, h2, .big) > span {
+  display: block;
+}
+.say h1 + p,
+.say h2 + p {
+  margin: 18px auto 0;
+  max-width: 34rem;
+  font-size: clamp(15px, 1.25vw, 20px);
+  font-weight: 500;
+  line-height: 1.45;
+  text-wrap: balance;
+}
+.say .dot-number {
+  width: auto;
+  height: clamp(54px, min(8.4vw, 13svh), 150px);
+  margin: 0 auto 14px;
+}
+.say-middle {
+  inset: 50% 20px auto;
+  text-align: center;
+  translate: 0 -56%;
+}
+.say-high-left {
+  top: clamp(96px, 15svh, 170px);
+  left: clamp(22px, 6vw, 110px);
+}
+.say-low-left {
+  bottom: clamp(120px, 17svh, 190px);
+  left: clamp(22px, 6vw, 110px);
+}
+.say-low-right {
+  right: clamp(22px, 6vw, 110px);
+  bottom: clamp(120px, 17svh, 190px);
+  text-align: right;
+}
+.say-low-middle {
+  inset: auto 20px clamp(128px, 17svh, 180px);
+  display: grid;
+  justify-items: center;
+  text-align: center;
+}
+.say-city {
+  top: clamp(96px, 14svh, 150px);
+  left: clamp(22px, 4vw, 70px);
+}
+.journey .say-city {
+  transition: opacity 0.4s;
+}
+.say-city h2 {
+  font-size: clamp(34px, min(4.6vw, 9svh), 88px);
+}
+.say-city h2 + p {
+  max-width: 21rem;
+  margin: 16px 0 0;
+  text-wrap: pretty;
+  font-size: clamp(14px, 1.05vw, 17px);
+}
+.by-touch {
+  display: none;
+}
+@media (hover: none) {
+  .by-touch {
+    display: inline;
+  }
+  .by-mouse {
+    display: none;
+  }
+}
+.journey-card {
+  display: grid;
+  gap: 8px;
+  width: min(420px, calc(100vw - 44px));
+  padding: 16px 24px 20px;
+  border-radius: 34px;
+  color: var(--foreground);
+  font-size: 15px;
+  line-height: 1.5;
+  text-align: left;
+}
+.journey-card .arabic {
+  font-size: 30px;
+  line-height: 2;
+  text-align: right;
+}
+.journey-card [lang="ml"] {
+  font-size: 14px;
+  line-height: 1.65;
+}
+.journey-card small {
+  color: var(--muted);
+  font-size: 13px;
+}
+.journey-card .chip {
+  min-height: 44px;
+}
+
+/* ---------------------------------------------------------------- the hold */
+
+.hold {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+.hold svg {
+  width: clamp(104px, 15svh, 150px);
+  fill: none;
+  stroke: #ffffff4d;
+  stroke-width: 1.6;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #ffb35c40, transparent);
+  transition: scale 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.hold path {
+  fill: #ffd9a0;
+  stroke: none;
+  transform: rotate(calc(var(--share, 0) * 180deg)) scale(calc(0.55 + var(--share, 0) * 0.75));
+  animation: hold-beat 2.4s ease-in-out infinite;
+}
+.hold-share {
+  stroke: #ffd9a0;
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-dasharray: var(--share, 0) 1;
+  transform: rotate(-90deg);
+}
+.hold[data-down] svg {
+  scale: 0.9;
+}
+@keyframes hold-beat {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+/* --------------------------------------------------------------- the frame */
+
+.journey-top {
+  position: absolute;
+  inset: calc(12px + env(safe-area-inset-top, 0px)) 14px auto;
+  z-index: 4;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: start;
+  gap: 10px;
+  pointer-events: none;
+}
+.journey-top > * {
+  pointer-events: auto;
+}
+.journey-top .wordmark {
+  justify-self: start;
+  height: 56px;
+  padding: 0 20px 0 7px;
+  border-radius: 100px;
+}
+.journey-side {
+  display: flex;
+  gap: 8px;
+  justify-self: end;
+}
+.journey-side .chip {
+  min-height: 48px;
+}
+.journey .journey-motion[aria-pressed="true"] {
+  color: inherit;
+  background: var(--glass-small);
+}
+.journey-lights {
+  gap: 4px;
+}
+.journey-lights svg {
+  width: 13px;
+  fill: currentColor;
+  opacity: 0.22;
+  transition: opacity 0.6s, fill 0.6s;
+}
+.journey-lights [data-on] {
+  fill: #ff7d45;
+  opacity: 1;
+}
+html.dark .journey-lights [data-on] {
+  fill: #ffc56b;
+}
+.journey-ruler {
+  position: relative;
+  width: min(420px, 34vw);
+  height: 56px;
+  border-radius: 100px;
+}
+.journey-ruler > div {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  -webkit-mask: linear-gradient(90deg, transparent 4%, #000 26% 74%, transparent 96%);
+  mask: linear-gradient(90deg, transparent 4%, #000 26% 74%, transparent 96%);
+}
+/* The strip goes by under a line that stays. */
+.journey-ruler::before {
+  content: "";
+  position: absolute;
+  top: 7px;
+  left: 50%;
+  z-index: 1;
+  width: 2px;
+  height: 13px;
+  margin-left: -1px;
+  border-radius: 2px;
+  background: currentColor;
+}
+.journey-ruler > div > div {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(calc(var(--t, 0) * -84px));
+}
+.journey-ruler i {
+  position: absolute;
+  left: calc(var(--at) * 84px);
+  width: 1px;
+  height: 6px;
+  background: currentColor;
+  opacity: 0.4;
+}
+.journey-ruler i[data-long] {
+  height: 11px;
+  opacity: 0.7;
+}
+.journey-ruler button {
+  position: absolute;
+  top: 8px;
+  left: calc(var(--at) * 84px);
+  min-height: 40px;
+  padding: 6px 8px 0;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  opacity: 0.55;
+  translate: -50% 0;
+  transition: opacity 0.3s;
+}
+.journey-ruler button:is(:hover, [aria-current]) {
+  opacity: 1;
+}
+
+.journey-dock {
+  position: absolute;
+  inset: auto 14px calc(18px + env(safe-area-inset-bottom, 0px));
+  z-index: 4;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  pointer-events: none;
+}
+.journey-dock > * {
+  pointer-events: auto;
+}
+.journey-dock > div {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px;
+  border-radius: 100px;
+}
+.journey-go {
+  display: grid;
+  place-items: center;
+  min-width: min(280px, 58vw);
+  min-height: 48px;
+  padding: 0 26px;
+  border-radius: 100px;
+  color: var(--on-pill);
+  font-size: 15px;
+  font-weight: 600;
+  background: var(--pill);
+}
+.journey-hint {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 16px;
+  border-radius: 100px;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  background: #2b0a3473;
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+.journey .journey-hint {
+  pointer-events: none;
+}
+.journey-hint[data-on] {
+  opacity: 1;
+}
+.journey-hint i {
+  width: 7px;
+  height: 7px;
+  background: #ffc56b;
+  rotate: 45deg;
+  animation: hint-fall 1.6s ease-in-out infinite;
+}
+@keyframes hint-fall {
+  0% {
+    translate: 0 -5px;
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    translate: 0 5px;
+    opacity: 0;
+  }
+}
+.journey-menu {
+  display: grid;
+  width: min(300px, calc(100vw - 28px));
+  padding: 10px;
+  border-radius: 32px;
+  animation: menu-up 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.journey-menu a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 8px;
+  border-radius: 100px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.journey-menu a:hover {
+  background: var(--track);
+}
+@keyframes menu-up {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
+}
+/* What is being recited has the foot of the window to itself. */
+body:has(.site-player) :is(.journey-dock, .journey-map) {
+  margin-bottom: 74px;
+}
+
+/* ---------------------------------------------------------------- the city */
+
+.journey-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 3;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+.journey-label[data-on] {
+  visibility: visible;
+  opacity: 1;
+}
+.journey-label a {
+  display: grid;
+  justify-items: center;
+  width: max-content;
+  padding: 6px 22px 13px;
+  border-radius: 28px;
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: center;
+  translate: -50% calc(-100% - 12px);
+}
+.journey-label .arabic {
+  font-size: 25px;
+  line-height: 1.8;
+}
+.journey-label b {
+  font-size: 16px;
+  letter-spacing: -0.02em;
+}
+.journey-label small {
+  color: var(--muted);
+  font-size: 13px;
+}
+.journey-label i {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 5px;
+  background: #ff7d55;
+  rotate: 45deg;
+  translate: 0 -1px;
+}
+.journey-label i[data-madinan] {
+  background: #12a596;
+}
+@media (hover: hover) {
+  .journey-label {
+    pointer-events: none;
+  }
+}
+.journey-map {
+  position: absolute;
+  inset: auto 22px calc(20px + env(safe-area-inset-bottom, 0px));
+  z-index: 3;
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.5s;
+}
+.journey[data-arrived] .journey-map {
+  opacity: 1;
+}
+.journey[data-arrived] .journey-map > * {
+  pointer-events: auto;
+}
+.journey-stick {
+  display: grid;
+  place-items: center;
+  width: 108px;
+  height: 108px;
+  border-radius: 50%;
+  cursor: grab;
+  touch-action: none;
+}
+.journey-stick span {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 30%, #fff, #ffcfa0 55%, #ff8f5a);
+  box-shadow: 0 6px 16px #0000003d;
+}
+.journey-find {
+  position: absolute;
+  right: 0;
+  bottom: 122px;
+  min-height: 48px;
+}
+.journey-find select {
+  width: 118px;
+  height: 44px;
+  outline: none;
+  background: transparent;
+}
+.journey-find select option {
+  color: #17181c;
+}
+.journey-find:focus-within {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+.journey-pad {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  padding: 6px;
+  border-radius: 34px;
+}
+.journey-pad .icon-btn {
+  width: 48px;
+  height: 48px;
+  font-size: 23px;
+}
+
+/* ---------------------------------------------------------------- the gate */
+
+.gate {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  color: var(--ink);
+}
+.gate-frost {
+  --hole: calc(var(--drawn, 0) * min(31vmin, 210px));
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(60% 50% at 20% 12%, #ffffff8c, transparent),
+    radial-gradient(50% 60% at 85% 85%, #ffd3b880, transparent),
+    #ffffff5c;
+  -webkit-backdrop-filter: blur(34px) saturate(1.5);
+  backdrop-filter: blur(34px) saturate(1.5);
+  -webkit-mask: radial-gradient(circle at 50% 50%, transparent var(--hole), #000 calc(var(--hole) + 26px));
+  mask: radial-gradient(circle at 50% 50%, transparent var(--hole), #000 calc(var(--hole) + 26px));
+  transition: opacity 0.9s, scale 0.9s cubic-bezier(0.5, 0, 0.9, 0.4);
+}
+html.dark .gate-frost {
+  background:
+    radial-gradient(60% 50% at 20% 12%, #8f7dff40, transparent),
+    radial-gradient(50% 60% at 85% 85%, #ff8a5430, transparent),
+    #0a052480;
+}
+.gate[data-going] .gate-frost {
+  opacity: 0;
+  scale: 3.4;
+}
+.gate[data-going] > :not(.gate-frost) {
+  opacity: 0;
+  scale: 1.5;
+}
+.gate-ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(70vmin, 470px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  cursor: grab;
+  touch-action: none;
+  transition: opacity 0.5s, scale 0.9s;
+}
+.gate-ring:disabled {
+  cursor: progress;
+}
+.gate-ring svg {
+  position: absolute;
+  inset: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.2;
+  overflow: visible;
+}
+.gate-ring svg > circle:first-child {
+  opacity: 0.28;
+  stroke-dasharray: 2 5;
+}
+.gate-drawn {
+  stroke-width: 7;
+  stroke-linecap: round;
+  stroke-dasharray: var(--drawn, 0) 2;
+  opacity: min(1, var(--drawn, 0) * 40);
+  transform: rotate(var(--start, -90deg)) scaleY(var(--way, 1));
+}
+.gate-tip {
+  stroke: none;
+  fill: currentColor;
+  transform: rotate(var(--start, -90deg)) scaleY(var(--way, 1)) rotate(calc(var(--drawn, 0) * 360deg));
+}
+.gate-ring:disabled .gate-tip {
+  opacity: 0;
+}
+.gate-tip circle {
+  animation: tip-beat 1.8s ease-in-out infinite;
+}
+@keyframes tip-beat {
+  50% {
+    r: 11px;
+  }
+}
+.gate-says {
+  font-size: clamp(22px, 3.4vmin, 32px);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+.gate-note {
+  position: relative;
+  max-width: 21rem;
+  margin-top: 22px;
+  font-size: 14px;
+  text-align: center;
+  text-wrap: balance;
+}
+.gate-note button {
+  min-height: 32px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.gate-skip {
+  position: absolute;
+  right: 0;
+  bottom: calc(26px + env(safe-area-inset-bottom, 0px));
+  left: 0;
+  width: max-content;
+  margin-inline: auto;
+  padding: 10px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  opacity: 0.75;
+}
+.gate-skip:hover {
+  opacity: 1;
+}
+.journey:not([data-open]) :is(.journey-ruler, .journey-side, .journey-dock, .say) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ------------------------------------------------------------ small windows */
+
+@media (min-width: 640px) and (max-width: 1180px) {
+  .say-low-right:has(.journey-card) {
+    right: 26px;
+  }
+  .journey-card {
+    width: 350px;
+  }
+}
+@media (max-width: 899px) {
+  .journey-top {
+    grid-template-columns: auto 1fr;
+  }
+  .journey-ruler {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    justify-self: center;
+    width: min(420px, 100%);
+  }
+  .journey-motion {
+    width: 48px;
+    padding: 0;
+  }
+  .journey-motion > span:last-child {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+@media (max-width: 639px) {
+  .journey-lights {
+    display: none;
+  }
+  .say-high-left,
+  .say-city {
+    top: calc(152px + env(safe-area-inset-top, 0px));
+  }
+  .say:is(.say-low-left, .say-low-right) {
+    max-width: calc(100vw - 44px);
+  }
+  .journey-map {
+    inset: auto 14px calc(92px + env(safe-area-inset-bottom, 0px));
+  }
+  .journey-stick {
+    width: 88px;
+    height: 88px;
+  }
+  .journey-stick span {
+    width: 42px;
+    height: 42px;
+  }
+  .journey-pad .icon-btn {
+    width: 44px;
+    height: 44px;
+  }
+  .journey-find {
+    bottom: 110px;
+  }
+}
+/* A phone on its side. */
+@media (max-height: 499px) {
+  .journey-ruler {
+    display: none;
+  }
+  .say-low-left,
+  .say-low-right,
+  .say-low-middle {
+    bottom: 90px;
+  }
+  .say-high-left,
+  .say-city {
+    top: 82px;
+  }
+  .journey-card {
+    width: 318px;
+    padding: 6px 18px 10px;
+    gap: 4px;
+    font-size: 13px;
+  }
+  .journey-card [lang="ml"],
+  .say-city h2 + p {
+    display: none;
+  }
+  .journey-card .arabic {
+    font-size: 24px;
+  }
+  .journey-hint {
+    display: none;
+  }
+}
+
+/* ---------------------------------------------------- where there is no film */
+
+.journey[data-flat] {
+  background: linear-gradient(#aaa6ff, #ffc9da 40%, #ffd9b8);
+}
+html.dark .journey[data-flat] {
+  background: linear-gradient(#0a0524, #2a1358);
+}
+.journey[data-flat] .journey-view {
+  position: relative;
+  height: auto;
+  min-height: 100svh;
+}
+.journey[data-flat] :is(.journey-run, .journey-view > canvas, .journey-ruler, .journey-side, .journey-shade, .journey-map, .journey-hint, .hold) {
+  display: none;
+}
+.journey[data-flat] .journey-words {
+  display: grid;
+  gap: 90px;
+  padding: 140px clamp(22px, 6vw, 110px) 160px;
+}
+.journey[data-flat] .say {
+  position: static;
+  color: var(--ink);
+  opacity: 1;
+  filter: none;
+  transform: none;
+  translate: none;
+}
+.journey[data-flat] .say-city p {
+  display: none;
+}
+.journey[data-flat] .journey-dock {
+  position: fixed;
+}

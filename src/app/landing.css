@@ -1506,6 +1506,11 @@ a:hover .start-picture > i:not(.leaf):nth-child(3) { transform: rotateY(180deg) 
   align-content: start;
   justify-items: start;
 }
+.landing-foot > div > a {
+  display: block;
+  width: max-content;
+  padding-block: 9px;
+}
 .landing-foot nav > a {
   padding: 7px 0;
 }
