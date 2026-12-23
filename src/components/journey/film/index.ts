@@ -1,341 +1,153 @@
 import * as THREE from "three";
-import { juzOfPage } from "@/lib/pages";
-import { CITY, city, type Tower } from "./city";
-import { clouds, type Puff } from "./clouds";
+import { garden, type Moment } from "./garden";
 import { grain } from "./grain";
-import { lights, STAR } from "./lights";
-import { light, sky } from "./look";
-import { arcade, AXIS } from "./pages";
-import { between, clamp, ease, END, HOLD, lerp, some } from "./time";
-import { firstWord } from "./word";
-import { mirrored, world } from "./world";
+import { hours } from "./hours";
+import { leaves } from "./leaves";
+import { sky } from "./look";
+import type { Lettering } from "./mushaf";
+import { shore } from "./shore";
+import { stage, type Lens } from "./stage";
+import { BEHIND, BREAK, clamp, CLOUDS, ease } from "./time";
 
-export interface Cast {
-  /** The first word that was sent down. */
-  word: string;
-  /** The seven ayahs of Al-Fatihah. */
-  opening: string[];
-  /** The site's Arabic lettering. */
-  family: string;
+/** Where the first act stands while it is seen through the misted glass. */
+const BEFORE = 1.28;
+/** Where the days give way to the forgetting. */
+const TURN = 7.4;
+
+export interface Cast extends Lettering {
+  /** What people say, on the leaves that blow past. */
+  notes: string[];
 }
 
-interface Key { at: number; from: [number, number, number]; to: [number, number, number]; wide: number }
-const Z = CITY.z;
-/** Where the camera stands, what it looks at, and how wide it sees. */
-const PATH: Key[] = [
-  { at: 0, from: [0, 1.1, 13], to: [0, 5.6, -30], wide: 40 },
-  { at: 0.9, from: [-4.5, 1.2, 5], to: [0.2, 3.6, -16], wide: 40 },
-  { at: 1.6, from: [-7.6, 1.5, -3], to: [0.4, 2.9, -14.4], wide: 40 },
-  { at: 2.5, from: [3.4, 2, 0.6], to: [0, 3.1, -14], wide: 40 },
-  { at: 3.1, from: [0.8, 4.4, -6], to: [0, 7.4, -40], wide: 46 },
-  { at: 3.7, from: [0, AXIS - 0.4, -27], to: [0, AXIS, -70], wide: 56 },
-  { at: 5.7, from: [0, AXIS - 0.6, -146], to: [0, AXIS + 0.4, -200], wide: 58 },
-  { at: 6.7, from: [0, 5.2, -196], to: [0, 14, -262], wide: 52 },
-  { at: 7.8, from: [-2.2, 4.4, -205], to: [0, 16.5, STAR.z], wide: 46 },
-  { at: HOLD, from: [0, 4.6, -212], to: [0, 18.6, STAR.z], wide: 46 },
-  { at: 9.85, from: [0, 14, -232], to: [0, 20, STAR.z], wide: 44 },
-  { at: 10.45, from: [0, 21, -270], to: [0, 26, -330], wide: 50 },
-  { at: 11.2, from: [-4, 34, -296], to: [0, 33, -360], wide: 42 },
-  { at: 12, from: [-34, 62, -342], to: [0, 6, Z], wide: 40 },
-  { at: 13, from: [-46, 52, Z + 58], to: [0, 5.5, Z], wide: 36 },
-  { at: END, from: [0, 50, Z + 80], to: [0, 5.6, Z], wide: 36 },
-];
-
-const at3 = (read: (k: Key) => number, t: number) => {
-  let i = PATH.findIndex((k) => k.at > t);
-  if (i < 0) return read(PATH[PATH.length - 1]);
-  i = Math.max(1, i);
-  const [p, a, b, n] = [PATH[Math.max(0, i - 2)], PATH[i - 1], PATH[i], PATH[Math.min(PATH.length - 1, i + 1)]];
-  const long = b.at - a.at;
-  const x = clamp((t - a.at) / long);
-  // A curve through every key, that leaves each one the way it came.
-  const [va, vb] = [read(a), read(b)];
-  const ma = a === p ? 0 : ((vb - read(p)) / (b.at - p.at)) * long;
-  const mb = b === n ? 0 : ((read(n) - va) / (n.at - a.at)) * long;
-  const [x2, x3] = [x * x, x * x * x];
-  return (2 * x3 - 3 * x2 + 1) * va + (x3 - 2 * x2 + x) * ma + (3 * x2 - 2 * x3) * vb + (x3 - x2) * mb;
-};
-
-export interface View { x: number; z: number; near: number; turn: number }
-
-/** Everything there is to see on the journey, from the first word to the city. */
+/** Everything there is to see on the journey, from the misted glass to the city. */
 export async function film(canvas: HTMLCanvasElement, cast: Cast, told: (share: number) => void) {
   const small = Math.min(window.innerWidth, window.innerHeight) < 600;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   renderer.toneMapping = THREE.NeutralToneMapping;
-  renderer.localClippingEnabled = true;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
+  renderer.transmissionResolutionScale = 0.45;
   let ratio = Math.min(window.devicePixelRatio || 1, small ? 2 : 1.75);
   const rest = () => new Promise((done) => setTimeout(done, 0));
-  told(0.08);
+  const share = async (n: number) => {
+    told(n);
+    await rest();
+  };
+  await share(0.05);
+  await document.fonts.load(`100px ${cast.family}`, cast.cover + cast.opening.flatMap((s) => [s.name, ...s.ayahs]).join("")).catch(() => []);
+  await share(0.12);
 
-  const scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2("#fff", 0.0022);
-  const camera = new THREE.PerspectiveCamera(40, 1, 0.3, 2000);
-  const load = new THREE.TextureLoader();
-  const sheets = await Promise.all(
-    ["light", "dark"].map(async (name) => {
-      const t = await load.loadAsync(`/landing/juzs-${name}.webp`);
-      t.colorSpace = THREE.SRGBColorSpace;
-      t.anisotropy = 8;
-      return t;
-    }),
-  );
-  told(0.4);
-  await document.fonts.load(`100px ${cast.family}`, cast.word + cast.opening.join("")).catch(() => []);
-  told(0.5);
-
-  sky.uGrain.value = grain();
-  const around = world();
-  const word = firstWord(cast.word, cast.family);
-  word.group.position.z = -14;
-  await rest();
-  told(0.62);
-  const pages = arcade((page) => juzOfPage(page) - 1);
-  const night = lights();
-  await rest();
-  told(0.7);
-
-  const puffs: Puff[] = [];
-  for (let i = 0; i < 78; i++) {
-    // A way through the middle of them, up and out.
-    const z = -272 - some(i) * 92;
-    const side = some(i + 40) - 0.5;
-    puffs.push({ x: side * 120, y: 26 + (some(i + 80) - 0.5) * 46 + (Math.abs(side) < 0.12 ? -14 : 0), z, big: 17 + some(i + 9) * 24, much: 0.92 });
-  }
-  const over = clouds(puffs);
-  const texture = over.puff();
-  const low: Puff[] = [];
-  for (let i = 0; i < 46; i++) {
-    const a = some(i + 300) * Math.PI * 2;
-    const r = 78 + some(i + 330) * 90;
-    if (Math.cos(a) > 0.45) continue;
-    low.push({ x: CITY.x + Math.sin(a) * r, y: 3 + some(i + 360) * 13, z: CITY.z + Math.cos(a) * r, big: 24 + some(i + 390) * 34, much: 0.78 });
-  }
-  const mist = clouds(low);
-  over.uniforms.uPuff.value = mist.uniforms.uPuff.value = texture;
-  await rest();
-  told(0.78);
-  const island = city(cast.opening, cast.family);
-  await rest();
-  told(0.9);
-  scene.add(around.group, word.group, pages.mesh, night.group, over.mesh, mist.mesh, island.group);
+  const noise = grain();
+  sky.uGrain.value = noise;
+  const lens = stage(renderer, small, noise);
+  const first = await garden(renderer, cast, noise, small);
+  await share(0.36);
+  const second = hours(renderer, noise, small);
+  await share(0.5);
+  const third = leaves(renderer, noise, cast.notes, small);
+  await share(0.62);
+  const last = shore(renderer, cast.opening[0].ayahs, cast.family);
+  await share(0.72);
 
   let [dark, creme] = [false, false];
-  let room: THREE.WebGLRenderTarget | null = null;
   let [wide, high] = [1, 1];
+  const mouse = { x: 0, y: 0 };
+  const sway = { x: 0, y: 0 };
+  const acts = [first, second, third];
 
-  const film = {
-    /** Where the journey is, and where it is going. */
-    now: 0,
-    to: 0,
-    /** From 0 to 1, how much of the light has been brought back. */
-    back: 0,
+  const it = {
+    city: last,
     calm: false,
-    mouse: { x: 0, y: 0 },
-    /** How the city is looked at, once it is reached. */
-    view: { x: 0, z: 0, near: 1, turn: 0 } as View,
-    towers: island.towers,
+    /** From 0, behind the misted glass, to 1, when it has let you in. */
+    way: 0,
 
     /** Takes on the light that the site is in. */
-    theme() {
+    async theme() {
       const { classList } = document.documentElement;
-      dark = classList.contains("dark");
-      creme = classList.contains("creme");
-      const old = room;
-      room = mirrored(renderer, dark);
-      scene.environment = room.texture;
-      old?.dispose();
-      pages.uniforms.uPages.value = sheets[+dark];
-      for (const u of [pages.uniforms.uDark, over.uniforms.uDark, mist.uniforms.uDark]) u.value = +dark;
-      word.theme(dark);
-      island.theme(dark);
-      renderer.shadowMap.needsUpdate = true;
+      [dark, creme] = [classList.contains("dark"), classList.contains("creme")];
+      last.theme(dark, creme);
+      second.theme(dark, creme);
+      third.theme(dark, creme);
+      await first.theme(dark, creme);
     },
 
     size(w: number, h: number) {
       [wide, high] = [w, h];
       renderer.setPixelRatio(Math.min(ratio, 2600 / w));
       renderer.setSize(w, h, false);
-      camera.aspect = w / h;
+      const own = Math.min(ratio, small ? 1.5 : 1.25, 2200 / w);
+      lens.size(Math.round(w * own), Math.round(h * own));
+      for (const act of acts) act.camera.aspect = w / h;
+      last.size(w, h);
     },
 
-    /** Draws the moment `now`. */
-    draw(time: number) {
-      const t = film.now;
-      const v = seen;
-      const pix = (renderer.getPixelRatio() * high) / 900;
-      sky.uTime.value = time;
-      light(t, dark, creme);
-      (scene.fog as THREE.FogExp2).color.copy(sky.uLow.value).lerp(sky.uMid.value, 0.5);
-
-      // The camera. Upright windows stand farther back, for as much to be in them.
-      const k = film.calm ? 1 : 0.12;
-      v.x += (film.view.x - v.x) * k;
-      v.z += (film.view.z - v.z) * k;
-      v.near += (film.view.near - v.near) * k;
-      v.turn += (film.view.turn - v.turn) * k;
-      const slim = clamp(1.25 / camera.aspect, 1, 2.2);
-      const from = eye.set(at3((p) => p.from[0], t), at3((p) => p.from[1], t), at3((p) => p.from[2], t));
-      const to = look.set(at3((p) => p.to[0], t), at3((p) => p.to[1], t), at3((p) => p.to[2], t));
-      const there = ease(END - 1.2, END - 0.15, t);
-      if (slim > 1) from.sub(to).multiplyScalar(1 + (slim - 1) * (between(0.2, 0.9, 2.6, 3.1, t) * 0.62 + between(8.2, 9.1, 10, 10.4, t) * 0.5 + ease(11.3, 12, t) * 0.42)).add(to);
-      // And their words are at the foot, so what they are about goes up.
-      to.y -= (slim - 1) * between(1.2, 1.8, 2.6, 3, t) * 1.9;
-      if (there > 0) {
-        const move = from.sub(to);
-        move.multiplyScalar(lerp(1, 1 / v.near, there)).applyAxisAngle(UP, v.turn * there);
-        move.y = lerp(move.y, move.y * (1.12 - 0.12 * v.near), there);
-        to.x += v.x * there;
-        to.z += v.z * there;
-        from.add(to);
+    /** Draws one moment, with so much of its hold held. */
+    draw(t: number, held: number, time: number, past: number) {
+      const k = it.calm ? 1 : Math.min(1, past * 3.4);
+      sway.x += ((it.calm ? 0 : mouse.x) - sway.x) * k;
+      sway.y += ((it.calm ? 0 : mouse.y) - sway.y) * k;
+      if (t >= CLOUDS) return last.draw(t - BEHIND, time, sway, it.calm);
+      const way = it.way;
+      const moment: Moment = { t: way < 1 ? BEFORE : t, time, share: held, x: sway.x, y: sway.y, slim: clamp(1.25 / (wide / high), 1, 2.4), dark, creme };
+      // The glass breaks in the second act, which is behind it while it is held.
+      const act = moment.t < BREAK && held < 0.8 ? first : moment.t < TURN ? second : third;
+      act.update(moment, lens.lens as Lens);
+      const l = lens.lens;
+      l.fog = way < 1 ? 1 - ease(0.05, 0.6, way) : 0;
+      if (way < 1) {
+        l.covered = ease(0.4, 1, way);
+        l.sandy = 0;
       }
-      const hand = film.calm ? 0 : 1;
-      camera.fov = 2 * THREE.MathUtils.RAD2DEG * Math.atan(Math.tan((at3((p) => p.wide, t) * THREE.MathUtils.DEG2RAD) / 2) * Math.min(slim, 1.42));
-      camera.updateProjectionMatrix();
-      camera.position.copy(from);
-      camera.lookAt(to);
-      camera.translateX(sway.x * hand * lerp(0.55, 1.6, there));
-      camera.translateY(-sway.y * hand * lerp(0.28, 0.9, there));
-      if (!there) camera.lookAt(to);
-      camera.position.y = Math.max(0.7, camera.position.y);
-      camera.updateMatrixWorld();
-      around.follow(camera);
-
-      word.group.visible = t < 3.5;
-      if (word.group.visible) word.update(ease(0.45, 1.5, t) + ease(2.6, 3.5, t) * 2.8, -0.12 + 0.1 * Math.sin(time * 0.25) * hand, time);
-
-      const gone = ease(5.9, 7, t);
-      pages.mesh.visible = t > 2.2 && gone < 1;
-      pages.uniforms.uBorn.value = clamp((t - 2.2) / 1.1);
-      pages.uniforms.uEye.value = camera.position.z;
-      pages.uniforms.uGone.value = gone;
-
-      const back = Math.max(film.back, ease(HOLD + 0.02, HOLD + 0.5, t));
-      night.group.visible = t > 5.7 && t < 10.7;
-      night.uniforms.uBorn.value = ease(5.8, 7.1, t);
-      night.uniforms.uGone.value = ease(7.6, HOLD - 0.15, t);
-      night.uniforms.uBack.value = back;
-      night.uniforms.uOut.value = ease(10.3, 10.6, t);
-      night.uniforms.uPix.value = pix;
-
-      over.mesh.visible = t > 10 && t < 13;
-      over.uniforms.uMuch.value = ease(10.1, 10.6, t) * (1 - ease(11.9, 12.8, t));
-      const ashore = t > 10.9;
-      // The metal of the word wants the whole of the sky in it, and the walls of the city want shadows.
-      scene.environmentIntensity = (dark ? 1.25 : 0.8) * (ashore ? (dark ? 0.24 : 0.45) : 1);
-      island.group.visible = mist.mesh.visible = ashore;
-      mist.uniforms.uMuch.value = ease(11, 11.8, t);
-      if (ashore) {
-        island.update(time);
-        island.shining.value = pix;
-        island.strong.value = ease(12, 13, t);
-      }
-      if (ashore && !shaded) renderer.shadowMap.needsUpdate = shaded = true;
-      renderer.render(scene, camera);
+      lens.draw(act.scene, act.camera, time, dark ? 0.5 : 1.15);
     },
 
-    /** Moves on by so many seconds. */
-    step(past: number) {
-      const k = 1 - Math.exp(-past * 5.2);
-      film.now = Math.abs(film.to - film.now) < 0.0006 ? film.to : film.now + (film.to - film.now) * k;
-      sway.x += (film.mouse.x - sway.x) * Math.min(1, past * 3);
-      sway.y += (film.mouse.y - sway.y) * Math.min(1, past * 3);
-    },
-
-    /** The tower under a point of the window, both from -1 to 1. */
-    under(x: number, y: number): Tower | null {
-      ray.setFromCamera(point.set(x, y), camera);
-      let [near, found] = [Infinity, null as Tower | null];
-      for (const tower of island.towers) {
-        box.min.set(tower.x - tower.wide, tower.y, tower.z - tower.wide);
-        box.max.set(tower.x + tower.wide, tower.top, tower.z + tower.wide);
-        const hit = ray.ray.intersectBox(box, spot);
-        const away = hit ? hit.distanceTo(camera.position) : Infinity;
-        if (away < near) [near, found] = [away, tower];
-      }
-      return found;
-    },
-
-    /** Where the top of a tower is in the window, in CSS pixels. */
-    over(tower: Tower): [number, number] {
-      spot.set(tower.x, tower.top + 0.4, tower.z).project(camera);
-      return [((spot.x + 1) / 2) * wide, ((1 - spot.y) / 2) * high];
-    },
-
-    light: island.light,
-
-    /** Moves the city under you, as the window sees it. */
-    move(x: number, y: number) {
-      const v = film.view;
-      const [s, c] = [Math.sin(v.turn), Math.cos(v.turn)];
-      v.x = clamp(v.x + x * c + y * s, -34, 34);
-      v.z = clamp(v.z - x * s + y * c, -34, 34);
-    },
-    nearer: (by: number) => void (film.view.near = clamp(film.view.near * by, 0.8, 3.4)),
-    turn: (by: number) => void (film.view.turn += by),
-    /** Goes to a surah, and says whether there is one. */
-    visit(id: number) {
-      const tower = island.towers.find((s) => s.id === id);
-      if (tower) film.view = { ...film.view, x: tower.x - CITY.x, z: tower.z - CITY.z, near: 2.1 };
-      return !!tower;
-    },
-    leave: () => void (film.view = { x: 0, z: 0, near: 1, turn: 0 }),
-    bring: (back: number) => void (film.back = back),
+    /** A finger on the glass, from one place in the window to the next, in CSS pixels. */
+    wipe: (x0: number, y0: number, x1: number, y1: number) => lens.wipe(x0 / wide, y0 / high, x1 / wide, y1 / high, wide, high),
+    mist: (much: number) => lens.mist(much),
     point(x: number, y: number) {
-      film.mouse.x = x;
-      film.mouse.y = y;
+      mouse.x = x;
+      mouse.y = y;
     },
 
     /** A slow machine gets fewer dots. */
     lighter() {
-      if (ratio <= 1) return false;
-      ratio = Math.max(1, ratio * 0.8);
-      film.size(wide, high);
+      if (ratio <= 0.9) return false;
+      ratio = Math.max(0.9, ratio * 0.82);
+      it.size(wide, high);
       return true;
     },
 
     dispose() {
-      scene.traverse((o) => {
-        if (!(o instanceof THREE.Mesh || o instanceof THREE.Points || o instanceof THREE.LineSegments)) return;
-        o.geometry.dispose();
-        for (const m of [o.material].flat() as THREE.Material[]) m.dispose();
-      });
-      sheets.forEach((s) => s.dispose());
-      texture.dispose();
-      sky.uGrain.value?.dispose();
-      room?.dispose();
+      for (const act of [...acts, last]) act.dispose();
+      lens.dispose();
+      noise.dispose();
       renderer.dispose();
     },
   };
 
-  const [eye, look, spot] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
-  const UP = new THREE.Vector3(0, 1, 0);
-  const seen: View = { ...film.view };
-  const sway = { x: 0, y: 0 };
-  const ray = new THREE.Raycaster();
-  const point = new THREE.Vector2();
-  const box = new THREE.Box3();
-  let shaded = false;
-
-  film.theme();
-  film.size(canvas.clientWidth, canvas.clientHeight);
+  await it.theme();
+  it.size(canvas.clientWidth, canvas.clientHeight);
+  await share(0.78);
   // Every program is made ready now, for nothing to stop on the way.
-  for (const thing of scene.children) thing.visible = true;
-  await renderer.compileAsync(scene, camera).catch(() => {});
-  told(0.97);
+  renderer.setRenderTarget(lens.main);
+  for (const [i, act] of acts.entries()) {
+    await renderer.compileAsync(act.scene, act.camera).catch(() => {});
+    await share(0.8 + i * 0.04);
+  }
+  renderer.setRenderTarget(null);
+  await renderer.compileAsync(last.scene, last.camera).catch(() => {});
+  await share(0.92);
   // And everything is sent to the card once, out of sight.
-  for (const t of [2, 4.4, 8, 11, END]) {
-    film.now = t;
-    film.draw(0);
+  it.way = 1;
+  for (const t of [1.4, 3.3, 4.6, 6, 8.2, 10.2, 12.1, 17.4]) {
+    it.draw(t, 0, 0, 0);
     await rest();
   }
-  film.now = 0;
-  film.draw(0);
+  it.way = 0;
+  it.draw(0, 0, 0, 0);
   told(1);
-  return film;
+  return it;
 }
 
 export type Film = Awaited<ReturnType<typeof film>>;

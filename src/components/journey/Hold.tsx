@@ -1,60 +1,41 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { forwardRef } from "react";
 
-const SECONDS = 2.1;
-
-/** A light to hold until all the others have come back. */
-export default function Hold({ full, done, onHold, onDone }: { full: boolean; done: boolean; onHold: (share: number) => void; onDone: () => void }) {
-  const ring = useRef<HTMLButtonElement>(null);
-  const [down, setDown] = useState(false);
-  const share = useRef(0);
-
-  useEffect(() => {
-    if (done || (!down && !share.current)) return;
-    let [frame, before] = [0, performance.now()];
-    const step = (now: number) => {
-      const past = Math.min(0.1, (now - before) / 1000);
-      before = now;
-      share.current = Math.min(1, Math.max(0, share.current + (down ? past / (full ? SECONDS : 0.6) : -past / 0.8)));
-      ring.current?.style.setProperty("--share", share.current.toFixed(3));
-      onHold(share.current);
-      if (share.current >= 1) return onDone();
-      if (down || share.current > 0) frame = requestAnimationFrame(step);
-    };
-    frame = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(frame);
-  }, [down, done, full, onHold, onDone]);
-
+/** A ring to press and hold. To scroll on does the same. How much has been held is told to it as --share. */
+const Hold = forwardRef<HTMLButtonElement, { on: boolean; onDown: (down: boolean) => void }>(function Hold({ on, onDown }, ref) {
   return (
     <button
-      ref={ring}
+      ref={ref}
       type="button"
       className="hold"
-      data-down={down || undefined}
+      data-on={on || undefined}
+      inert={!on}
       onPointerDown={(e) => {
         e.currentTarget.setPointerCapture(e.pointerId);
-        setDown(true);
+        onDown(true);
       }}
-      onPointerUp={() => setDown(false)}
-      onPointerCancel={() => setDown(false)}
+      onPointerUp={() => onDown(false)}
+      onPointerCancel={() => onDown(false)}
+      onLostPointerCapture={() => onDown(false)}
       onContextMenu={(e) => e.preventDefault()}
       onKeyDown={(e) => {
         if (e.key !== "Enter" && e.key !== " ") return;
         e.preventDefault();
-        setDown(true);
+        onDown(true);
       }}
-      onKeyUp={() => setDown(false)}
-      onBlur={() => setDown(false)}
+      onKeyUp={() => onDown(false)}
+      onBlur={() => onDown(false)}
       // Something that can only press, and not hold, is let through.
-      onClick={(e) => e.detail === 0 && setDown(true)}
+      onClick={(e) => e.detail === 0 && onDown(true)}
     >
       <svg viewBox="-60 -60 120 120" aria-hidden>
-        <circle r="52" />
-        <circle r="52" pathLength="1" className="hold-share" />
+        <circle r="50" />
+        <circle r="50" pathLength="1" className="hold-share" />
         <path d="M-15-15H15V15H-15ZM0-21.2 21.2 0 0 21.2-21.2 0Z" />
       </svg>
-      <span>Hold to bring it back</span>
+      <span><b>Press and hold</b> or keep scrolling</span>
     </button>
   );
-}
+});
+export default Hold;

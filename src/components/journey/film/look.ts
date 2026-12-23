@@ -5,23 +5,14 @@ import { clamp } from "./time";
 interface Look { at: number; top: string; mid: string; low: string; glow: string; sea: string; stars: number; sun: number }
 
 const LIGHT: Look[] = [
-  { at: 0, top: "#8a86ff", mid: "#e3b4f0", low: "#ffd0b0", glow: "#fff0c4", sea: "#7a5fd0", stars: 0, sun: 0.1 },
-  { at: 2.6, top: "#8f93ff", mid: "#f3bfe0", low: "#ffdcb8", glow: "#fff4d6", sea: "#7d6ad6", stars: 0, sun: 0.13 },
-  { at: 4.6, top: "#9db0ff", mid: "#e6d3ff", low: "#ffe9d4", glow: "#fffaf0", sea: "#7f86e0", stars: 0, sun: 0.17 },
-  { at: 5.8, top: "#3a2a86", mid: "#b0629c", low: "#ff9b66", glow: "#ffc27a", sea: "#3b2470", stars: 0.15, sun: 0.02 },
-  { at: 7, top: "#070522", mid: "#1c1766", low: "#5b3aa8", glow: "#f59ab4", sea: "#0d0c3c", stars: 1, sun: -0.07 },
-  { at: 10.02, top: "#05031c", mid: "#15114e", low: "#3a2c8c", glow: "#8f6be8", sea: "#090830", stars: 1, sun: -0.1 },
-  { at: 10.5, top: "#a9a8ff", mid: "#f0dcff", low: "#fff0e6", glow: "#ffffff", sea: "#a99bea", stars: 0, sun: 0.25 },
+  { at: 8, top: "#c3ccff", mid: "#e9e4ff", low: "#fff6ef", glow: "#ffffff", sea: "#3aa6d2", stars: 0, sun: 0.25 },
+  { at: 10.6, top: "#a9b8ff", mid: "#dfe0ff", low: "#f6f2ff", glow: "#ffffff", sea: "#2a9fcb", stars: 0, sun: 0.23 },
   { at: 11.7, top: "#6497ff", mid: "#b7d2ff", low: "#dfeaff", glow: "#fff6e2", sea: "#1791c6", stars: 0, sun: 0.2 },
   { at: 14, top: "#4a86ff", mid: "#9ec8ff", low: "#cfe6ff", glow: "#fff2d4", sea: "#0a86bf", stars: 0, sun: 0.17 },
 ];
 const DARK: Look[] = [
-  { at: 0, top: "#070428", mid: "#20166c", low: "#6b41b4", glow: "#ff9fae", sea: "#0e0a3e", stars: 0.8, sun: 0.02 },
-  { at: 2.6, top: "#08052c", mid: "#271a76", low: "#7a4ab8", glow: "#ffaeb2", sea: "#110d48", stars: 0.7, sun: 0.04 },
-  { at: 4.6, top: "#050318", mid: "#150e42", low: "#46297a", glow: "#a99bff", sea: "#0b0630", stars: 0.8, sun: 0.03 },
-  { at: 7, top: "#05020f", mid: "#120c40", low: "#40247a", glow: "#d9789a", sea: "#080524", stars: 1, sun: -0.07 },
-  { at: 10.02, top: "#04020d", mid: "#0f0a38", low: "#2c1f6a", glow: "#7a5ad6", sea: "#06041e", stars: 1, sun: -0.1 },
-  { at: 10.5, top: "#1a1452", mid: "#4a3f98", low: "#9a86d6", glow: "#e6ddff", sea: "#1c1450", stars: 0.3, sun: 0.2 },
+  { at: 8, top: "#2a2470", mid: "#5d52ac", low: "#a594de", glow: "#efe8ff", sea: "#101560", stars: 0.3, sun: 0.2 },
+  { at: 10.6, top: "#151250", mid: "#38309a", low: "#6e60c0", glow: "#cfc4ff", sea: "#0d1562", stars: 0.6, sun: 0.18 },
   { at: 11.7, top: "#070632", mid: "#1a1a70", low: "#3f3aa0", glow: "#a99cff", sea: "#0b1460", stars: 0.8, sun: 0.16 },
   { at: 14, top: "#05042a", mid: "#151664", low: "#322f90", glow: "#a99cff", sea: "#08125a", stars: 0.9, sun: 0.14 },
 ];

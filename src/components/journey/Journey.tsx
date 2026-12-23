@@ -2,8 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as Press, type ReactNode } from "react";
-import DotNumber from "@/components/glass/DotNumber";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as Press } from "react";
 import { Bead, IconButton } from "@/components/glass/kit";
 import Qalam, { type QalamName } from "@/components/glass/Qalam";
 import { useMotion } from "@/components/landing/motion";
@@ -13,9 +12,11 @@ import { inSurahHref, surahHref } from "@/lib/search";
 import { HOME } from "@/lib/site";
 import { SURAHS } from "@/lib/surahs";
 import type { Film } from "./film";
-import { clamp, ease, END, HOLD, STATIONS } from "./film/time";
+import { clamp, CLOUDS, ease, END, STANDS, STATIONS } from "./film/time";
 import Gate from "./Gate";
 import Hold from "./Hold";
+import { ride, type Ride } from "./ride";
+import Words, { Letters, Pair } from "./Words";
 
 const PLACES: [string, string, QalamName][] = [
   ["All surahs", HOME, "lines"],
@@ -25,127 +26,151 @@ const PLACES: [string, string, QalamName][] = [
   ["Search", "/search", "search"],
 ];
 const LAST = STATIONS.length - 1;
+const NOTES = ["Tomorrow, in shaa Allah.", "After the exams.", "When work slows down.", "This weekend, for sure.", "Next Ramadan.", "I knew this page once."];
+
+/** The parts are as wide as each other on the ruler, however long they are. */
+const along = (t: number) => {
+  const i = Math.max(0, STATIONS.findLastIndex((s) => t >= s.at));
+  return (i + clamp((t - STATIONS[i].at) / ((STATIONS[i + 1]?.at ?? END) - STATIONS[i].at))) / STATIONS.length;
+};
+const moment = (share: number) => {
+  const i = Math.min(LAST, Math.floor(share * STATIONS.length));
+  return STATIONS[i].at + (share * STATIONS.length - i) * ((STATIONS[i + 1]?.at ?? END) - STATIONS[i].at);
+};
 
 interface Props {
-  word: string;
-  read: { key: string; arabic: string; en: string; ml: string };
-  opening: string[];
+  /** 56:77, for the cover of the mushaf. */
+  cover: string;
+  /** 54:17, which is what the answer rests on. */
+  easy: { key: string; arabic: string; en: string; ml: string };
+  opening: { name: string; ayahs: string[] }[];
 }
 
-/** A film that goes on as you scroll: from the first word, through the pages and the night, to a city of surahs. */
-export default function Journey({ word, read, opening }: Props) {
+/** Why there is such a site, as a film that goes on as you scroll, and ends in a city of surahs. */
+export default function Journey({ cover, easy, opening }: Props) {
   const router = useRouter();
   const [full, setFull] = useMotion();
   const pane = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const label = useRef<HTMLDivElement>(null);
-  const strip = useRef<HTMLDivElement>(null);
+  const ruler = useRef<HTMLElement>(null);
+  const ring = useRef<HTMLButtonElement>(null);
   const made = useRef<Film | null>(null);
+  const going = useRef<Ride | null>(null);
   const calm = useRef(!full);
   const lit = useRef(0);
   const [share, setShare] = useState(0);
   const [flat, setFlat] = useState(false);
   const [open, setOpen] = useState(false);
-  const [held, setHeld] = useState(false);
+  const [gate, setGate] = useState(true);
   const [part, setPart] = useState(0);
   const [arrived, setArrived] = useState(false);
-  const [holding, setHolding] = useState(false);
+  const [waiting, setWaiting] = useState(false);
   const [picked, setPicked] = useState(0);
   const [menu, setMenu] = useState(false);
   const last = useLastRead();
   const { current, playing, toggle } = usePlayer();
-  const far = !open ? 0 : held ? END : HOLD;
 
-  // The film: made once, and then drawn from where the page is scrolled to.
+  // The film: made once, and then drawn from where the ride has come to.
   useEffect(() => {
-    let [gone, frame, before, slow, clock, shown] = [false, 0, 0, 0, 0, -1];
-    let was = { part: -1, arrived: false, holding: false };
+    let [gone, frame, before, slow, clock, shown, stand, fade] = [false, 0, 0, 0, 0, -1, -1, 0];
+    let was = { part: -1, arrived: false, waiting: false };
     const view = pane.current!;
     const words = [...view.querySelectorAll<HTMLElement>("[data-from]")].map((el) => ({ el, from: +el.dataset.from!, to: +el.dataset.to!, at: -1 }));
     const veil = view.querySelector<HTMLElement>(".journey-veil")!;
+    const slider = ruler.current!.querySelector("input")!;
+    const trip = (going.current = ride(view));
     const go = (time: number) => {
       frame = requestAnimationFrame(go);
       const film = made.current;
       if (!film || document.hidden || !view.clientHeight) return;
       const past = Math.min(0.1, (time - before) / 1000);
       before = time;
-      const still = calm.current;
-      film.calm = still;
-      film.to = clamp(window.scrollY / view.clientHeight, 0, END);
+      const still = (film.calm = calm.current);
+      if (trip.open && film.way < 1) {
+        // The mist clears, and what is behind it goes white.
+        film.way = Math.min(1, film.way + past / (still ? 0.7 : 1.25));
+        if (film.way === 1) {
+          trip.travel(1.2, 4.2);
+          setGate(false);
+        }
+      } else if (trip.open) trip.step(past, still);
+      const t = trip.now;
+      let [scene, hidden] = [t, trip.veil];
       if (still) {
-        // A calm page has one picture for each part, and changes from one to the next behind a veil.
-        const to = STATIONS.findLastIndex((s) => film.to >= s.at);
-        const stand = film.to > 8.4 && film.to < HOLD + 0.1 ? HOLD : film.to < 0.6 ? 0 : STATIONS[to].stand;
-        const dim = +veil.style.opacity;
-        if (stand !== film.now && dim < 1) veil.style.opacity = `${Math.min(1, dim + past * 4)}`;
-        else if (stand !== film.now) film.now = stand;
-        else if (dim > 0) veil.style.opacity = `${Math.max(0, dim - past * 3)}`;
+        // A calm film has one picture for each stand, and changes them by itself, for it never to rest half way.
+        const next = STANDS.reduce((best, s, k) => (Math.abs(s - t) < Math.abs(STANDS[best] - t) ? k : best), 0);
+        fade = clamp(fade + (next === stand ? -past * 3.2 : past * 5));
+        if (fade === 1 || trip.veil === 1 || stand < 0) stand = next;
+        scene = STANDS[stand];
+        hidden = Math.max(hidden, fade);
       } else {
-        film.step(past);
-        clock += past;
-        // White where the star opens on the clouds.
-        veil.style.opacity = `${ease(10.18, 10.4, film.now) * (1 - ease(10.46, 10.95, film.now))}`;
+        stand = -1;
+        hidden = Math.max(hidden, ease(CLOUDS - 0.06, CLOUDS, t) * (1 - ease(CLOUDS + 0.04, CLOUDS + 0.55, t)));
+      }
+      veil.style.opacity = hidden.toFixed(3);
+      clock += past * (still ? 0.3 : 1);
+      if (trip.open && !still) {
         // Fewer dots for a machine that cannot keep up. A window that is only kept waiting is left alone.
         slow = past > 0.021 && past < 0.07 ? slow + 1 : Math.max(0, slow - 0.5);
-        if (slow > 50) slow = film.lighter() ? 0 : -1e9;
+        if (slow > 45) slow = film.lighter() ? 0 : -1e9;
       }
-      const t = film.now;
-      const moment = [t, film.back, film.view.x, film.view.z, film.view.near, film.view.turn, film.towers.length, document.documentElement.className].join();
-      if (!still || moment !== last.moment || +veil.style.opacity > 0) film.draw(clock);
-      last.moment = moment;
+      film.draw(scene, trip.share, clock, past);
       for (const w of words) {
         // The last ones make room as you go in closer.
-        const at = w.to >= END && film.view.near > 1.2 ? 0 : still ? +(t >= w.from - 0.01 && t <= w.to + 0.01) : ease(w.from, w.from + 0.34, t) * (w.to >= END ? 1 : 1 - ease(w.to - 0.34, w.to, t));
+        const at = !trip.open || film.way < 1 || (w.to >= END && film.city.view.near > 1.2) ? 0 : ease(w.from, w.from + 0.26, t) * (w.to >= END ? 1 : 1 - ease(w.to - 0.22, w.to, t));
         if (at === w.at) continue;
         w.at = at;
         w.el.style.setProperty("--on", at.toFixed(3));
         w.el.style.setProperty("--gone", t > (w.from + w.to) / 2 ? "1" : "0");
-        w.el.inert = at < 0.4;
+        w.el.dataset.is = at <= 0 ? "off" : at >= 1 ? "on" : "";
+        w.el.inert = at < 0.5;
       }
+      ring.current!.style.setProperty("--share", trip.share.toFixed(3));
       if (Math.abs(t - shown) > 0.002) {
         shown = t;
-        strip.current!.style.setProperty("--t", t.toFixed(3));
+        ruler.current!.style.setProperty("--t", along(t).toFixed(4));
+        if (document.activeElement !== slider) slider.value = `${Math.round(along(t) * 1000)}`;
       }
-      const now = { part: STATIONS.findLastIndex((s) => t >= s.at - 0.02), arrived: t > END - 0.5, holding: t > 8.6 && t < HOLD + 0.1 };
+      const now = { part: Math.max(0, STATIONS.findLastIndex((s) => t >= s.at - 0.02)), arrived: t > END - 0.5, waiting: trip.open && trip.waiting };
       if (now.part !== was.part) setPart(now.part);
-      if (now.holding !== was.holding) setHolding(now.holding);
+      if (now.waiting !== was.waiting) setWaiting(now.waiting);
       if (now.arrived !== was.arrived) {
         setArrived(now.arrived);
         if (!now.arrived) {
-          film.leave();
+          film.city.leave();
           setPicked(0);
         }
       }
       was = now;
       if (lit.current && now.arrived) {
-        const tower = film.towers.find((s) => s.id === lit.current);
+        const tower = film.city.towers.find((s) => s.id === lit.current);
         if (tower) {
-          const [x, y] = film.over(tower);
+          const [x, y] = film.city.over(tower);
           label.current!.style.transform = `translate(${clamp(x, 130, view.clientWidth - 130)}px, ${clamp(y, 150, view.clientHeight - 170)}px)`;
         }
       }
     };
-    const last = { moment: "" };
-    history.scrollRestoration = "manual";
-    window.scrollTo(0, 0);
     const family = getComputedStyle(view.querySelector(".arabic")!).fontFamily;
     import("./film")
-      .then(({ film }) => film(canvas.current!, { word, opening, family }, (n) => !gone && setShare(n)))
+      .then(({ film }) => film(canvas.current!, { family, cover, opening, notes: NOTES }, (n) => !gone && setShare(n)))
       .then((film) => {
         if (gone) return film.dispose();
         made.current = film;
         frame = requestAnimationFrame(go);
       })
-      // Where there is no WebGL 2, the words are all there is.
+      // Where there is no WebGL 2, the words are all there is, on a page like any other.
       .catch(() => {
         if (gone) return;
+        trip.dispose();
+        for (const w of words) w.el.inert = false;
         setFlat(true);
         setOpen(true);
-        setHeld(true);
+        setGate(false);
       });
     const sized = new ResizeObserver(() => made.current?.size(view.clientWidth, view.clientHeight));
     sized.observe(view);
-    const theme = new MutationObserver(() => made.current?.theme());
+    const theme = new MutationObserver(() => void made.current?.theme());
     theme.observe(document.documentElement, { attributeFilter: ["class"] });
     const point = (e: PointerEvent) => {
       if (e.pointerType === "mouse") made.current?.point((e.clientX / window.innerWidth) * 2 - 1, (e.clientY / window.innerHeight) * 2 - 1);
@@ -154,61 +179,28 @@ export default function Journey({ word, read, opening }: Props) {
     return () => {
       gone = true;
       cancelAnimationFrame(frame);
-      history.scrollRestoration = "auto";
+      trip.dispose();
       sized.disconnect();
       theme.disconnect();
       window.removeEventListener("pointermove", point);
       made.current?.dispose();
       made.current = null;
     };
-  }, [word, opening]);
+  }, [cover, opening]);
 
   useEffect(() => {
     calm.current = !full;
   }, [full]);
   useEffect(() => {
     lit.current = picked;
-    made.current?.light(picked);
+    made.current?.city.light(picked);
   }, [picked]);
-
-  /** Takes the page to a moment of the journey, at the pace of a film. */
-  const going = useRef(0);
-  const travel = useCallback((to: number, seconds: number) => {
-    cancelAnimationFrame(going.current);
-    const high = pane.current!.clientHeight;
-    const from = window.scrollY / high;
-    if (calm.current) {
-      going.current = requestAnimationFrame(() => window.scrollTo(0, to * high));
-      return;
-    }
-    const start = performance.now();
-    const stop = () => cancelAnimationFrame(going.current);
-    const on = (now: number) => {
-      const x = clamp((now - start) / 1000 / seconds);
-      window.scrollTo(0, (from + (to - from) * ease(0, 1, x)) * high);
-      if (x < 1) going.current = requestAnimationFrame(on);
-    };
-    going.current = requestAnimationFrame(on);
-    for (const what of ["wheel", "touchstart", "keydown"]) window.addEventListener(what, stop, { once: true, passive: true });
-  }, []);
-  // Travel begins only when the page has grown long enough for it.
-  const [next, setNext] = useState<{ to: number; seconds: number } | null>(null);
-  useEffect(() => {
-    if (!next) return;
-    travel(next.to, next.seconds);
-  }, [next, travel, far]);
 
   const enter = useCallback(() => {
     setOpen(true);
-    setNext({ to: 1.05, seconds: 3.2 });
+    going.current?.enter();
   }, []);
-  const bring = useCallback((back: number) => {
-    made.current?.bring(back);
-  }, []);
-  const passed = useCallback(() => {
-    setHeld(true);
-    setNext({ to: 11.05, seconds: 5 });
-  }, []);
+  const hold = useCallback((down: boolean) => going.current?.hold(down), []);
   useEffect(() => {
     if (!menu) return;
     const away = (e: Event) => {
@@ -221,26 +213,16 @@ export default function Journey({ word, read, opening }: Props) {
       window.removeEventListener("pointerdown", away);
     };
   }, [menu]);
-  const visit = (station: number) => {
-    const { at, stand } = STATIONS[station];
-    setOpen(true);
-    if (at >= HOLD) {
-      setHeld(true);
-      bring(1);
-    }
-    setNext({ to: stand, seconds: 2.6 });
-  };
 
   const drag = useRef<{ x: number; y: number; far: number } | null>(null);
   const unproject = (e: Press) => {
     const box = canvas.current!.getBoundingClientRect();
-    return made.current?.under(((e.clientX - box.left) / box.width) * 2 - 1, 1 - ((e.clientY - box.top) / box.height) * 2)?.id ?? 0;
+    return made.current?.city.under(((e.clientX - box.left) / box.width) * 2 - 1, 1 - ((e.clientY - box.top) / box.height) * 2)?.id ?? 0;
   };
   const surah = SURAHS[(picked || 1) - 1];
 
   return (
     <div className="journey" data-open={open || undefined} data-motion={full ? "full" : "calm"} data-part={part} data-arrived={arrived || undefined} data-flat={flat || undefined}>
-      <div className="journey-run" style={{ "--far": far } as CSSProperties} />
       <div ref={pane} className="journey-view">
         <canvas
           ref={canvas}
@@ -256,10 +238,10 @@ export default function Journey({ word, read, opening }: Props) {
             if (!d) return void (e.pointerType === "mouse" && setPicked(unproject(e)));
             const [dx, dy] = [e.clientX - d.x, e.clientY - d.y];
             drag.current = { x: e.clientX, y: e.clientY, far: d.far + Math.hypot(dx, dy) };
-            const scale = 92 / window.innerHeight / (made.current?.view.near ?? 1);
-            // A finger that goes up or down scrolls the page, so across it turns the city round.
-            if (e.pointerType === "mouse") made.current?.move(-dx * scale, -dy * scale * 1.35);
-            else made.current?.turn(-dx * 0.006);
+            const scale = 92 / window.innerHeight / (made.current?.city.view.near ?? 1);
+            // A finger that goes up or down moves the journey, so across it turns the city round.
+            if (e.pointerType === "mouse") made.current?.city.move(-dx * scale, -dy * scale * 1.35);
+            else made.current?.city.turn(-dx * 0.006);
           }}
           onPointerUp={(e) => {
             const d = drag.current;
@@ -270,43 +252,53 @@ export default function Journey({ word, read, opening }: Props) {
             else setPicked(id);
           }}
           onPointerCancel={() => (drag.current = null)}
-          onPointerLeave={() => !drag.current && setPicked(0)}
+          // A finger that lifts has left as well, and what it touched should stay.
+          onPointerLeave={(e) => e.pointerType === "mouse" && !drag.current && setPicked(0)}
         />
         <div className="journey-shade" aria-hidden />
         <div className="journey-veil" aria-hidden style={{ opacity: 0 }} />
 
         <main className="journey-words">
-          <Words from={-0.4} to={0.85} at="middle"><p className="big">It began with <span>one word.</span></p></Words>
-          <Words from={1.35} to={2.85} at="high-left"><h2>Read.</h2></Words>
-          <Words from={1.6} to={2.85} at="low-right">
-            <div className="journey-card glass">
-              <p lang="ar" className="arabic">{read.arabic}</p>
-              <p>{read.en}</p>
-              <p lang="ml">{read.ml}</p>
-              <span className="flex items-center gap-3">
-                <button type="button" className="chip" onClick={() => toggle(read.key)}>
-                  <Qalam name={playing && current === read.key ? "pause" : "play"} size={17} nuqta="var(--mid)" /> {playing && current === read.key ? "Pause" : "Hear it"}
+          <Words from={0.04} to={0.98} at="middle"><Pair first="You" then="meant" /></Words>
+          <Words from={1.16} to={2.3} at="high-left"><Pair first="to" then="finish" /></Words>
+          <Words from={1.42} to={2.3} at="low-right"><Pair first="the" then="Quran" /></Words>
+          <Words from={3} to={3.86} at="high-middle"><h2 className="great"><Letters text="All of it." /></h2></Words>
+
+          <Words from={4.44} to={4.92} at="left" pale><h2 className="great"><Letters text="But" /></h2></Words>
+          <Words from={4.96} to={5.52} at="middle" pale><Pair first="the days" then="fill up." /></Words>
+
+          <Words from={7.72} to={8.72} at="high-left" pale><Pair first="and what" then="you learned" /></Words>
+          <Words from={8.78} to={9.4} at="middle" pale><Pair first="slips" then="away." /></Words>
+          <Words from={9.46} to={10.12} at="high-left" pale><Pair first="and that is" then="why" /></Words>
+          <Words from={9.62} to={10.12} at="low-right" pale><Pair first="we made" then="this." /></Words>
+
+          <Words from={11.62} to={12.5} at="middle"><h2 className="great" data-long=""><Letters text="Introducing" /></h2></Words>
+          <Words from={12.56} to={13.62} at="middle">
+            <Pair as="h1" first="The Quran," then="made easy." />
+            <div className="journey-ayah">
+              <p lang="ar" className="arabic">{easy.arabic}</p>
+              <p>{easy.en}</p>
+              <span className="flex items-center justify-center gap-3">
+                <button type="button" className="chip" onClick={() => toggle(easy.key)}>
+                  <Qalam name={playing && current === easy.key ? "pause" : "play"} size={17} nuqta="var(--mid)" /> {playing && current === easy.key ? "Pause" : "Hear it"}
                 </button>
-                <small>{SURAHS[95].name} {read.key}</small>
+                <small>{SURAHS[53].name} {easy.key}</small>
               </span>
             </div>
           </Words>
-          <Words from={3.4} to={4.25} at="low-middle"><h2><DotNumber text="6,236" height={96} />ayahs</h2></Words>
-          <Words from={4.25} to={5.1} at="low-middle"><h2><DotNumber text="604" height={96} />pages</h2></Words>
-          <Words from={5.1} to={5.95} at="low-middle"><h2><DotNumber text="114" height={96} />surahs</h2></Words>
-          <Words from={6.7} to={7.85} at="low-left"><h2>Learn one page, <span>and it is a light.</span></h2></Words>
-          <Words from={7.85} to={8.65} at="low-right"><h2>Leave it, <span>and it fades.</span></h2></Words>
-          <Words from={8.6} to={HOLD + 0.32} at="low-middle"><Hold full={full} done={held} onHold={bring} onDone={passed} /></Words>
-          <Words from={HOLD + 0.32} to={10.2} at="low-left"><h2>Come back, <span>and it stays.</span></h2></Words>
-          <Words from={10.65} to={11.75} at="middle">
-            <h1 className="big">The Quran, <span>to read and to keep.</span></h1>
-            <p>In Arabic, English and Malayalam. Free, and with no account.</p>
+          <Words from={13.68} to={14.52} at="middle">
+            <h2 className="steps">
+              {["Read it.", "Hear it.", "Keep it."].map((line, i) => <span key={line} className="great"><Letters text={line} at={i * 8} of={24} /></span>)}
+            </h2>
           </Words>
-          <Words from={12.35} to={END} at="city">
+          <Words from={14.6} to={15.4} at="high-left"><Pair first="come" then="back," /></Words>
+          <Words from={14.78} to={15.4} at="low-right"><Pair first="and it" then="stays." /></Words>
+          <Words from={15.75} to={END} at="city">
             <h2>A city <span>of 114 surahs</span></h2>
             <p>Each tower is a surah, as tall as its ayahs. <span className="by-mouse">Drag to look around, and press one to read it.</span><span className="by-touch">Swipe across to turn it, and touch a tower to meet it.</span></p>
           </Words>
         </main>
+        <Hold ref={ring} on={waiting} onDown={hold} />
 
         <div ref={label} className="journey-label" data-on={(arrived && picked > 0) || undefined}>
           <Link href={surahHref(surah.id)} prefetch={false} className="glass" tabIndex={arrived && picked ? 0 : -1}>
@@ -319,13 +311,13 @@ export default function Journey({ word, read, opening }: Props) {
 
         <header className="journey-top">
           <Link href="/" className="wordmark glass"><span className="mark"><Qalam name="ornament" size={22} nuqta="var(--glow)" /></span><span>Quran <small>Easy Malayalam</small></span></Link>
-          <nav aria-label="The journey" className="journey-ruler glass">
-            <div><div ref={strip}>
-              {Array.from({ length: 57 }, (_, i) => <i key={i} style={{ "--at": i / 4 } as CSSProperties} data-long={i % 4 ? undefined : ""} />)}
-              {STATIONS.map((s, i) => (
-                <button key={s.name} type="button" style={{ "--at": s.at + (i === LAST ? 1 : 0.4) } as CSSProperties} aria-current={open && i === part ? "step" : undefined} onClick={() => visit(i)}>{s.name}</button>
-              ))}
-            </div></div>
+          <nav ref={ruler} aria-label="The journey" className="journey-ruler glass">
+            <span aria-hidden>
+              {Array.from({ length: 41 }, (_, i) => <i key={i} style={{ "--at": i / 40 } as CSSProperties} data-long={i % 8 ? undefined : ""} />)}
+              {STATIONS.map((s, i) => <b key={s.name} style={{ "--at": (i + 0.5) / STATIONS.length } as CSSProperties} data-on={(open && i === part) || undefined}>{s.name}</b>)}
+              <em />
+            </span>
+            <input type="range" min={0} max={1000} defaultValue={0} aria-label="Go to a part of the journey" aria-valuetext={STATIONS[part].name} onChange={(e) => going.current?.seek(moment(+e.target.value / 1000))} />
           </nav>
           <span className="journey-side">
             <span className="chip journey-lights" role="img" aria-label={`Part ${part + 1} of ${STATIONS.length}`}>
@@ -338,24 +330,24 @@ export default function Journey({ word, read, opening }: Props) {
         </header>
 
         <div className="journey-map" inert={!arrived}>
-          <Stick onMove={(x, y) => made.current?.move(x * 0.8, y * 0.8)} />
+          <Stick onMove={(x, y) => made.current?.city.move(x * 0.8, y * 0.8)} />
           <label className="chip journey-find">
             <Qalam name="search" size={17} nuqta="var(--mid)" />
-            <select value={picked} onChange={(e) => made.current?.visit(+e.target.value) && setPicked(+e.target.value)} aria-label="Find a surah in the city">
+            <select value={picked} onChange={(e) => made.current?.city.visit(+e.target.value) && setPicked(+e.target.value)} aria-label="Find a surah in the city">
               <option value={0}>Find a surah</option>
               {SURAHS.map((s) => <option key={s.id} value={s.id}>{s.id}. {s.name}</option>)}
             </select>
           </label>
           <div className="journey-pad glass">
-            <button type="button" className="icon-btn" aria-label="Nearer" title="Nearer" onClick={() => made.current?.nearer(1.35)}>+</button>
-            <button type="button" className="icon-btn" aria-label="Farther" title="Farther" onClick={() => made.current?.nearer(1 / 1.35)}>−</button>
-            <IconButton icon="chevronLeft" label="Turn left" onClick={() => made.current?.turn(Math.PI / 6)} />
-            <IconButton icon="chevronRight" label="Turn right" onClick={() => made.current?.turn(-Math.PI / 6)} />
+            <button type="button" className="icon-btn" aria-label="Nearer" title="Nearer" onClick={() => made.current?.city.nearer(1.35)}>+</button>
+            <button type="button" className="icon-btn" aria-label="Farther" title="Farther" onClick={() => made.current?.city.nearer(1 / 1.35)}>−</button>
+            <IconButton icon="chevronLeft" label="Turn left" onClick={() => made.current?.city.turn(Math.PI / 6)} />
+            <IconButton icon="chevronRight" label="Turn right" onClick={() => made.current?.city.turn(-Math.PI / 6)} />
           </div>
         </div>
 
         <div className="journey-dock">
-          <p className="journey-hint" aria-hidden data-on={(open && !holding && part < LAST) || undefined}><i /> Scroll</p>
+          <p className="journey-hint" aria-hidden data-on={(open && !gate && !waiting && part < LAST) || undefined}><i /> Scroll</p>
           {menu && (
             <nav aria-label="Site" className="journey-menu glass">
               {PLACES.map(([name, href, icon]) => <Link key={href} href={href}><Bead icon={icon} size={38} /> {name}</Link>)}
@@ -367,15 +359,10 @@ export default function Journey({ word, read, opening }: Props) {
           </div>
         </div>
 
-        {!open && <Gate share={share} full={full} onOpen={enter} onMotion={() => setFull(true)} />}
+        {gate && <Gate share={share} full={full} onOpen={enter} onMotion={setFull} onWipe={(...at) => made.current?.wipe(...at)} />}
       </div>
     </div>
   );
-}
-
-/** Words over the film, from one moment of it to another. */
-function Words({ from, to, at, children }: { from: number; to: number; at: string; children: ReactNode }) {
-  return <section className={`say say-${at}`} data-from={from} data-to={to}>{children}</section>;
 }
 
 /** A stick to push, which moves the city for as long as it is held. */

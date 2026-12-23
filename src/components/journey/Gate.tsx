@@ -7,12 +7,22 @@ import { HOME } from "@/lib/site";
 
 const ROUND = Math.PI * 2;
 
-/** The way in: a pane of frost, which clears as a circle is drawn on it. */
-export default function Gate({ share, full, onOpen, onMotion }: { share: number; full: boolean; onOpen: () => void; onMotion: () => void }) {
+interface Props {
+  share: number;
+  full: boolean;
+  onOpen: () => void;
+  onMotion: (full: boolean) => void;
+  /** A finger on the glass, from one place in the window to the next. */
+  onWipe: (x0: number, y0: number, x1: number, y1: number) => void;
+}
+
+/** The way in: a misted window, that a circle is drawn on. */
+export default function Gate({ share, full, onOpen, onMotion, onWipe }: Props) {
   const ready = share >= 1;
   const pane = useRef<HTMLDivElement>(null);
+  const ring = useRef<HTMLButtonElement>(null);
   const [going, setGoing] = useState(false);
-  const hand = useRef({ angle: 0, turn: 0, drawn: 0, down: false, done: false, frame: 0 });
+  const hand = useRef({ angle: 0, turn: 0, drawn: 0, start: -Math.PI / 2, x: 0, y: 0, down: false, done: false, frame: 0 });
 
   const show = (drawn: number) => pane.current!.style.setProperty("--drawn", Math.min(1, drawn).toFixed(4));
   const finish = () => {
@@ -22,20 +32,24 @@ export default function Gate({ share, full, onOpen, onMotion }: { share: number;
     cancelAnimationFrame(h.frame);
     show(1);
     setGoing(true);
-    setTimeout(onOpen, full ? 900 : 350);
+    onOpen();
   };
   /** Draws what is left by itself, or lets go of what was not finished. */
   const run = (to: 0 | 1) => {
     const h = hand.current;
     cancelAnimationFrame(h.frame);
-    const step = () => {
-      h.drawn += to ? 0.022 : -0.04;
-      if (to ? h.drawn >= 1 : h.drawn <= 0) {
-        h.drawn = to;
-        show(to);
-        return to ? finish() : undefined;
-      }
+    const box = ring.current!.getBoundingClientRect();
+    const r = (box.width / 2) * 0.91;
+    const spot = (drawn: number) => [box.left + box.width / 2 + Math.cos(h.start + drawn * ROUND) * r, box.top + box.height / 2 + Math.sin(h.start + drawn * ROUND) * r] as const;
+    let before = performance.now();
+    const step = (now: number) => {
+      const past = Math.min(0.05, (now - before) / 1000);
+      before = now;
+      const was = h.drawn;
+      h.drawn = Math.min(1, Math.max(0, h.drawn + past * (to ? 1.15 : -2.6)));
+      if (to) onWipe(...spot(was), ...spot(h.drawn));
       show(h.drawn);
+      if (h.drawn === to) return to ? finish() : undefined;
       h.frame = requestAnimationFrame(step);
     };
     h.frame = requestAnimationFrame(step);
@@ -49,11 +63,19 @@ export default function Gate({ share, full, onOpen, onMotion }: { share: number;
     const box = e.currentTarget.getBoundingClientRect();
     return Math.atan2(e.clientY - box.top - box.height / 2, e.clientX - box.left - box.width / 2);
   };
+  const lift = () => {
+    const h = hand.current;
+    if (!h.down) return;
+    h.down = false;
+    h.turn = 0;
+    // A press alone draws it for you, and so does most of a circle.
+    if (!h.done) run(h.drawn < 0.03 || h.drawn > 0.6 ? 1 : 0);
+  };
 
   return (
     <div ref={pane} className="gate" data-going={going || undefined}>
-      <div className="gate-frost" aria-hidden />
       <button
+        ref={ring}
         type="button"
         className="gate-ring"
         disabled={!ready}
@@ -63,9 +85,10 @@ export default function Gate({ share, full, onOpen, onMotion }: { share: number;
           if (h.done) return;
           cancelAnimationFrame(h.frame);
           e.currentTarget.setPointerCapture(e.pointerId);
-          h.down = true;
-          h.angle = angle(e);
-          pane.current!.style.setProperty("--start", `${h.angle - h.drawn * ROUND}rad`);
+          Object.assign(h, { down: true, turn: 0, drawn: 0, angle: angle(e), start: angle(e), x: e.clientX, y: e.clientY });
+          pane.current!.style.setProperty("--start", `${h.start}rad`);
+          pane.current!.style.setProperty("--way", "1");
+          show(0);
         }}
         onPointerMove={(e) => {
           const h = hand.current;
@@ -76,24 +99,17 @@ export default function Gate({ share, full, onOpen, onMotion }: { share: number;
           if (by < -Math.PI) by += ROUND;
           h.angle = now;
           h.turn += by;
+          onWipe(h.x, h.y, e.clientX, e.clientY);
+          [h.x, h.y] = [e.clientX, e.clientY];
           // Either way round will do.
           h.drawn = Math.abs(h.turn) / ROUND;
           pane.current!.style.setProperty("--way", h.turn < 0 ? "-1" : "1");
           show(h.drawn);
           if (h.drawn > 0.93) finish();
         }}
-        onPointerUp={() => {
-          const h = hand.current;
-          h.down = false;
-          h.turn = 0;
-          // A press alone draws it for you.
-          if (!h.done) run(h.drawn < 0.02 ? 1 : 0);
-        }}
-        onPointerCancel={() => {
-          hand.current.down = false;
-          hand.current.turn = 0;
-          run(0);
-        }}
+        onPointerUp={lift}
+        onPointerCancel={lift}
+        onLostPointerCapture={lift}
         onClick={(e) => e.detail === 0 && run(1)}
       >
         <svg viewBox="-110 -110 220 220" aria-hidden>
@@ -103,8 +119,14 @@ export default function Gate({ share, full, onOpen, onMotion }: { share: number;
         </svg>
         <span className="gate-says">{ready ? "Draw a circle" : <DotNumber text={`${Math.round(share * 100)}`} height={34} />}</span>
       </button>
-      {ready && !full && <p className="gate-note">Your device asks for less motion, so this will be calm. <button type="button" onClick={onMotion}>Show it in full motion</button></p>}
-      <Link href={HOME} className="gate-skip">Go straight to the Quran</Link>
+      <div className="gate-foot">
+        <div role="group" aria-label="How much it moves" className="gate-motion glass">
+          {[true, false].map((one) => (
+            <button key={`${one}`} type="button" aria-pressed={full === one} onClick={() => onMotion(one)}>{one ? "Full motion" : "Calm"}</button>
+          ))}
+        </div>
+        <Link href={HOME}>Go straight to the Quran</Link>
+      </div>
     </div>
   );
 }

@@ -1,37 +1,36 @@
 /*
- * The journey. One window that stays, with a film in it, and a page behind it
- * that is only there to be scrolled. What shows over the film is told by
- * Journey.tsx how much it is there, as --on from 0 to 1.
+ * The journey. One window that stays, with a film in it. Nothing here scrolls:
+ * the wheel is read by ride.ts, and Journey.tsx tells what shows over the film
+ * how much it is there, as --on from 0 to 1.
  */
 
 .journey {
-  --ink: #2b0a34;
+  --ink: #3b0d42;
+  --ink-2: #c12a5c;
   --core: #f0476a;
   --mid: #ff7d45;
   --glow: #ffd27a;
   position: relative;
   color: var(--foreground);
-  background: #2b0a34;
+  background: #fffaf3;
 }
 html.creme .journey {
-  --ink: #3a1608;
+  --ink: #45170c;
+  --ink-2: #c2461f;
 }
 html.dark .journey {
   --ink: #fff;
+  --ink-2: #c9b6ff;
+  background: #2b2070;
 }
-html:has(.journey) {
+html:has(.journey:not([data-flat])),
+html:has(.journey:not([data-flat])) body {
+  overflow: hidden;
   overscroll-behavior: none;
-  scrollbar-width: none;
 }
-html:has(.journey)::-webkit-scrollbar {
-  display: none;
-}
-.journey :is(a, button, select):focus-visible {
+.journey :is(a, button, select, input):focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 3px;
-}
-.journey-run {
-  height: calc((var(--far) + 1) * 100svh);
 }
 .journey-view {
   position: fixed;
@@ -40,13 +39,13 @@ html:has(.journey)::-webkit-scrollbar {
   overflow: hidden;
   user-select: none;
   -webkit-user-select: none;
+  touch-action: pinch-zoom;
 }
 .journey-view > canvas {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  touch-action: pan-y;
 }
 .journey[data-arrived] .journey-view > canvas {
   cursor: grab;
@@ -66,17 +65,13 @@ html:has(.journey)::-webkit-scrollbar {
 html.dark .journey-veil {
   background: radial-gradient(#b9a9f4, #4d3f96);
 }
-.journey[data-motion="calm"] .journey-veil {
-  background: var(--background);
-}
 /* The edges are a little darker where it is night, for the words to stand on. */
 .journey-shade {
   background: linear-gradient(transparent 55%, #0a051f8c);
   opacity: 0;
   transition: opacity 0.8s;
 }
-.journey[data-part="2"] .journey-shade,
-html.dark .journey .journey-shade {
+html.dark .journey[data-part="4"] .journey-shade {
   opacity: 1;
 }
 
@@ -86,75 +81,141 @@ html.dark .journey .journey-shade {
   position: absolute;
   z-index: 2;
   color: var(--ink);
-  opacity: var(--on, 0);
-  filter: blur(calc((1 - var(--on, 0)) * 14px));
-  transform: translate3d(0, calc((1 - var(--on, 0)) * (var(--gone, 0) * -100px + 50px)), 0);
   pointer-events: none;
 }
-.journey[data-motion="calm"] .say {
-  filter: none;
-  transform: none;
-  transition: opacity 0.4s;
+.say[data-pale] {
+  --ink: #fff;
+  --ink-2: #ffc9a4;
+}
+html.creme .say[data-pale] {
+  --ink: #fffaf0;
+  --ink-2: #ffd08e;
+}
+.say[data-is="off"] {
+  visibility: hidden;
 }
 .say :is(button, a) {
   pointer-events: auto;
 }
-.say:is([data-from="6.7"], [data-from="7.85"], [data-from="8.6"], [data-from="9.52"]) {
-  color: #fff;
+.say :is(h1, h2) {
+  font-weight: 750;
+  letter-spacing: -0.055em;
+  line-height: 0.92;
 }
-.say :is(h1, h2, .big) {
-  font-weight: 700;
-  letter-spacing: -0.05em;
-  line-height: 0.94;
-}
-.say h2 {
-  font-size: clamp(42px, min(6.6vw, 12svh), 128px);
-}
-.say .big {
-  font-size: clamp(36px, min(9vw, 17svh), 190px);
-}
-.say :is(h1, h2, .big) > span {
+.great {
   display: block;
+  font-size: clamp(56px, min(13.5vw, 25svh), 260px);
 }
-.say h1 + p,
-.say h2 + p {
-  margin: 18px auto 0;
-  max-width: 34rem;
-  font-size: clamp(15px, 1.25vw, 20px);
+.little {
+  display: block;
+  font-size: clamp(26px, min(5vw, 9.5svh), 98px);
+  font-weight: 600;
+  letter-spacing: -0.045em;
+}
+.pair > .little {
+  margin-left: 0.9em;
+}
+.pair[data-swap] > .little {
+  margin: 0.05em 0 0 2.4em;
+}
+.say-high-left .great,
+.say-low-right .great {
+  font-size: clamp(50px, min(10.4vw, 20svh), 200px);
+}
+.say-low-right .pair > .little {
+  margin: 0 0.6em 0 0;
+}
+.steps .great {
+  font-size: clamp(50px, min(9.6vw, 18svh), 190px);
+}
+.steps .great:nth-child(1) {
+  translate: -0.55em 0;
+}
+.steps .great:nth-child(3) {
+  translate: 0.55em 0;
+}
+/* Letters come one after another out of a blur, and leave the same way. */
+.letters > span {
+  display: inline-block;
+  white-space: nowrap;
+}
+.letters > span + span {
+  margin-left: 0.24em;
+}
+.letters i {
+  --turn: calc(var(--i) * (1 - var(--gone, 0)) + (var(--n) - 1 - var(--i)) * var(--gone, 0));
+  --k: clamp(0, var(--on, 0) * (var(--n) + 5) / 5 - var(--turn) / 5, 1);
+  display: inline-block;
+  margin: -0.16em -0.07em;
+  padding: 0.16em 0.07em;
+  font-style: normal;
+  color: transparent;
+  background: linear-gradient(172deg, var(--ink) 38%, var(--ink-2) 86%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  opacity: var(--k);
+  filter: blur(calc((1 - var(--k)) * 0.16em));
+  transform: translate3d(calc((1 - var(--k)) * (0.3em - var(--gone, 0) * 0.6em)), calc((1 - var(--k)) * 0.12em), 0) rotate(calc((1 - var(--k)) * 7deg));
+}
+.say[data-is="on"] .letters i,
+.journey[data-motion="calm"] .letters i {
+  filter: none;
+}
+.journey[data-motion="calm"] .letters i {
+  opacity: var(--on, 0);
+  transform: none;
+}
+.say[data-is="on"] .letters i {
+  transform: none;
+}
+.say-middle,
+.say-left {
+  inset: 50% 16px auto;
+  text-align: center;
+  translate: 0 -54%;
+}
+.say-left {
+  right: 34vw;
+}
+.say-high-middle {
+  inset: clamp(100px, 13svh, 150px) 16px auto;
+  text-align: center;
+}
+.say-high-left {
+  top: clamp(104px, 15svh, 170px);
+  left: clamp(20px, 5vw, 96px);
+}
+.say-low-right {
+  right: clamp(20px, 5vw, 96px);
+  bottom: clamp(128px, 17svh, 190px);
+  text-align: right;
+}
+.journey-ayah {
+  display: grid;
+  gap: 10px;
+  max-width: 46rem;
+  margin: clamp(12px, 3svh, 34px) auto 0;
+  font-size: clamp(15px, 1.25vw, 19px);
   font-weight: 500;
   line-height: 1.45;
   text-wrap: balance;
+  opacity: clamp(0, var(--on, 0) * 2 - 1, 1);
 }
-.say .dot-number {
-  width: auto;
-  height: clamp(54px, min(8.4vw, 13svh), 150px);
-  margin: 0 auto 14px;
+.journey-ayah .arabic {
+  font-size: clamp(25px, min(2.7vw, 5svh), 42px);
+  font-weight: 400;
+  line-height: 1.8;
 }
-.say-middle {
-  inset: 50% 20px auto;
-  text-align: center;
-  translate: 0 -56%;
+.journey-ayah .chip {
+  min-height: 44px;
+  color: var(--foreground);
 }
-.say-high-left {
-  top: clamp(96px, 15svh, 170px);
-  left: clamp(22px, 6vw, 110px);
-}
-.say-low-left {
-  bottom: clamp(120px, 17svh, 190px);
-  left: clamp(22px, 6vw, 110px);
-}
-.say-low-right {
-  right: clamp(22px, 6vw, 110px);
-  bottom: clamp(120px, 17svh, 190px);
-  text-align: right;
-}
-.say-low-middle {
-  inset: auto 20px clamp(128px, 17svh, 180px);
-  display: grid;
-  justify-items: center;
-  text-align: center;
+.journey-ayah small {
+  font-size: 13px;
 }
 .say-city {
+  opacity: var(--on, 0);
+  transform: translate3d(0, calc((1 - var(--on, 0)) * 50px), 0);
   top: clamp(96px, 14svh, 150px);
   left: clamp(22px, 4vw, 70px);
 }
@@ -163,12 +224,20 @@ html.dark .journey .journey-shade {
 }
 .say-city h2 {
   font-size: clamp(34px, min(4.6vw, 9svh), 88px);
+  font-weight: 700;
+  letter-spacing: -0.05em;
+  line-height: 0.94;
+}
+.say-city h2 > span {
+  display: block;
 }
 .say-city h2 + p {
   max-width: 21rem;
   margin: 16px 0 0;
   text-wrap: pretty;
   font-size: clamp(14px, 1.05vw, 17px);
+  font-weight: 500;
+  line-height: 1.45;
 }
 .by-touch {
   display: none;
@@ -181,58 +250,58 @@ html.dark .journey .journey-shade {
     display: none;
   }
 }
-.journey-card {
-  display: grid;
-  gap: 8px;
-  width: min(420px, calc(100vw - 44px));
-  padding: 16px 24px 20px;
-  border-radius: 34px;
-  color: var(--foreground);
-  font-size: 15px;
-  line-height: 1.5;
-  text-align: left;
-}
-.journey-card .arabic {
-  font-size: 30px;
-  line-height: 2;
-  text-align: right;
-}
-.journey-card [lang="ml"] {
-  font-size: 14px;
-  line-height: 1.65;
-}
-.journey-card small {
-  color: var(--muted);
-  font-size: 13px;
-}
-.journey-card .chip {
-  min-height: 44px;
-}
-
 /* ---------------------------------------------------------------- the hold */
 
 .hold {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 5;
   display: grid;
-  justify-items: center;
-  gap: 14px;
+  place-items: center;
+  width: clamp(132px, 21svh, 200px);
+  aspect-ratio: 1;
+  border-radius: 50%;
   color: #fff;
-  font-size: 15px;
-  font-weight: 600;
   cursor: pointer;
   touch-action: none;
   -webkit-touch-callout: none;
+  translate: -50% -50%;
+  scale: 0.8;
+  opacity: 0;
+  transition: opacity 0.35s, scale 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.hold[data-on] {
+  scale: 1;
+  opacity: 1;
+}
+.hold:active {
+  scale: 0.93;
 }
 .hold svg {
-  width: clamp(104px, 15svh, 150px);
+  width: 100%;
   fill: none;
-  stroke: #ffffff4d;
+  stroke: #ffffff80;
   stroke-width: 1.6;
   border-radius: 50%;
-  background: radial-gradient(closest-side, #ffb35c40, transparent);
-  transition: scale 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  background: radial-gradient(closest-side, #1b062152 60%, #1b062100);
+}
+/* What to do is told beside the ring, where a finger does not hide it. */
+.hold > span {
+  position: absolute;
+  top: calc(100% - 4px);
+  width: max-content;
+  padding: 7px 16px;
+  border-radius: 100px;
+  font-size: 14px;
+  font-weight: 500;
+  background: #1b062199;
+}
+.hold b {
+  font-weight: 700;
 }
 .hold path {
-  fill: #ffd9a0;
+  fill: #fff;
   stroke: none;
   transform: rotate(calc(var(--share, 0) * 180deg)) scale(calc(0.55 + var(--share, 0) * 0.75));
   animation: hold-beat 2.4s ease-in-out infinite;
@@ -243,9 +312,6 @@ html.dark .journey .journey-shade {
   stroke-linecap: round;
   stroke-dasharray: var(--share, 0) 1;
   transform: rotate(-90deg);
-}
-.hold[data-down] svg {
-  scale: 0.9;
 }
 @keyframes hold-beat {
   50% {
@@ -304,64 +370,66 @@ html.dark .journey-lights [data-on] {
 }
 .journey-ruler {
   position: relative;
-  width: min(420px, 34vw);
+  width: min(580px, 41vw);
   height: 56px;
   border-radius: 100px;
 }
-.journey-ruler > div {
+.journey-ruler > span {
   position: absolute;
-  inset: 0;
-  overflow: hidden;
-  border-radius: inherit;
-  -webkit-mask: linear-gradient(90deg, transparent 4%, #000 26% 74%, transparent 96%);
-  mask: linear-gradient(90deg, transparent 4%, #000 26% 74%, transparent 96%);
-}
-/* The strip goes by under a line that stays. */
-.journey-ruler::before {
-  content: "";
-  position: absolute;
-  top: 7px;
-  left: 50%;
-  z-index: 1;
-  width: 2px;
-  height: 13px;
-  margin-left: -1px;
-  border-radius: 2px;
-  background: currentColor;
-}
-.journey-ruler > div > div {
-  position: absolute;
-  top: 8px;
-  left: 50%;
-  transform: translateX(calc(var(--t, 0) * -84px));
+  inset: 0 30px;
 }
 .journey-ruler i {
   position: absolute;
-  left: calc(var(--at) * 84px);
+  top: 9px;
+  left: calc(var(--at) * 100%);
   width: 1px;
   height: 6px;
   background: currentColor;
-  opacity: 0.4;
+  opacity: 0.35;
 }
 .journey-ruler i[data-long] {
   height: 11px;
   opacity: 0.7;
 }
-.journey-ruler button {
+.journey-ruler b {
   position: absolute;
-  top: 8px;
-  left: calc(var(--at) * 84px);
-  min-height: 40px;
-  padding: 6px 8px 0;
+  bottom: 9px;
+  left: calc(var(--at) * 100%);
   font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
-  opacity: 0.55;
+  opacity: 0.66;
   translate: -50% 0;
   transition: opacity 0.3s;
 }
-.journey-ruler button:is(:hover, [aria-current]) {
+.journey-ruler b[data-on] {
   opacity: 1;
+}
+/* Only the needle moves, so that what you press stays under the pointer. */
+.journey-ruler em {
+  position: absolute;
+  top: 8px;
+  left: calc(var(--t, 0) * 100%);
+  width: 11px;
+  height: 11px;
+  margin-left: -5.5px;
+  background: linear-gradient(135deg, var(--mid), var(--core));
+  box-shadow: 0 0 0 2px #ffffffd9;
+  rotate: 45deg;
+}
+.journey-ruler input {
+  position: absolute;
+  inset: 0 22px;
+  width: calc(100% - 44px);
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+  touch-action: none;
+}
+.journey-ruler:has(input:focus-visible) {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
 }
 
 .journey-dock {
@@ -595,44 +663,24 @@ body:has(.site-player) :is(.journey-dock, .journey-map) {
   align-content: center;
   color: var(--ink);
 }
-.gate-frost {
-  --hole: calc(var(--drawn, 0) * min(31vmin, 210px));
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(60% 50% at 20% 12%, #ffffff8c, transparent),
-    radial-gradient(50% 60% at 85% 85%, #ffd3b880, transparent),
-    #ffffff5c;
-  -webkit-backdrop-filter: blur(34px) saturate(1.5);
-  backdrop-filter: blur(34px) saturate(1.5);
-  -webkit-mask: radial-gradient(circle at 50% 50%, transparent var(--hole), #000 calc(var(--hole) + 26px));
-  mask: radial-gradient(circle at 50% 50%, transparent var(--hole), #000 calc(var(--hole) + 26px));
-  transition: opacity 0.9s, scale 0.9s cubic-bezier(0.5, 0, 0.9, 0.4);
+.gate > * {
+  transition: opacity 0.4s, scale 0.8s cubic-bezier(0.5, 0, 0.9, 0.4);
 }
-html.dark .gate-frost {
-  background:
-    radial-gradient(60% 50% at 20% 12%, #8f7dff40, transparent),
-    radial-gradient(50% 60% at 85% 85%, #ff8a5430, transparent),
-    #0a052480;
-}
-.gate[data-going] .gate-frost {
+.gate[data-going] > * {
   opacity: 0;
-  scale: 3.4;
-}
-.gate[data-going] > :not(.gate-frost) {
-  opacity: 0;
-  scale: 1.5;
+  scale: 1.35;
+  pointer-events: none;
 }
 .gate-ring {
   position: relative;
   display: grid;
   place-items: center;
-  width: min(70vmin, 470px);
+  width: min(62vmin, 640px);
   aspect-ratio: 1;
+  margin-top: -88px;
   border-radius: 50%;
   cursor: grab;
   touch-action: none;
-  transition: opacity 0.5s, scale 0.9s;
 }
 .gate-ring:disabled {
   cursor: progress;
@@ -646,7 +694,8 @@ html.dark .gate-frost {
   overflow: visible;
 }
 .gate-ring svg > circle:first-child {
-  opacity: 0.28;
+  opacity: 0.6;
+  stroke-width: 1.8;
   stroke-dasharray: 2 5;
 }
 .gate-drawn {
@@ -673,38 +722,48 @@ html.dark .gate-frost {
   }
 }
 .gate-says {
-  font-size: clamp(22px, 3.4vmin, 32px);
+  position: absolute;
+  top: calc(100% + 10px);
+  font-size: clamp(21px, 3.2vmin, 30px);
   font-weight: 700;
   letter-spacing: -0.03em;
+  white-space: nowrap;
 }
-.gate-note {
-  position: relative;
-  max-width: 21rem;
-  margin-top: 22px;
-  font-size: 14px;
-  text-align: center;
-  text-wrap: balance;
-}
-.gate-note button {
-  min-height: 32px;
-  font-weight: 700;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-.gate-skip {
+.gate-foot {
   position: absolute;
   right: 0;
-  bottom: calc(26px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(22px + env(safe-area-inset-bottom, 0px));
   left: 0;
-  width: max-content;
-  margin-inline: auto;
-  padding: 10px 14px;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+.gate-foot a {
+  padding: 12px 16px;
   font-size: 14px;
   font-weight: 600;
-  opacity: 0.75;
+  opacity: 0.8;
 }
-.gate-skip:hover {
+.gate-foot a:hover {
   opacity: 1;
+}
+.gate-motion {
+  display: flex;
+  padding: 5px;
+  border-radius: 100px;
+  color: var(--foreground);
+}
+.gate-motion button {
+  min-width: 104px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 100px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.gate-motion [aria-pressed="true"] {
+  color: var(--on-pill);
+  background: var(--pill);
 }
 .journey:not([data-open]) :is(.journey-ruler, .journey-side, .journey-dock, .say) {
   opacity: 0;
@@ -713,14 +772,6 @@ html.dark .gate-frost {
 
 /* ------------------------------------------------------------ small windows */
 
-@media (min-width: 640px) and (max-width: 1180px) {
-  .say-low-right:has(.journey-card) {
-    right: 26px;
-  }
-  .journey-card {
-    width: 350px;
-  }
-}
 @media (max-width: 899px) {
   .journey-top {
     grid-template-columns: auto 1fr;
@@ -729,7 +780,10 @@ html.dark .gate-frost {
     grid-row: 2;
     grid-column: 1 / -1;
     justify-self: center;
-    width: min(420px, 100%);
+    width: min(620px, 100%);
+  }
+  .say:is(.say-high-left, .say-high-middle, .say-city) {
+    top: calc(152px + env(safe-area-inset-top, 0px));
   }
   .journey-motion {
     width: 48px;
@@ -743,16 +797,37 @@ html.dark .gate-frost {
     clip-path: inset(50%);
   }
 }
+/* Where there is no room for all the names, there is the one that you are at. */
+@media (max-width: 639px), (min-width: 900px) and (max-width: 1279px) {
+  .journey-ruler b {
+    opacity: 0;
+  }
+  .journey-ruler b[data-on] {
+    left: 50%;
+    opacity: 1;
+  }
+}
 @media (max-width: 639px) {
   .journey-lights {
     display: none;
   }
-  .say-high-left,
-  .say-city {
-    top: calc(152px + env(safe-area-inset-top, 0px));
+  .great {
+    font-size: min(22vw, 20svh);
   }
-  .say:is(.say-low-left, .say-low-right) {
-    max-width: calc(100vw - 44px);
+  .little {
+    font-size: min(9.4vw, 9svh);
+  }
+  .say:is(.say-high-left, .say-low-right) .great {
+    font-size: min(16.5vw, 18svh);
+  }
+  .steps .great {
+    font-size: min(17vw, 16svh);
+  }
+  .steps .great:nth-child(n) {
+    translate: none;
+  }
+  .great[data-long] {
+    font-size: min(16.6vw, 18svh);
   }
   .journey-map {
     inset: auto 14px calc(92px + env(safe-area-inset-bottom, 0px));
@@ -778,27 +853,46 @@ html.dark .gate-frost {
   .journey-ruler {
     display: none;
   }
-  .say-low-left,
-  .say-low-right,
-  .say-low-middle {
-    bottom: 90px;
+  .say-low-right {
+    bottom: 84px;
   }
-  .say-high-left,
-  .say-city {
+  .say:is(.say-high-left, .say-city) {
     top: 82px;
   }
-  .journey-card {
-    width: 318px;
-    padding: 6px 18px 10px;
-    gap: 4px;
-    font-size: 13px;
-  }
-  .journey-card [lang="ml"],
   .say-city h2 + p {
     display: none;
   }
-  .journey-card .arabic {
-    font-size: 24px;
+  .say-high-middle {
+    inset: 14px 200px auto;
+  }
+  .say:is(.say-high-middle, .say-middle) .great {
+    font-size: 17.5svh;
+  }
+  .say .journey-ayah {
+    gap: 4px;
+    margin-top: 6px;
+    font-size: 14px;
+  }
+  .journey-ayah .arabic {
+    font-size: 23px;
+    line-height: 1.6;
+  }
+  .say-middle {
+    translate: 0 calc(-50% - 26px);
+  }
+  .gate-ring {
+    width: 56vmin;
+    translate: 0 -34px;
+  }
+  .gate-says {
+    top: auto;
+    left: calc(100% + 22px);
+  }
+  .gate-foot {
+    grid-auto-flow: column;
+    align-items: center;
+    justify-content: center;
+    bottom: 10px;
   }
   .journey-hint {
     display: none;
@@ -810,6 +904,9 @@ html.dark .gate-frost {
 .journey[data-flat] {
   background: linear-gradient(#aaa6ff, #ffc9da 40%, #ffd9b8);
 }
+html.creme .journey[data-flat] {
+  background: linear-gradient(#ffcf9c, #fff0cf);
+}
 html.dark .journey[data-flat] {
   background: linear-gradient(#0a0524, #2a1358);
 }
@@ -818,7 +915,7 @@ html.dark .journey[data-flat] {
   height: auto;
   min-height: 100svh;
 }
-.journey[data-flat] :is(.journey-run, .journey-view > canvas, .journey-ruler, .journey-side, .journey-shade, .journey-map, .journey-hint, .hold) {
+.journey[data-flat] :is(.journey-view > canvas, .journey-ruler, .journey-side, .journey-shade, .journey-map, .journey-hint, .hold) {
   display: none;
 }
 .journey[data-flat] .journey-words {
@@ -828,11 +925,22 @@ html.dark .journey[data-flat] {
 }
 .journey[data-flat] .say {
   position: static;
-  color: var(--ink);
+  visibility: visible;
+  opacity: 1;
+  text-align: left;
+  transform: none;
+}
+/* On its own, since it is lost where it is next to a transform. */
+.journey[data-flat] :is(.say, .steps .great) {
+  translate: 0 0;
+}
+.journey[data-flat] .say[data-pale] {
+  --ink: inherit;
+}
+.journey[data-flat] .letters i {
   opacity: 1;
   filter: none;
   transform: none;
-  translate: none;
 }
 .journey[data-flat] .say-city p {
   display: none;
