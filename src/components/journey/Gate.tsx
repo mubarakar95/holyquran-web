@@ -10,6 +10,8 @@ const ROUND = Math.PI * 2;
 interface Props {
   share: number;
   full: boolean;
+  /** The device is set to reduce motion. */
+  quiet: boolean;
   onOpen: () => void;
   onMotion: (full: boolean) => void;
   /** A finger on the glass, from one place in the window to the next. */
@@ -17,7 +19,7 @@ interface Props {
 }
 
 /** The way in: a misted window, that a circle is drawn on. */
-export default function Gate({ share, full, onOpen, onMotion, onWipe }: Props) {
+export default function Gate({ share, full, quiet, onOpen, onMotion, onWipe }: Props) {
   const ready = share >= 1;
   const pane = useRef<HTMLDivElement>(null);
   const ring = useRef<HTMLButtonElement>(null);
@@ -125,6 +127,7 @@ export default function Gate({ share, full, onOpen, onMotion, onWipe }: Props) {
             <button key={`${one}`} type="button" aria-pressed={full === one} onClick={() => onMotion(one)}>{one ? "Full motion" : "Calm"}</button>
           ))}
         </div>
+        <p>{!full ? "Pictures that fade from one to the next." : quiet ? "It moves as you scroll. Your device asks for less, which is Calm." : "The film moves as you scroll."}</p>
         <Link href={HOME}>Go straight to the Quran</Link>
       </div>
     </div>

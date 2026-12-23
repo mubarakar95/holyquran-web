@@ -7,6 +7,7 @@ import { Bead, IconButton } from "@/components/glass/kit";
 import Qalam from "@/components/glass/Qalam";
 import { useMotion } from "@/components/landing/motion";
 import { usePlayer } from "@/components/site/Player";
+import { ambient } from "@/lib/light";
 import { useLastRead } from "@/lib/reading";
 import { inSurahHref, surahHref } from "@/lib/search";
 import { HOME } from "@/lib/site";
@@ -50,7 +51,7 @@ interface Props {
 /** Why there is such a site, as a film that goes on as you scroll, and ends in a city that is the way into it. */
 export default function Journey({ pairs, cover, easy, opening }: Props) {
   const router = useRouter();
-  const [full, setFull] = useMotion();
+  const [full, setFull, quiet] = useMotion(true);
   const pane = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const signs = useRef<HTMLDivElement>(null);
@@ -160,7 +161,7 @@ export default function Journey({ pairs, cover, easy, opening }: Props) {
       }
       signs.current!.style.opacity = trek ? (1 - ease(0, 0.35, trek.gone)).toFixed(2) : "";
       veil.style.opacity = hidden.toFixed(3);
-      clock += past * (still ? 0.3 : 1);
+      clock += past * (still ? 0.6 : 1);
       if (trip.open && !still) {
         // Fewer dots for a machine that cannot keep up. A window that is only kept waiting is left alone.
         slow = past > 0.021 && past < 0.07 ? slow + 1 : Math.max(0, slow - 0.5);
@@ -257,6 +258,10 @@ export default function Journey({ pairs, cover, easy, opening }: Props) {
 
   useEffect(() => {
     calm.current = !full;
+    ambient.asked = full;
+    return () => {
+      ambient.asked = false;
+    };
   }, [full]);
   useEffect(() => {
     made.current?.city.light(picked);
@@ -409,7 +414,7 @@ export default function Journey({ pairs, cover, easy, opening }: Props) {
 
         <Foot ref={foot} on={footed || flat} pairs={pairs} full={full} onMotion={setFull} onBack={() => going.current?.raise(false)} onAgain={() => going.current?.seek(0)} />
 
-        {gate && <Gate share={share} full={full} onOpen={enter} onMotion={setFull} onWipe={(...at) => made.current?.wipe(...at)} />}
+        {gate && <Gate share={share} full={full} quiet={quiet} onOpen={enter} onMotion={setFull} onWipe={(...at) => made.current?.wipe(...at)} />}
       </div>
     </div>
   );

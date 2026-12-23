@@ -11,11 +11,15 @@ const watch = (tell: () => void) => {
   return () => query.removeEventListener("change", tell);
 };
 
-/** Whether the page moves in full. A device set to reduce motion gets a calm one, until it is asked for. */
-export function useMotion(): [full: boolean, set: (full: boolean) => void] {
+/**
+ * Whether the page moves in full. A device set to reduce motion gets a calm
+ * one, until it is asked for, but for a page that `asks` first, and moves only
+ * after that. `quiet` is whether the device is set so.
+ */
+export function useMotion(asks = false): [full: boolean, set: (full: boolean) => void, quiet: boolean] {
   const chosen = choice.use();
   const quiet = useSyncExternalStore(watch, () => window.matchMedia(QUIET).matches, () => false);
-  return [chosen ? chosen === "full" : !quiet, (full) => choice.write(full ? "full" : "calm")];
+  return [chosen ? chosen === "full" : asks || !quiet, (full) => choice.write(full ? "full" : "calm"), quiet];
 }
 
 /** How far each [data-track] has gone, for what is drawn rather than styled. */
