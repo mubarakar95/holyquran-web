@@ -6,8 +6,6 @@ const nextConfig: NextConfig = {
     return [
       // Where the mushaf's pages were before they had addresses of their own.
       { source: "/", has: [{ type: "query", key: "page", value: "(?<page>\\d{1,3})" }], destination: "/page/:page", permanent: false },
-      // Until there is a landing page.
-      { source: "/", destination: "/home", permanent: false },
       { source: "/:surah(\\d{1,3})", destination: "/surah/:surah", permanent: false },
       { source: "/:surah(\\d{1,3})/:ayah(\\d{1,3})", destination: "/surah/:surah/:ayah", permanent: false },
     ];

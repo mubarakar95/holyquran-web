@@ -14,12 +14,12 @@ import Today from "@/components/site/Today";
 import { ayahOfTheDay } from "@/lib/daily";
 import { getAyahs, pairOfTheDay, PAIRS } from "@/lib/quran";
 import { surahHref } from "@/lib/search";
-import { HOME, SITE_NAME, SITE_URL } from "@/lib/site";
+import { HOME } from "@/lib/site";
 import { SURAHS } from "@/lib/surahs";
 
 // For the ayah and the pair of the day.
 export const revalidate = 3600;
-export const metadata: Metadata = { alternates: { canonical: HOME } };
+export const metadata: Metadata = { title: "Home", alternates: { canonical: HOME } };
 
 export default async function HomePage() {
   const [surah, number] = ayahOfTheDay();
@@ -29,18 +29,6 @@ export default async function HomePage() {
   return (
     <>
       <HomeSky />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify({
-            "@context": "https://schema.org",
-            "@type": "WebSite",
-            name: SITE_NAME,
-            url: SITE_URL,
-            potentialAction: { "@type": "SearchAction", target: `${SITE_URL}/search?q={query}`, "query-input": "required name=query" },
-          }),
-        }}
-      />
       <header className="stage-head">
         <div className="home-title">
           <h1 className="stage-title">Assalamu alaikum</h1>

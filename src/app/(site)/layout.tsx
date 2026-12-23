@@ -1,11 +1,6 @@
 import Desk from "@/components/site/Desk";
-import { PlayerProvider } from "@/components/site/Player";
 
-/** Around every page: the header, the list of surahs and the player. */
+/** Around every page but the first: the header and the list of surahs. */
 export default function SiteLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <PlayerProvider>
-      <Desk>{children}</Desk>
-    </PlayerProvider>
-  );
+  return <Desk>{children}</Desk>;
 }

@@ -86,6 +86,8 @@ uniform vec4 uHeart;
 uniform float uSpread;
 uniform float uRadius;
 uniform float uAlpha;
+uniform float uDay;
+uniform float uBevel;
 uniform vec3 uEdge;
 uniform vec3 uShift;
 uniform vec3 uMid;
@@ -105,7 +107,7 @@ void main() {
   vec3 col = mix(uShift, uEdge, smoothstep(0.05, 0.85, way));
   // Daylight on the near corner.
   vec2 corner = (p - vec2(uSize.x * 0.1, 0.0)) / max(uSpread, 1.0);
-  col = screen(col, vec3(0.42) * exp(-dot(corner, corner) * 2.4));
+  col = screen(col, vec3(0.42) * uDay * exp(-dot(corner, corner) * 2.4));
   if (uHeart.z > 0.0) {
     // The light leans to a finger.
     vec2 middle = uHeart.xy + clamp(uTouch - uHeart.xy, -uSpread * 0.6, uSpread * 0.6) * 0.30 * uPress;
@@ -128,12 +130,12 @@ void main() {
   // A sheen that crosses now and then.
   float across = uv.x + uv.y * 0.45;
   float sheen = mix(-0.8, 3.2, fract(uTime * 0.055 + uSize.x * 0.0013));
-  col = screen(col, vec3(0.13) * bell((across - sheen) / 0.13));
+  col = screen(col, vec3(0.13) * uDay * bell((across - sheen) / 0.13));
   // The bevel: white where light falls on it, its own colour where it leaves.
   float inside = max(-box(p - uSize * 0.5, uSize * 0.5, min(uRadius, min(uSize.x, uSize.y) * 0.5)), 0.0);
   float lit = 1.0 - smoothstep(0.0, 1.1, uv.x * 0.5 + uv.y);
-  col = screen(col, vec3(0.50) * lit * exp(-inside / 5.0));
-  col = mix(col, screen(uMid, uGlow * 0.45), 0.42 * smoothstep(0.35, 1.0, uv.y * 0.75 + uv.x * 0.25) * exp(-inside / 9.0));
+  col = screen(col, vec3(0.50) * uBevel * lit * exp(-inside / 5.0));
+  col = mix(col, screen(uMid, uGlow * 0.45), 0.42 * uBevel * smoothstep(0.35, 1.0, uv.y * 0.75 + uv.x * 0.25) * exp(-inside / 9.0));
   col += ${GRAIN} * 0.026;
   gl_FragColor = vec4(clamp(col, 0.0, 1.0) * uAlpha, uAlpha);
 }`,
@@ -201,7 +203,7 @@ export function paint(
   if (gl.canvas.height < h) gl.canvas.height = h;
   gl.viewport(0, 0, w, h);
   gl.useProgram(program);
-  const all: Uniforms = { uSize: [width, height], uScale: scale, uTime: ambient.time, ...uniforms };
+  const all: Uniforms = { uSize: [width, height], uScale: scale, uTime: ambient.time, uDay: 1, uBevel: 1, ...uniforms };
   for (const [key, value] of Object.entries(all)) {
     const at = gl.getUniformLocation(program, key);
     if (typeof value === "number") gl.uniform1f(at, value);

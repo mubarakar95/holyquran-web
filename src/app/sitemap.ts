@@ -5,6 +5,7 @@ import { JUZ_STARTS, SURAHS } from "@/lib/surahs";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const paths = [
+    "",
     HOME,
     "/mushaf",
     "/learn",
