@@ -1065,13 +1065,13 @@ html.dark {
 }
 
 /* What the stage is lit with. */
-.site {
+:is(.site, .journey-foot) {
   --ground: linear-gradient(135deg, var(--shift), var(--edge));
 }
-html.creme .site {
+html.creme :is(.site, .journey-foot) {
   --ground: linear-gradient(135deg, color-mix(in srgb, var(--shift) 62%, #f7e7c4), color-mix(in srgb, var(--edge) 72%, #f7e7c4));
 }
-html.dark .site {
+html.dark :is(.site, .journey-foot) {
   --ground: linear-gradient(135deg, color-mix(in srgb, var(--core) 62%, #101016), color-mix(in srgb, var(--mid) 24%, #0c0c11));
 }
 

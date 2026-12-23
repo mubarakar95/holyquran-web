@@ -24,7 +24,7 @@ interface Props {
  */
 const Thread = forwardRef<HTMLElement, Props>(function Thread({ part, open, onSeek }, ref) {
   return (
-    <nav ref={ref} aria-label="The journey" className="journey-thread glass">
+    <nav ref={ref} aria-label="The journey" className="journey-thread">
       <span aria-hidden>
         <i className="thread" />
         <i className="thread thread-wound" />

@@ -1,95 +1,101 @@
 "use client";
 
 import Link from "next/link";
-import { forwardRef } from "react";
-import { IconButton } from "@/components/glass/kit";
+import { forwardRef, useEffect, useRef } from "react";
+import AuraCard from "@/components/glass/AuraCard";
+import { Bead, Segments, SwitchRow, TINTS } from "@/components/glass/kit";
 import Qalam from "@/components/glass/Qalam";
 import { useTheme } from "@/components/glass/useTheme";
+import ContinueReading from "@/components/site/ContinueReading";
+import HomeFigures from "@/components/site/HomeFigures";
+import Listen from "@/components/site/Listen";
+import { outline } from "@/components/site/outline";
 import { COLUMNS } from "@/components/site/SiteFooter";
-import type { Theme } from "@/lib/aura";
-import { SITE_NAME } from "@/lib/site";
+import { auraOfSurah, auraStyle } from "@/lib/aura";
+import { useLastRead } from "@/lib/reading";
 import { wearTheme } from "@/lib/theme";
 
-const WINDOW = "M3 78V36C3 19 17 13 28 2C39 13 53 19 53 36V78Z";
-/** The same view at three hours: its sky from top to bottom, its hills, and its sun or moon. */
-const HOURS: { theme: Theme; name: string; sky: [string, string]; hill: string; sun: string; at: [x: number, y: number] }[] = [
-  { theme: "light", name: "Light", sky: ["#a9b4ff", "#ffd3dc"], hill: "#e58aa0", sun: "#fff6d8", at: [36, 30] },
-  { theme: "creme", name: "Creme", sky: ["#ffb566", "#fff0c4"], hill: "#cf7a3c", sun: "#fffbe6", at: [28, 52] },
-  { theme: "dark", name: "Dark", sky: ["#0e0b3a", "#5a45a8"], hill: "#241a63", sun: "#ffe9b8", at: [20, 28] },
-];
+/** The surahs often read are on the shelf, where they can be heard too. */
+const WAYS = COLUMNS.filter((c) => c.title !== "Often read").map((c) => (c.title === "Site" ? { ...c, links: [["Front page", "/"], ...c.links] } : c));
 
 interface Props {
   on: boolean;
-  go: { href: string; label: string };
+  pairs: number;
+  full: boolean;
+  onMotion: (full: boolean) => void;
   onBack: () => void;
   onAgain: () => void;
 }
 
-/** The quay that the city stands behind, which comes up as you go on past it. Journey.tsx moves it. */
-const Foot = forwardRef<HTMLElement, Props>(function Foot({ on, go, onBack, onAgain }, ref) {
+/** The stage of the site, with its tab, which comes up over the city as you go on past it. Journey.tsx moves it. */
+const Foot = forwardRef<HTMLElement, Props>(function Foot({ on, pairs, full, onMotion, onBack, onAgain }, ref) {
   const theme = useTheme();
+  const last = useLastRead();
+  const lit = useRef<HTMLDivElement>(null);
+  const rim = useRef<SVGPathElement>(null);
+  const tab = useRef<HTMLButtonElement>(null);
+
+  // One piece of glass with its tab, as the stage of the site is. Its lower corners are out of sight.
+  useEffect(() => {
+    const [pane, on, edge] = [lit.current!, tab.current!, rim.current!];
+    const sized = new ResizeObserver(() => {
+      const [w, h, x] = [pane.offsetWidth, pane.offsetHeight, on.offsetLeft];
+      const d = outline(0, on.offsetHeight, w, h + 40, null, on.offsetWidth ? { y: 0, a: x, b: x + on.offsetWidth } : null);
+      pane.style.clipPath = `path("${d}")`;
+      edge.setAttribute("d", d);
+    });
+    sized.observe(pane);
+    sized.observe(on);
+    return () => sized.disconnect();
+  }, []);
+
   return (
-    <footer ref={ref} className="journey-foot" inert={!on}>
-      <svg aria-hidden className="foot-wall" width="100%" height="72">
-        <defs>
-          <pattern id="foot-crest" width="40" height="28" patternUnits="userSpaceOnUse">
-            <path d="M0 28V21C9 21 5 11 20 1C35 11 31 21 40 21V28Z" />
-          </pattern>
-          <pattern id="foot-tiles" y="28" width="88" height="44" patternUnits="userSpaceOnUse">
-            <rect width="88" height="44" fill="#0c4f4b" />
-            {[0, 1].map((i) => (
-              <g key={i} transform={`translate(${22 + i * 44} 22)`}>
-                <path d="M-22-22-11-22-22-11ZM22-22V-11L11-22ZM22 22H11L22 11ZM-22 22V11L-11 22Z" fill="#e8a13c" />
-                <path d="M-11-11H11V11H-11ZM0-15.6 15.6 0 0 15.6-15.6 0Z" fill={i ? "#2b4f9e" : "#d5472f"} stroke="#ffd98f" strokeWidth="1.6" />
-                <circle r="5" fill="#ffd98f" />
-                <circle r="2" fill={i ? "#d5472f" : "#0c4f4b"} />
-              </g>
-            ))}
-          </pattern>
-        </defs>
-        <rect width="100%" height="28" fill="url(#foot-crest)" />
-        <rect y="28" width="100%" height="44" fill="url(#foot-tiles)" />
-        <path d="M0 28H9999M0 72H9999" stroke="#ffd98f" strokeWidth="2" />
-      </svg>
-      <div className="foot-in">
-        <div className="foot-lead">
-          <h2><span>Read it.</span> <span>Hear it.</span> <span>Keep it.</span></h2>
-          <p>The Quran in Arabic, English and Malayalam, with tools for learning it by heart.</p>
-          <span>
-            <Link href={go.href} className="foot-go">{go.label} <Qalam name="arrowRight" size={20} nuqta="#c2392b" /></Link>
-            <button type="button" className="foot-again" onClick={onAgain}><Qalam name="replay" size={19} nuqta="#ffd98f" /> Watch again</button>
-          </span>
+    <footer ref={ref} className="journey-foot" style={auraStyle(auraOfSurah(last ? +last.split(":")[0] : 1))} inert={!on}>
+      <div ref={lit} className="foot-lit" aria-hidden />
+      <svg className="foot-rim" aria-hidden><path ref={rim} /></svg>
+      <button ref={tab} type="button" className="foot-tab" onClick={onBack}>
+        <Qalam name="chevronDown" size={21} nuqta="var(--mid)" />
+        <span>The city <small>Go back to it</small></span>
+      </button>
+      <div className="foot-stage">
+        <div className="stage-head">
+          <h2 className="stage-title">Read it. Hear it. Keep it.</h2>
+          <HomeFigures pairs={pairs} />
         </div>
-        {COLUMNS.map((c) => (
-          <nav key={c.title} aria-label={c.title}>
-            <h3>{c.title}</h3>
-            {c.title === "Site" && <Link href="/" prefetch={false}>Front page</Link>}
-            {c.links.map(([label, href]) => <Link key={href} href={href} prefetch={false}>{label}</Link>)}
-          </nav>
-        ))}
-        <div role="group" aria-labelledby="foot-light" className="foot-light">
-          <h3 id="foot-light">Light of the site</h3>
-          {HOURS.map(({ theme: own, name, sky, hill, sun, at }) => (
-            <button key={own} type="button" aria-pressed={theme === own} onClick={() => wearTheme(own)}>
-              <svg viewBox="0 0 56 80" aria-hidden>
-                <defs>
-                  <linearGradient id={`sky-${own}`} x2="0" y2="1"><stop stopColor={sky[0]} /><stop offset="0.85" stopColor={sky[1]} /></linearGradient>
-                  <clipPath id={`pane-${own}`}><path d={WINDOW} /></clipPath>
-                </defs>
-                <g clipPath={`url(#pane-${own})`}>
-                  <path d={WINDOW} fill={`url(#sky-${own})`} />
-                  <circle cx={at[0]} cy={at[1]} r="7" fill={sun} />
-                  <path d="M0 62C14 52 24 54 34 60S50 62 56 56V80H0Z" fill={hill} />
-                </g>
-                <path d={WINDOW} className="foot-frame" />
-              </svg>
-              {name}
-            </button>
-          ))}
+        <div className="foot-bento">
+          <ContinueReading className="foot-go" />
+          <section aria-label="Pages" className="card foot-ways">
+            {WAYS.map((c) => (
+              <nav key={c.title} aria-label={c.title}>
+                <h3>{c.title}</h3>
+                {c.links.map(([label, href]) => <Link key={href} href={href} prefetch={false}>{label}</Link>)}
+              </nav>
+            ))}
+          </section>
+          <section aria-label="How it looks" className="card panel foot-looks">
+            <div className="panel-head"><h2>How it looks</h2></div>
+            <div className="px-3">
+              <Segments
+                label="Theme"
+                options={[{ value: "light", label: "Light" }, { value: "creme", label: "Creme" }, { value: "dark", label: "Dark" }]}
+                value={theme}
+                onChange={wearTheme}
+              />
+            </div>
+            <SwitchRow icon="layers" tint={TINTS.plum} label="Motion" note="Moves as you scroll" checked={full} onChange={() => onMotion(!full)} />
+          </section>
+          <Listen className="foot-listen" />
+          <AuraCard aura="spark" radius={28} className="foot-again" onClick={onAgain}>
+            <span className="flex h-full items-end justify-between gap-3">
+              <span>
+                <span className="block text-[19px] leading-tight font-bold tracking-[-0.03em]">Watch again</span>
+                <span className="mt-0.5 block text-[13px]">From the first page</span>
+              </span>
+              <Bead icon="replay" size={44} />
+            </span>
+          </AuraCard>
         </div>
       </div>
-      <p className="foot-name" aria-hidden>{SITE_NAME}</p>
-      <IconButton icon="chevronDown" label="Back to the city" className="foot-back" onClick={onBack} />
     </footer>
   );
 });

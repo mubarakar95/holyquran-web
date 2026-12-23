@@ -9,6 +9,7 @@ import { useMotion } from "@/components/landing/motion";
 import { usePlayer } from "@/components/site/Player";
 import { useLastRead } from "@/lib/reading";
 import { inSurahHref, surahHref } from "@/lib/search";
+import { HOME } from "@/lib/site";
 import { SURAHS } from "@/lib/surahs";
 import type { Film } from "./film";
 import { clamp, CLOUDS, ease, END, STANDS, STATIONS } from "./film/time";
@@ -37,6 +38,8 @@ const moment = (share: number) => {
 };
 
 interface Props {
+  /** How many pairs of ayahs are easily mixed up. */
+  pairs: number;
   /** 56:77, for the cover of the mushaf. */
   cover: string;
   /** 54:17, which is what the answer rests on. */
@@ -45,7 +48,7 @@ interface Props {
 }
 
 /** Why there is such a site, as a film that goes on as you scroll, and ends in a city that is the way into it. */
-export default function Journey({ cover, easy, opening }: Props) {
+export default function Journey({ pairs, cover, easy, opening }: Props) {
   const router = useRouter();
   const [full, setFull] = useMotion();
   const pane = useRef<HTMLDivElement>(null);
@@ -96,8 +99,7 @@ export default function Journey({ cover, easy, opening }: Props) {
         // The one that is open lies over the others, and does not push them away.
         const [wide, high] = [b.board.offsetWidth, b.board.offsetHeight - b.more.offsetHeight];
         const at = clamp(x, wide / 2 + 10, w - wide / 2 - 10);
-        // A phone on its side has nothing in the middle of its top.
-        const top = high + (h < 500 ? 8 : 78);
+        const top = high + (h < 500 ? 74 : 84);
         const own = clamp(y - 16, top, h - 90);
         const beside = put.filter((o) => Math.abs(o.x - at) < (o.wide + wide) / 2 + 6);
         const foot =
@@ -228,7 +230,10 @@ export default function Journey({ cover, easy, opening }: Props) {
       });
     const sized = new ResizeObserver(() => {
       made.current?.size(view.clientWidth, view.clientHeight);
+      // One that is all the way up stays so as it grows, which it does to make room for the player.
+      const whole = trip.footTo > 0 && trip.footTo >= trip.depth;
       trip.depth = quay.offsetHeight;
+      if (whole) trip.footTo = trip.depth;
     });
     sized.observe(view);
     sized.observe(quay);
@@ -368,13 +373,14 @@ export default function Journey({ cover, easy, opening }: Props) {
 
         <div ref={signs} className="posts-view"><Signs doors={doors} on={(arrived && !footed) || flat} picked={picked} onPick={setPicked} onEnter={into} /></div>
 
-        <header className="journey-top">
-          <Link href="/" className="wordmark glass"><span className="mark"><Qalam name="ornament" size={22} nuqta="var(--glow)" /></span><span>Quran <small>Easy Malayalam</small></span></Link>
+        <header className="journey-top glass">
+          <Link href="/" className="wordmark"><span className="mark"><Qalam name="ornament" size={22} nuqta="var(--glow)" /></span><span>Quran <small>Easy Malayalam</small></span></Link>
           <Thread ref={ruler} part={part} open={open} onSeek={(at) => going.current?.seek(moment(at))} />
           <span className="journey-side">
             <button type="button" className="chip journey-motion" aria-pressed={full} onClick={() => setFull(!full)} title="How much this page moves as you scroll">
               <Qalam name="layers" size={18} nuqta="var(--mid)" /> <span>Motion {full ? "on" : "off"}</span>
             </button>
+            <Link href={HOME} className="journey-open" aria-label="Open the Quran">Open<span>&nbsp;the Quran</span></Link>
           </span>
         </header>
 
@@ -401,7 +407,7 @@ export default function Journey({ cover, easy, opening }: Props) {
           </div>
         </div>
 
-        <Foot ref={foot} on={footed || flat} go={go} onBack={() => going.current?.raise(false)} onAgain={() => going.current?.seek(0)} />
+        <Foot ref={foot} on={footed || flat} pairs={pairs} full={full} onMotion={setFull} onBack={() => going.current?.raise(false)} onAgain={() => going.current?.seek(0)} />
 
         {gate && <Gate share={share} full={full} onOpen={enter} onMotion={setFull} onWipe={(...at) => made.current?.wipe(...at)} />}
       </div>

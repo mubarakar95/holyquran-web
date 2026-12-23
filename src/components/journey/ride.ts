@@ -153,6 +153,8 @@ export function ride(view: HTMLElement) {
   const wheel = (e: WheelEvent) => {
     // Two fingers that pinch are for the browser.
     if (e.ctrlKey) return;
+    // A shelf goes sideways by itself.
+    if (Math.abs(e.deltaX) > Math.abs(e.deltaY) && (e.target as Element).closest(".shelf")) return;
     e.preventDefault();
     const line = e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? view.clientHeight : 1;
     const much = Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
