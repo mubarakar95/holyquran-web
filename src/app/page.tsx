@@ -13,8 +13,22 @@ const PAIR = [[12, 22], [28, 14]] as const;
 /** Without the marks that change with what comes after a word. */
 const bare = (word: string) => word.replace(/[\u0653\u06d6-\u06ed]/g, "");
 
+/** What can be seen in the world, and the ayah that names it. */
+const SIGNS = [
+  { image: "mountains", surah: 78, ayah: 7 },
+  { image: "seas", surah: 55, ayah: 19 },
+  { image: "stars", surah: 37, ayah: 6 },
+  { image: "moon-stations", surah: 36, ayah: 39 },
+  { image: "palms", surah: 50, ayah: 10 },
+] as const;
+
+const one = async (surah: number, number: number) => {
+  const [{ key, arabic, en, ml }] = await getAyahs(surah, number, number);
+  return { key, arabic, en, ml };
+};
+
 export default async function FirstPage() {
-  const [ayah] = await getAyahs(WORDS[0], WORDS[1], WORDS[1]);
+  const [ayah, first, ...signs] = await Promise.all([one(...WORDS), one(112, 1), ...SIGNS.map((s) => one(s.surah, s.ayah))]);
   const words = getWords(...WORDS) ?? [];
   const texts = PAIR.map(([surah, number]) => arabicOf(surah, number).split(" "));
   const pair = PAIR.map(([surah, number], i) => {
@@ -35,7 +49,7 @@ export default async function FirstPage() {
           }),
         }}
       />
-      <Landing words={words} ayah={{ key: ayah.key, en: ayah.en, ml: ayah.ml }} pair={pair} pairs={PAIRS} />
+      <Landing words={words} ayah={ayah} first={first} signs={signs.map((s, i) => ({ ...s, image: SIGNS[i].image }))} pair={pair} pairs={PAIRS} />
     </>
   );
 }

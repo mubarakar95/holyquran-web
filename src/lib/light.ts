@@ -11,12 +11,14 @@ export const ambient = {
   /** In seconds, and never at a dull start. */
   time: 8,
   listeners: new Set<() => void>(),
+  /** Someone asked for motion on a device that otherwise holds it back. */
+  asked: false,
   timer: undefined as ReturnType<typeof setInterval> | undefined,
 
   listen(tick: () => void) {
     this.listeners.add(tick);
     this.timer ??= setInterval(() => {
-      if (document.hidden || !moves()) return;
+      if (document.hidden || !(this.asked || moves())) return;
       this.time += STEP / 1000;
       this.listeners.forEach((f) => f());
     }, STEP);

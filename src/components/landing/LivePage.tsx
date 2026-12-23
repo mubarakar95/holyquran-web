@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import Book from "@/components/mushaf/Book";
+import { prefetchPage } from "@/lib/qcf4";
 
 const MushafPage = dynamic(() => import("@/components/MushafPage"), { ssr: false });
 /** Al-Ikhlas, Al-Falaq and An-Nas, which many know by heart. */
@@ -15,9 +16,14 @@ export default function LivePage() {
   const [page, setPage] = useState(FIRST);
   const [lit, setLit] = useState<string | null>(null);
 
-  // It brings its own lettering, which can wait until the page is about to be seen.
+  // It brings its own lettering, which is fetched on the way here. The page is
+  // laid out once that has come, or it would show empty boxes at first.
   useEffect(() => {
-    const seen = new IntersectionObserver(([e]) => e.isIntersecting && setNear(true), { rootMargin: "60%" });
+    const seen = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return;
+      seen.disconnect();
+      prefetchPage(FIRST).then(() => setNear(true));
+    }, { rootMargin: "200%" });
     seen.observe(place.current!);
     return () => seen.disconnect();
   }, []);
