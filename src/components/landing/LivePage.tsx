@@ -10,7 +10,7 @@ const MushafPage = dynamic(() => import("@/components/MushafPage"), { ssr: false
 const FIRST = 604;
 
 /** A page of the mushaf itself, between its edges. */
-export default function LivePage() {
+export default function LivePage({ onPage }: { onPage?: (page: number) => void }) {
   const place = useRef<HTMLDivElement>(null);
   const [near, setNear] = useState(false);
   const [page, setPage] = useState(FIRST);
@@ -30,7 +30,10 @@ export default function LivePage() {
 
   return (
     <div ref={place} data-view="one" className="live-page">
-      <Book page={page} last={page} onTurn={setPage}>
+      <Book page={page} last={page} onTurn={(n) => {
+        setPage(n);
+        onPage?.(n);
+      }}>
         <div className="quran-single-page-wrapper">
           <div className="quran-single-page-container">
             {near && (

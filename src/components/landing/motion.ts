@@ -18,6 +18,9 @@ export function useMotion(): [full: boolean, set: (full: boolean) => void] {
   return [chosen ? chosen === "full" : !quiet, (full) => choice.write(full ? "full" : "calm")];
 }
 
+/** How far each [data-track] has gone, for what is drawn rather than styled. */
+export const progress = new WeakMap<Element, number>();
+
 const clamp = (n: number) => Math.min(1, Math.max(0, n));
 
 /**
@@ -44,6 +47,7 @@ export function useTracks(root: React.RefObject<HTMLElement | null>, full: boole
         const near = track.at < 0 || !full || Math.abs(to - track.at) < 0.0004;
         track.at = near ? to : track.at + (to - track.at) * 0.16;
         busy ||= !near;
+        progress.set(track.el, track.at);
         track.el.style.setProperty("--p", track.at.toFixed(4));
       });
       if (full && (Math.abs(hand.x - hand.atX) > 0.002 || Math.abs(hand.y - hand.atY) > 0.002)) {

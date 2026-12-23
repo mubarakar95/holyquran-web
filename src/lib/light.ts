@@ -10,6 +10,8 @@ import type { Rgb } from "./aura";
 export const ambient = {
   /** In seconds, and never at a dull start. */
   time: 8,
+  /** The same for what is solid, which moves with every frame that is drawn. */
+  moved: 8,
   listeners: new Set<() => void>(),
   /** Someone asked for motion on a device that otherwise holds it back. */
   asked: false,

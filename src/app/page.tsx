@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Landing from "@/components/landing/Landing";
-import { arabicOf, getAyahs, getWords, PAIRS } from "@/lib/quran";
+import { alike, arabicOf, getAyahs, getWords, placeOf } from "@/lib/quran";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
@@ -33,7 +33,7 @@ export default async function FirstPage() {
   const texts = PAIR.map(([surah, number]) => arabicOf(surah, number).split(" "));
   const pair = PAIR.map(([surah, number], i) => {
     const others = new Set(texts[1 - i].map(bare));
-    return { surah, ayah: number, words: texts[i].map((text) => ({ text, only: !others.has(bare(text)) })) };
+    return { surah, ayah: number, place: placeOf(surah, number), words: texts[i].map((text) => ({ text, only: !others.has(bare(text)) })) };
   });
   return (
     <>
@@ -49,7 +49,7 @@ export default async function FirstPage() {
           }),
         }}
       />
-      <Landing words={words} ayah={ayah} first={first} signs={signs.map((s, i) => ({ ...s, image: SIGNS[i].image }))} pair={pair} pairs={PAIRS} />
+      <Landing words={words} ayah={ayah} first={first} signs={signs.map((s, i) => ({ ...s, image: SIGNS[i].image }))} pair={pair} pairs={alike()} />
     </>
   );
 }
