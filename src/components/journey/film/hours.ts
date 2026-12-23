@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { SHAPES } from "@/components/glass/DotNumber";
-import { clear, curve, drawing, studio, type Pen } from "./kit";
+import { clear, curve, DISPLAY, drawing, studio, type Pen } from "./kit";
 import type { Moment } from "./garden";
 import type { Lens } from "./stage";
 import { between, BREAK, clamp, ease, lerp, some, through } from "./time";
@@ -140,7 +140,7 @@ function fact([figure, lines]: (typeof FACTS)[number]) {
       }));
       x += (SHAPES[c][0].length + 1) * dot;
     }
-    pen.font = `700 74px system-ui, -apple-system, "Segoe UI", sans-serif`;
+    pen.font = `700 82px ${DISPLAY}`;
     pen.textAlign = "center";
     lines.forEach((line, i) => pen.fillText(line, w / 2, 60 + dot * 7 + 100 + i * 82));
   });

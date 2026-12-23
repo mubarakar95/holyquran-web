@@ -1,5 +1,8 @@
 import * as THREE from "three";
 
+/** The letters of the journey, whose Latin was drawn to stand beside Arabic. */
+export const DISPLAY = `"El Messiri", Georgia, serif`;
+
 export type Pen = CanvasRenderingContext2D;
 
 /** A picture drawn by hand. */

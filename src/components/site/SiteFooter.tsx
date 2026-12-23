@@ -4,7 +4,8 @@ import { HOME, SITE_DESCRIPTION, SITE_NAME } from "@/lib/site";
 import { surahHref } from "@/lib/search";
 import { SURAHS } from "@/lib/surahs";
 
-const COLUMNS: { title: string; links: [string, string][] }[] = [
+/** Where the foot of a page leads. */
+export const COLUMNS: { title: string; links: [string, string][] }[] = [
   { title: "Read", links: [["All surahs", `${HOME}#surahs`], ["Mushaf", "/mushaf"], ["Search", "/search"], ["Bookmarks", "/bookmarks"]] },
   { title: "Learn by heart", links: [["Vocabulary", "/learn"], ["Similar verses", "/mushtabihat"], ["Juz 30", "/juz/30"], ["Juz 29", "/juz/29"]] },
   {

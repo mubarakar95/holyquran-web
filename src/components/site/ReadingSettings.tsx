@@ -5,21 +5,13 @@ import { createPortal } from "react-dom";
 import { IconButton, Segments, SwitchRow, TINTS } from "@/components/glass/kit";
 import Qalam from "@/components/glass/Qalam";
 import { useTheme } from "@/components/glass/useTheme";
-import { auraStyle, type Theme } from "@/lib/aura";
+import { auraStyle } from "@/lib/aura";
 import { ARABIC_SIZES, MEANING_SIZES } from "@/lib/prefs";
 import { setPrefs, usePrefs } from "@/lib/reading";
+import { wearTheme } from "@/lib/theme";
 import { EDITIONS } from "@/lib/translations";
 import { RECITERS } from "@/lib/types";
 import { usePlayer } from "./Player";
-
-function wearTheme(theme: Theme) {
-  const { classList } = document.documentElement;
-  classList.remove("dark", "creme");
-  if (theme !== "light") classList.add(theme);
-  try {
-    localStorage.setItem("quran-theme", theme);
-  } catch {}
-}
 
 /** A button that opens the settings for reading on the site. */
 export default function ReadingSettings({ className = "" }: { className?: string }) {

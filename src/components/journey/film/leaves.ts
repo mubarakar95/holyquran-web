@@ -1,10 +1,9 @@
 import * as THREE from "three";
 import type { Moment } from "./garden";
-import { clear, drawing, studio, type Pen } from "./kit";
+import { clear, DISPLAY, drawing, studio, type Pen } from "./kit";
 import type { Lens } from "./stage";
 import { between, clamp, CLOUDS, DOOR, ease, lerp, some, through } from "./time";
 
-const FONT = `system-ui, -apple-system, "Segoe UI", sans-serif`;
 const RINGS = 26;
 const APART = 1.35;
 
@@ -33,10 +32,10 @@ function days() {
       pen.fillRect(0, 0, w, 74);
       pen.fillStyle = "#fff";
       pen.textAlign = "center";
-      pen.font = `700 25px ${FONT}`;
+      pen.font = `700 28px ${DISPLAY}`;
       pen.fillText("Today’s page", w / 2, 56);
       pen.fillStyle = "#33222c";
-      pen.font = `800 142px ${FONT}`;
+      pen.font = `700 150px ${DISPLAY}`;
       pen.fillText(`${(i % 31) + 1}`, w / 2, 214);
       pen.strokeStyle = "#33222c";
       pen.lineWidth = 6;
@@ -70,7 +69,7 @@ function written(notes: string[]) {
       pen.fillStyle = "#e8503f55";
       pen.fillRect(84, 0, 3, h);
       pen.fillStyle = "#33222c";
-      pen.font = `800 96px ${FONT}`;
+      pen.font = `700 104px ${DISPLAY}`;
       const lines = [""];
       for (const word of note.split(" ")) {
         const now = lines[lines.length - 1];

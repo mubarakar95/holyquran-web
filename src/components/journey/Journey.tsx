@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as Press } from "react";
+import { useCallback, useEffect, useRef, useState, type PointerEvent as Press } from "react";
 import { Bead, IconButton } from "@/components/glass/kit";
 import Qalam from "@/components/glass/Qalam";
 import { useMotion } from "@/components/landing/motion";
@@ -12,10 +12,12 @@ import { inSurahHref, surahHref } from "@/lib/search";
 import { SURAHS } from "@/lib/surahs";
 import type { Film } from "./film";
 import { clamp, CLOUDS, ease, END, STANDS, STATIONS } from "./film/time";
+import Foot from "./Foot";
 import Gate from "./Gate";
 import Hold from "./Hold";
 import { ride, type Ride } from "./ride";
 import Signs, { useDoors, type Door } from "./Signs";
+import Thread from "./Thread";
 import Words, { Letters, Pair } from "./Words";
 
 /** In the address of one who has reached the city, for coming back to it to be coming back to it. */
@@ -23,14 +25,15 @@ const CITY = "#city";
 const LAST = STATIONS.length - 1;
 const NOTES = ["Tomorrow, in shaa Allah.", "After the exams.", "When work slows down.", "This weekend, for sure.", "Next Ramadan.", "I knew this page once."];
 
-/** The parts are as wide as each other on the ruler, however long they are. */
+/** Where the rosettes of the thread are: as far from each other as they can be, with the city itself at its end. */
+const KNOTS = STATIONS.map((s, i) => (i === LAST ? END : s.at));
 const along = (t: number) => {
-  const i = Math.max(0, STATIONS.findLastIndex((s) => t >= s.at));
-  return (i + clamp((t - STATIONS[i].at) / ((STATIONS[i + 1]?.at ?? END) - STATIONS[i].at))) / STATIONS.length;
+  const i = clamp(KNOTS.findLastIndex((at) => t >= at), 0, LAST - 1);
+  return (i + clamp((t - KNOTS[i]) / (KNOTS[i + 1] - KNOTS[i]))) / LAST;
 };
 const moment = (share: number) => {
-  const i = Math.min(LAST, Math.floor(share * STATIONS.length));
-  return STATIONS[i].at + (share * STATIONS.length - i) * ((STATIONS[i + 1]?.at ?? END) - STATIONS[i].at);
+  const i = Math.min(LAST - 1, Math.floor(share * LAST));
+  return KNOTS[i] + (share * LAST - i) * (KNOTS[i + 1] - KNOTS[i]);
 };
 
 interface Props {
@@ -50,6 +53,7 @@ export default function Journey({ cover, easy, opening }: Props) {
   const signs = useRef<HTMLDivElement>(null);
   const ruler = useRef<HTMLElement>(null);
   const ring = useRef<HTMLButtonElement>(null);
+  const foot = useRef<HTMLElement>(null);
   const made = useRef<Film | null>(null);
   const going = useRef<Ride | null>(null);
   const calm = useRef(!full);
@@ -63,18 +67,23 @@ export default function Journey({ cover, easy, opening }: Props) {
   const [arrived, setArrived] = useState(false);
   const [waiting, setWaiting] = useState(false);
   const [picked, setPicked] = useState(0);
+  /** Whether the foot of the page is up, and whether it is under the top of the window. */
+  const [footed, setFooted] = useState(false);
+  const [under, setUnder] = useState(false);
   const [menu, setMenu] = useState(false);
   const doors = useDoors();
   const last = useLastRead();
+  const go = last ? { href: inSurahHref(last), label: `Continue at ${SURAHS[+last.split(":")[0] - 1].name}` } : { href: surahHref(1), label: "Start reading" };
   const { current, playing, toggle } = usePlayer();
 
   // The film: made once, and then drawn from where the ride has come to.
   useEffect(() => {
-    let [gone, frame, before, slow, clock, shown, stand, fade] = [false, 0, 0, 0, 0, -1, -1, 0];
-    let was = { part: -1, arrived: false, waiting: false };
+    let [gone, frame, before, slow, clock, shown, stand, fade, risen] = [false, 0, 0, 0, 0, -1, -1, 0, 0];
+    let was = { part: -1, arrived: false, waiting: false, footed: false, under: false };
     const view = pane.current!;
     const words = [...view.querySelectorAll<HTMLElement>("[data-from]")].map((el) => ({ el, from: +el.dataset.from!, to: +el.dataset.to!, at: -1 }));
     const veil = view.querySelector<HTMLElement>(".journey-veil")!;
+    const quay = foot.current!;
     const slider = ruler.current!.querySelector("input")!;
     const trip = (going.current = ride(view));
     const boards = [...signs.current!.querySelectorAll<HTMLElement>(".post")].map((el) => ({ el, board: el.querySelector<HTMLElement>(".post-board")!, more: el.querySelector<HTMLElement>(".post-more")!, id: +el.dataset.id!, stem: 0 }));
@@ -172,9 +181,17 @@ export default function Journey({ cover, easy, opening }: Props) {
         ruler.current!.style.setProperty("--t", along(t).toFixed(4));
         if (document.activeElement !== slider) slider.value = `${Math.round(along(t) * 1000)}`;
       }
-      const now = { part: Math.max(0, STATIONS.findLastIndex((s) => t >= s.at - 0.02)), arrived: t > END - 0.5, waiting: trip.open && trip.waiting };
+      if (trip.foot !== risen) {
+        risen = trip.foot;
+        quay.style.transform = `translate3d(0, ${-risen.toFixed(1)}px, 0)`;
+        // The city goes up behind it, but not as fast.
+        canvas.current!.style.transform = signs.current!.style.transform = risen ? `translate3d(0, ${(risen * -0.38).toFixed(1)}px, 0)` : "";
+      }
+      const now = { part: Math.max(0, STATIONS.findLastIndex((s) => t >= s.at - 0.02)), arrived: t > END - 0.5, waiting: trip.open && trip.waiting, footed: risen > Math.min(160, trip.depth / 2), under: view.clientHeight - risen < 96 };
       if (now.part !== was.part) setPart(now.part);
       if (now.waiting !== was.waiting) setWaiting(now.waiting);
+      if (now.footed !== was.footed) setFooted(now.footed);
+      if (now.under !== was.under) setUnder(now.under);
       if (now.arrived !== was.arrived) {
         setArrived(now.arrived);
         if (!now.arrived) {
@@ -209,8 +226,12 @@ export default function Journey({ cover, easy, opening }: Props) {
         setOpen(true);
         setGate(false);
       });
-    const sized = new ResizeObserver(() => made.current?.size(view.clientWidth, view.clientHeight));
+    const sized = new ResizeObserver(() => {
+      made.current?.size(view.clientWidth, view.clientHeight);
+      trip.depth = quay.offsetHeight;
+    });
     sized.observe(view);
+    sized.observe(quay);
     const theme = new MutationObserver(() => void made.current?.theme());
     theme.observe(document.documentElement, { attributeFilter: ["class"] });
     const point = (e: PointerEvent) => {
@@ -269,7 +290,7 @@ export default function Journey({ cover, easy, opening }: Props) {
   };
 
   return (
-    <div className="journey" data-open={open || undefined} data-motion={full ? "full" : "calm"} data-part={part} data-arrived={arrived || undefined} data-flat={flat || undefined} data-pointing={picked > 0 || undefined}>
+    <div className="journey" data-open={open || undefined} data-motion={full ? "full" : "calm"} data-part={part} data-arrived={arrived || undefined} data-flat={flat || undefined} data-footed={footed || undefined} data-under={under || undefined} data-pointing={picked > 0 || undefined}>
       <div ref={pane} className="journey-view">
         <canvas
           ref={canvas}
@@ -293,6 +314,7 @@ export default function Journey({ cover, easy, opening }: Props) {
             const d = drag.current;
             drag.current = null;
             if (!d || d.far > 8) return;
+            if (footed) return going.current?.raise(false);
             const id = unproject(e);
             into(doors.find((one) => one.id === id));
           }}
@@ -344,29 +366,19 @@ export default function Journey({ cover, easy, opening }: Props) {
         </main>
         <Hold ref={ring} on={waiting} onDown={hold} />
 
-        <div ref={signs} className="posts-view"><Signs doors={doors} on={arrived || flat} picked={picked} onPick={setPicked} onEnter={into} /></div>
+        <div ref={signs} className="posts-view"><Signs doors={doors} on={(arrived && !footed) || flat} picked={picked} onPick={setPicked} onEnter={into} /></div>
 
         <header className="journey-top">
           <Link href="/" className="wordmark glass"><span className="mark"><Qalam name="ornament" size={22} nuqta="var(--glow)" /></span><span>Quran <small>Easy Malayalam</small></span></Link>
-          <nav ref={ruler} aria-label="The journey" className="journey-ruler glass">
-            <span aria-hidden>
-              {Array.from({ length: 41 }, (_, i) => <i key={i} style={{ "--at": i / 40 } as CSSProperties} data-long={i % 8 ? undefined : ""} />)}
-              {STATIONS.map((s, i) => <b key={s.name} style={{ "--at": (i + 0.5) / STATIONS.length } as CSSProperties} data-on={(open && i === part) || undefined}>{s.name}</b>)}
-              <em />
-            </span>
-            <input type="range" min={0} max={1000} defaultValue={0} aria-label="Go to a part of the journey" aria-valuetext={STATIONS[part].name} onChange={(e) => going.current?.seek(moment(+e.target.value / 1000))} />
-          </nav>
+          <Thread ref={ruler} part={part} open={open} onSeek={(at) => going.current?.seek(moment(at))} />
           <span className="journey-side">
-            <span className="chip journey-lights" role="img" aria-label={`Part ${part + 1} of ${STATIONS.length}`}>
-              {STATIONS.map((s, i) => <svg key={s.name} viewBox="-10 -10 20 20" data-on={(open && i <= part) || undefined}><path d="M-6-6H6V6H-6ZM0-8.6 8.6 0 0 8.6-8.6 0Z" /></svg>)}
-            </span>
             <button type="button" className="chip journey-motion" aria-pressed={full} onClick={() => setFull(!full)} title="How much this page moves as you scroll">
               <Qalam name="layers" size={18} nuqta="var(--mid)" /> <span>Motion {full ? "on" : "off"}</span>
             </button>
           </span>
         </header>
 
-        <div className="journey-map" inert={!arrived}>
+        <div className="journey-map" inert={!arrived || footed}>
           <div className="journey-pad glass">
             <button type="button" className="icon-btn" aria-label="Nearer" title="Nearer" onClick={() => made.current?.city.nearer(1.35)}>+</button>
             <button type="button" className="icon-btn" aria-label="Farther" title="Farther" onClick={() => made.current?.city.nearer(1 / 1.35)}>−</button>
@@ -375,18 +387,21 @@ export default function Journey({ cover, easy, opening }: Props) {
           </div>
         </div>
 
-        <div className="journey-dock">
+        <div className="journey-dock" inert={footed}>
           <p className="journey-hint" aria-hidden data-on={(open && !gate && !waiting && part < LAST) || undefined}><i /> Scroll</p>
+          {arrived && <button type="button" className="journey-hint journey-below" data-on="" onClick={() => going.current?.raise(true)}><i /> More below</button>}
           {menu && (
             <nav aria-label="Site" className="journey-menu glass">
               {doors.map(({ href, label, icon }) => <Link key={href} href={href}><Bead icon={icon} size={38} /> {label}</Link>)}
             </nav>
           )}
           <div className="glass">
-            <Link href={last ? inSurahHref(last) : surahHref(1)} className="journey-go">{last ? `Continue at ${SURAHS[+last.split(":")[0] - 1].name}` : "Start reading"}</Link>
+            <Link href={go.href} className="journey-go">{go.label}</Link>
             <IconButton icon={menu ? "close" : "more"} label={menu ? "Close the menu" : "More places"} aria-expanded={menu} onClick={() => setMenu(!menu)} />
           </div>
         </div>
+
+        <Foot ref={foot} on={footed || flat} go={go} onBack={() => going.current?.raise(false)} onAgain={() => going.current?.seek(0)} />
 
         {gate && <Gate share={share} full={full} onOpen={enter} onMotion={setFull} onWipe={(...at) => made.current?.wipe(...at)} />}
       </div>

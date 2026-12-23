@@ -15,6 +15,9 @@ export function ride(view: HTMLElement) {
   let trip: { from: number; to: number; gone: number; long: number } | null = null;
   let leap: number | null = null;
   let idle = 0;
+  // When something last asked to move. A wheel still running from the way here does not run on past the end.
+  let asked = 0;
+  let landed = false;
   let finger: { id: number; x: number; y: number; speed: number; time: number; far: number } | null = null;
 
   const it = {
@@ -29,6 +32,10 @@ export function ride(view: HTMLElement) {
     down: false,
     /** From 0 to 1, how much a jump is hidden while it is made. */
     veil: 0,
+    /** How much of the foot of the page has come up over the city, in pixels, and how much there is of it. */
+    foot: 0,
+    footTo: 0,
+    depth: 0,
     get wall() {
       return HOLDS[it.passed] ?? END;
     },
@@ -42,15 +49,31 @@ export function ride(view: HTMLElement) {
       it.open = true;
       it.passed = HOLDS.length;
       it.now = it.to = END;
+      it.footTo = 0;
       it.veil = 1;
     },
     /** Lets you in. */
     enter: () => void (it.open = true),
     hold: (down: boolean) => void (it.down = down),
 
+    /** Brings up the foot of the page, or as much of it as there is room for, or puts it away. */
+    raise(up: boolean) {
+      if (up && it.to < END) it.seek(END);
+      it.footTo = up ? Math.min(it.depth, Math.max(view.clientHeight, it.footTo + 1)) : 0;
+    },
     /** Moves on, or back. At a hold, going on is as good as holding it. */
-    by(much: number) {
+    by(much: number, pixels = much * WHEEL, time = performance.now()) {
       if (!it.open || !much || leap !== null) return;
+      const rested = time - asked > 220;
+      asked = time;
+      if (it.footTo > 0 || (it.to >= END && much > 0 && !trip)) {
+        if (!it.footTo && (!rested || it.now < END - 0.05)) return;
+        it.footTo = clamp(it.footTo + pixels, 0, it.depth);
+        landed = !it.footTo;
+        return;
+      }
+      if (landed && !rested) return;
+      landed = false;
       if (trip && much < 0) it.to = it.now;
       if (trip && much > 0) return void (trip.gone += much * 0.6);
       trip = null;
@@ -70,6 +93,7 @@ export function ride(view: HTMLElement) {
     /** Puts you at a moment, as the ruler does. */
     seek(to: number) {
       it.open = true;
+      it.footTo = 0;
       it.passed = Math.max(it.passed, HOLDS.filter((h) => h < to - 0.01).length);
       trip = null;
       it.share = 0;
@@ -80,9 +104,14 @@ export function ride(view: HTMLElement) {
     },
 
     step(past: number, calm: boolean) {
+      it.footTo = Math.min(it.footTo, it.depth);
+      const up = it.foot > 0;
+      const rise = it.footTo - it.foot;
+      it.foot = Math.abs(rise) < 0.3 ? it.footTo : it.foot + rise * (1 - Math.exp(-past * (calm ? 26 : 11)));
       it.veil = clamp(it.veil + (leap === null ? -past * 2.4 : past * 5));
       if (leap !== null) {
-        if (it.veil < 1) return;
+        // The foot is put away first, since the scene that is jumped to may take a moment to come.
+        if (it.veil < 1 || up) return;
         it.now = it.to = leap;
         leap = null;
       }
@@ -127,7 +156,8 @@ export function ride(view: HTMLElement) {
     e.preventDefault();
     const line = e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? view.clientHeight : 1;
     const much = Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
-    it.by(clamp((much * line) / WHEEL, -0.45, 0.45));
+    const on = clamp((much * line) / WHEEL, -0.45, 0.45);
+    it.by(on, on * WHEEL, e.timeStamp);
   };
   const touch = (e: TouchEvent) => {
     const [t] = e.touches;
@@ -141,11 +171,12 @@ export function ride(view: HTMLElement) {
     // In the city, across turns it.
     const much = Math.abs(dy) > Math.abs(dx) * 0.8 ? dy / (view.clientHeight * 0.5) : 0;
     finger = { ...finger, x: t.clientX, y: t.clientY, time: e.timeStamp, far: finger.far + Math.abs(dy), speed: finger.speed * 0.6 + (much / past) * 0.4 };
-    if (finger.far > 6) it.by(much);
+    if (finger.far > 6) it.by(much, much && dy, e.timeStamp);
   };
   const lift = () => {
     // It goes on a little, as a page would.
-    if (finger && finger.far > 20) it.by(clamp(finger.speed * 260, -1.1, 1.1));
+    const on = finger ? clamp(finger.speed * 260, -1.1, 1.1) : 0;
+    if (finger && finger.far > 20) it.by(on, on * view.clientHeight * 0.5);
     finger = null;
   };
   const key = (e: KeyboardEvent) => {
@@ -157,7 +188,9 @@ export function ride(view: HTMLElement) {
     const by = { ArrowDown: 0.3, ArrowUp: -0.3, PageDown: 0.9, PageUp: -0.9, " ": e.shiftKey ? -0.9 : 0.9 }[e.key];
     if (by) it.by(by);
     else if (e.key === "Home") it.seek(0);
-    else if (e.key === "End") it.seek(END);
+    else if (e.key === "End" && it.to < END) it.seek(END);
+    else if (e.key === "End") it.raise(true);
+    else if (e.key === "Escape" && it.footTo) it.raise(false);
     else return;
     e.preventDefault();
   };

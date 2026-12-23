@@ -6,6 +6,7 @@ import { leaves } from "./leaves";
 import { sky } from "./look";
 import type { Lettering } from "./mushaf";
 import { shore } from "./shore";
+import { DISPLAY } from "./kit";
 import { stage, type Lens } from "./stage";
 import { BEHIND, BREAK, clamp, CLOUDS, ease } from "./time";
 
@@ -36,6 +37,13 @@ export async function film(canvas: HTMLCanvasElement, cast: Cast, told: (share: 
   };
   await share(0.05);
   await document.fonts.load(`100px ${cast.family}`, cast.cover + cast.opening.flatMap((s) => [s.name, ...s.ayahs]).join("")).catch(() => []);
+  // The words are drawn on paper and glass once, so their letters have to be here. They are not waited for forever.
+  for (let i = 0; i < 40; i++) {
+    // Nothing is found until the sheet that names the font is in.
+    const got = await Promise.race([document.fonts.load(`700 90px ${DISPLAY}`).catch(() => []), new Promise<null>((done) => setTimeout(done, 3000, null))]);
+    if (!got || got.length) break;
+    await new Promise((done) => setTimeout(done, 80));
+  }
   await share(0.12);
 
   const noise = grain();

@@ -10,6 +10,9 @@
   --core: #f0476a;
   --mid: #ff7d45;
   --glow: #ffd27a;
+  /* Its Latin was drawn to stand beside Arabic, as it does here. */
+  --display: "El Messiri", Georgia, serif;
+  --halo: #fff4ea;
   position: relative;
   color: var(--foreground);
   background: #fffaf3;
@@ -20,7 +23,8 @@ html.creme .journey {
 }
 html.dark .journey {
   --ink: #fff;
-  --ink-2: #c9b6ff;
+  --ink-2: #ffd9a0;
+  --halo: #3a2a86;
   background: #2b2070;
 }
 html:has(.journey:not([data-flat])),
@@ -36,7 +40,8 @@ html:has(.journey:not([data-flat])) body {
   position: fixed;
   inset: 0 0 auto;
   height: 100svh;
-  overflow: hidden;
+  /* Not hidden, which something that is focused could still scroll. */
+  overflow: clip;
   user-select: none;
   -webkit-user-select: none;
   touch-action: pinch-zoom;
@@ -86,13 +91,20 @@ html.dark .journey[data-part="4"] .journey-shade {
   color: var(--ink);
   pointer-events: none;
 }
-.say[data-pale] {
-  --ink: #fff;
-  --ink-2: #ffc9a4;
+/* A breath of the light around them, for the words to stand out from what drifts behind. */
+.say:has(.letters)::before {
+  position: absolute;
+  inset: -28% -16%;
+  z-index: -1;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--halo) 62%, transparent), transparent);
+  opacity: var(--on, 0);
+  content: "";
 }
-html.creme .say[data-pale] {
+.say[data-pale],
+html .journey .say[data-pale] {
   --ink: #fffaf0;
-  --ink-2: #ffd08e;
+  --ink-2: #ffcb80;
+  --halo: #1d0420;
 }
 .say[data-is="off"] {
   visibility: hidden;
@@ -101,8 +113,9 @@ html.creme .say[data-pale] {
   pointer-events: auto;
 }
 .say :is(h1, h2) {
-  font-weight: 750;
-  letter-spacing: -0.055em;
+  font-family: var(--display);
+  font-weight: 700;
+  letter-spacing: -0.02em;
   line-height: 0.92;
 }
 .great {
@@ -111,9 +124,9 @@ html.creme .say[data-pale] {
 }
 .little {
   display: block;
-  font-size: clamp(26px, min(5vw, 9.5svh), 98px);
-  font-weight: 600;
-  letter-spacing: -0.045em;
+  font-size: clamp(28px, min(5.4vw, 10svh), 104px);
+  font-weight: 500;
+  letter-spacing: -0.01em;
 }
 .pair > .little {
   margin-left: 0.9em;
@@ -149,11 +162,11 @@ html.creme .say[data-pale] {
   --turn: calc(var(--i) * (1 - var(--gone, 0)) + (var(--n) - 1 - var(--i)) * var(--gone, 0));
   --k: clamp(0, var(--on, 0) * (var(--n) + 5) / 5 - var(--turn) / 5, 1);
   display: inline-block;
-  margin: -0.16em -0.07em;
-  padding: 0.16em 0.07em;
+  margin: -0.24em -0.16em;
+  padding: 0.24em 0.16em;
   font-style: normal;
   color: transparent;
-  background: linear-gradient(172deg, var(--ink) 38%, var(--ink-2) 86%);
+  background: linear-gradient(172deg, var(--ink) 42%, var(--ink-2) 82%);
   -webkit-background-clip: text;
   background-clip: text;
   opacity: var(--k);
@@ -231,7 +244,7 @@ html.creme .say[data-pale] {
 .say-city h2 {
   font-size: clamp(32px, min(3.5vw, 7svh), 66px);
   font-weight: 700;
-  letter-spacing: -0.05em;
+  letter-spacing: -0.02em;
   line-height: 0.96;
 }
 .say-city h2 + p {
@@ -355,82 +368,134 @@ html.creme .say[data-pale] {
   color: inherit;
   background: var(--glass-small);
 }
-.journey-lights {
-  gap: 4px;
-}
-.journey-lights svg {
-  width: 13px;
-  fill: currentColor;
-  opacity: 0.22;
-  transition: opacity 0.6s, fill 0.6s;
-}
-.journey-lights [data-on] {
-  fill: #ff7d45;
-  opacity: 1;
-}
-html.dark .journey-lights [data-on] {
-  fill: #ffc56b;
-}
-.journey-ruler {
+.journey-thread {
+  --cloth: #8f7f8c;
   position: relative;
-  width: min(580px, 41vw);
-  height: 56px;
+  width: min(620px, 44vw);
+  height: 62px;
   border-radius: 100px;
 }
-.journey-ruler > span {
-  position: absolute;
-  inset: 0 30px;
+html.creme .journey-thread {
+  --cloth: #93816a;
 }
-.journey-ruler i {
+html.dark .journey-thread {
+  --cloth: #a79fc6;
+}
+.journey-thread > span {
   position: absolute;
-  top: 9px;
+  inset: 0 52px;
+}
+.thread {
+  position: absolute;
+  top: 22px;
+  right: 0;
+  left: 0;
+  height: 3px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--cloth) 42%, transparent);
+}
+/* What is behind you is wound with gold. */
+.thread-wound {
+  background: repeating-linear-gradient(115deg, #f7cf78 0 4px, #c98a1e 4px 6px);
+  transform: scaleX(var(--t, 0));
+  transform-origin: 0 50%;
+}
+.knot {
+  position: absolute;
+  top: 23px;
   left: calc(var(--at) * 100%);
-  width: 1px;
-  height: 6px;
-  background: currentColor;
-  opacity: 0.35;
 }
-.journey-ruler i[data-long] {
-  height: 11px;
-  opacity: 0.7;
-}
-.journey-ruler b {
+.knot svg {
   position: absolute;
-  bottom: 9px;
-  left: calc(var(--at) * 100%);
-  font-size: 13px;
+  top: -15px;
+  left: -15px;
+  width: 30px;
+  overflow: visible;
+  scale: 0.76;
+  transition: scale 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.knot[data-is="now"] svg {
+  scale: 1.16;
+}
+.knot :is(path, circle, text) {
+  transition: fill 0.5s, stroke 0.5s;
+}
+.knot path {
+  fill: var(--rest);
+  stroke: var(--cloth);
+  stroke-width: 1.4;
+}
+.journey-thread {
+  --rest: #fff7f3;
+}
+html.creme .journey-thread {
+  --rest: #fff8e8;
+}
+html.dark .journey-thread {
+  --rest: #37305c;
+}
+.knot circle {
+  fill: none;
+  stroke: transparent;
+}
+.knot text {
+  fill: var(--cloth);
+  font-size: 12px;
+  text-anchor: middle;
+}
+.knot[data-is] path {
+  fill: #e0a53a;
+  stroke: #a86f14;
+}
+.knot[data-is] circle {
+  fill: #0f6f69;
+  stroke: #ffe7b0;
+}
+.knot[data-is="now"] circle {
+  fill: #c33a2a;
+}
+.knot[data-is] text {
+  fill: #fff1cf;
+}
+.knot b {
+  position: absolute;
+  top: 16px;
+  font-family: var(--display);
+  font-size: 14px;
   font-weight: 600;
+  line-height: 20px;
   white-space: nowrap;
-  opacity: 0.66;
+  opacity: 0.8;
   translate: -50% 0;
   transition: opacity 0.3s;
 }
-.journey-ruler b[data-on] {
+.knot[data-is="now"] b {
+  font-weight: 700;
   opacity: 1;
 }
-/* Only the needle moves, so that what you press stays under the pointer. */
-.journey-ruler em {
+/* The needle that draws the thread on. */
+.journey-thread em {
   position: absolute;
-  top: 8px;
+  top: 18px;
   left: calc(var(--t, 0) * 100%);
   width: 11px;
   height: 11px;
   margin-left: -5.5px;
-  background: linear-gradient(135deg, var(--mid), var(--core));
-  box-shadow: 0 0 0 2px #ffffffd9;
+  background: linear-gradient(135deg, #fff6dc, #f0b548);
+  box-shadow: 0 0 0 1.5px #a86f14, 0 0 10px 2px #ffcf6e;
   rotate: 45deg;
 }
-.journey-ruler input {
+.journey-thread input {
   position: absolute;
-  inset: 0 22px;
-  width: calc(100% - 44px);
+  inset: 0 44px;
+  width: calc(100% - 88px);
   height: 100%;
   margin: 0;
   opacity: 0;
   cursor: pointer;
   touch-action: none;
 }
-.journey-ruler:has(input:focus-visible) {
+.journey-thread:has(input:focus-visible) {
   outline: 2px solid currentColor;
   outline-offset: 3px;
 }
@@ -504,6 +569,11 @@ html.dark .journey-lights [data-on] {
     translate: 0 5px;
     opacity: 0;
   }
+}
+.journey .journey-below {
+  min-height: 36px;
+  cursor: pointer;
+  pointer-events: auto;
 }
 .journey-menu {
   display: grid;
@@ -713,6 +783,227 @@ html .journey .post[data-picked] {
   font-size: 23px;
 }
 
+/* ---------------------------------------------------------------- the foot */
+
+.journey-foot {
+  --ground: #2f0b3a;
+  --gold: #ffd98f;
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  z-index: 6;
+  color: #fff3df;
+  user-select: text;
+  -webkit-user-select: text;
+}
+html.creme .journey-foot {
+  --ground: #43150c;
+}
+html.dark .journey-foot {
+  --ground: #120a35;
+}
+.foot-wall {
+  display: block;
+  margin-bottom: -1px;
+}
+.foot-wall pattern:first-child path {
+  fill: var(--ground);
+  stroke: var(--gold);
+  stroke-width: 1.4;
+}
+.foot-in {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 34px 24px;
+  padding: 40px clamp(22px, 5vw, 96px) 0;
+  background: var(--ground);
+}
+.foot-lead,
+.foot-light {
+  grid-column: 1 / -1;
+}
+.foot-lead h2 {
+  font-family: var(--display);
+  font-size: clamp(36px, 3.7vw, 60px);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.04;
+}
+.foot-lead h2 span {
+  white-space: nowrap;
+}
+.foot-lead p {
+  max-width: 34ch;
+  margin: 12px 0 20px;
+  font-size: 16px;
+  line-height: 1.5;
+}
+.foot-lead > span {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.foot-go,
+.foot-again {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 20px;
+  border-radius: 100px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.foot-go {
+  color: #3b0d1c;
+  background: linear-gradient(120deg, #fff3d6, #ffcf7d);
+}
+.foot-again {
+  box-shadow: inset 0 0 0 1.5px #ffd98f73;
+}
+.foot-again:hover {
+  background: #ffffff14;
+}
+.foot-in h3 {
+  margin-bottom: 8px;
+  color: var(--gold);
+  font-family: var(--display);
+  font-size: 19px;
+  font-weight: 600;
+}
+.foot-in nav {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+}
+.foot-in nav a {
+  padding: 6px 0;
+  font-size: 15px;
+  background: linear-gradient(var(--gold), var(--gold)) 0 calc(100% - 5px) / 0 1.5px no-repeat;
+  transition: background-size 0.3s;
+}
+.foot-in nav a:hover {
+  background-size: 100% 1.5px;
+}
+/* Three windows on the same view, one for each light. */
+.foot-light {
+  display: grid;
+  grid-template-columns: repeat(3, 72px);
+  gap: 0 10px;
+}
+.foot-light h3 {
+  grid-column: 1 / -1;
+}
+.foot-light button {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 4px 0;
+  border-radius: 14px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.foot-light svg {
+  width: 60px;
+  overflow: visible;
+  transition: translate 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.foot-light button:hover svg {
+  translate: 0 -3px;
+}
+.foot-frame {
+  fill: none;
+  stroke: #ffd98f66;
+  stroke-width: 1.6;
+}
+.foot-light [aria-pressed="true"] {
+  font-weight: 700;
+}
+.foot-light [aria-pressed="true"] .foot-frame {
+  stroke: var(--gold);
+  stroke-width: 4;
+}
+/* The name is as wide as the window, and stands in the ground up to its middle. */
+.foot-name {
+  height: 0.74em;
+  overflow: hidden;
+  color: transparent;
+  font-family: var(--display);
+  font-size: 10.4vw;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  text-align: center;
+  white-space: nowrap;
+  background: linear-gradient(#ffd98fd9, #ffd98f14 82%) text, var(--ground);
+  -webkit-background-clip: text, border-box;
+  padding-top: 26px;
+  box-sizing: content-box;
+}
+.journey .foot-back {
+  position: absolute;
+  top: 86px;
+  right: clamp(14px, 1.6vw, 26px);
+  width: 48px;
+  height: 48px;
+  color: #fff3df;
+}
+/* As it comes up, what is over the city makes way for it. */
+.journey-top,
+.journey-dock,
+.journey-map {
+  transition: opacity 0.3s;
+}
+.journey[data-footed] :is(.journey-dock, .journey-map, .say-city) {
+  opacity: 0;
+  pointer-events: none;
+}
+.journey[data-under] .journey-top {
+  visibility: hidden;
+  opacity: 0;
+}
+.journey[data-footed] .journey-view > canvas {
+  cursor: pointer;
+}
+body:has(.site-player) .foot-name {
+  padding-bottom: 84px;
+}
+@media (min-width: 720px) {
+  .foot-in {
+    grid-template-columns: repeat(4, auto);
+    justify-content: space-between;
+  }
+  .foot-lead {
+    grid-column: 1 / 3;
+  }
+  .foot-light {
+    grid-row: 1;
+    grid-column: 3 / -1;
+  }
+}
+@media (min-width: 1180px) {
+  .foot-in {
+    grid-template-columns: minmax(0, 23rem) repeat(4, auto) auto;
+    gap: 24px;
+    padding-top: 48px;
+    padding-right: clamp(80px, 6vw, 120px);
+  }
+  .foot-lead h2 span {
+    display: block;
+  }
+  .foot-lead,
+  .foot-light {
+    grid-row: auto;
+    grid-column: auto;
+  }
+  .foot-light {
+    align-content: start;
+  }
+}
+
 /* ---------------------------------------------------------------- the gate */
 
 .gate {
@@ -785,9 +1076,10 @@ html .journey .post[data-picked] {
 .gate-says {
   position: absolute;
   top: calc(100% + 10px);
-  font-size: clamp(21px, 3.2vmin, 30px);
+  font-family: var(--display);
+  font-size: clamp(24px, 3.7vmin, 36px);
   font-weight: 700;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.01em;
   white-space: nowrap;
 }
 .gate-foot {
@@ -826,7 +1118,7 @@ html .journey .post[data-picked] {
   color: var(--on-pill);
   background: var(--pill);
 }
-.journey:not([data-open]) :is(.journey-ruler, .journey-side, .journey-dock, .say) {
+.journey:not([data-open]) :is(.journey-thread, .journey-side, .journey-dock, .say) {
   opacity: 0;
   pointer-events: none;
 }
@@ -837,7 +1129,7 @@ html .journey .post[data-picked] {
   .journey-top {
     grid-template-columns: auto 1fr;
   }
-  .journey-ruler {
+  .journey-thread {
     grid-row: 2;
     grid-column: 1 / -1;
     justify-self: center;
@@ -863,18 +1155,14 @@ html .journey .post[data-picked] {
 }
 /* Where there is no room for all the names, there is the one that you are at. */
 @media (max-width: 639px), (min-width: 900px) and (max-width: 1279px) {
-  .journey-ruler b {
+  .knot b {
     opacity: 0;
   }
-  .journey-ruler b[data-on] {
-    left: 50%;
+  .knot[data-is="now"] b {
     opacity: 1;
   }
 }
 @media (max-width: 639px) {
-  .journey-lights {
-    display: none;
-  }
   .great {
     font-size: min(22vw, 20svh);
   }
@@ -930,8 +1218,24 @@ html .journey .post[data-picked] {
 }
 /* A phone on its side. */
 @media (max-height: 499px) {
-  .journey-ruler {
+  .journey-top {
+    grid-template-columns: auto 1fr auto;
+  }
+  .journey-thread {
+    grid-row: 1;
+    grid-column: 2;
+    width: min(420px, 100%);
+    height: 46px;
+  }
+  .journey-thread b {
     display: none;
+  }
+  .journey-thread > span {
+    inset: 0 30px;
+  }
+  .journey-thread input {
+    inset: 0 22px;
+    width: calc(100% - 44px);
   }
   .say-low-right {
     bottom: 84px;
@@ -945,8 +1249,8 @@ html .journey .post[data-picked] {
   .say-city h2 + p {
     display: none;
   }
-  .say-high-middle {
-    inset: 14px 200px auto;
+  .say.say-high-middle {
+    top: 62px;
   }
   .say:is(.say-high-middle, .say-middle) .great {
     font-size: 17.5svh;
@@ -998,7 +1302,7 @@ html.dark .journey[data-flat] {
   height: auto;
   min-height: 100svh;
 }
-.journey[data-flat] :is(.journey-view > canvas, .journey-ruler, .journey-side, .journey-shade, .journey-map, .journey-hint, .hold, .post > i) {
+.journey[data-flat] :is(.journey-view > canvas, .journey-thread, .journey-side, .journey-shade, .journey-map, .journey-hint, .hold, .post > i, .foot-back, .foot-again) {
   display: none;
 }
 .journey[data-flat] .journey-words {
@@ -1053,4 +1357,11 @@ html.dark .journey[data-flat] {
 }
 .journey[data-flat] .journey-dock {
   position: fixed;
+}
+.journey[data-flat] .journey-foot {
+  position: relative;
+  top: 0;
+}
+.journey[data-flat] .foot-name {
+  padding-bottom: 96px;
 }
