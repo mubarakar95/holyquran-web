@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState, type PointerEvent as Press } 
 import { Bead, IconButton } from "@/components/glass/kit";
 import Qalam from "@/components/glass/Qalam";
 import { useMotion } from "@/components/landing/motion";
+import Logo from "@/components/site/Logo";
 import { usePlayer } from "@/components/site/Player";
 import { ambient } from "@/lib/light";
 import { useLastRead } from "@/lib/reading";
@@ -379,7 +380,7 @@ export default function Journey({ pairs, cover, easy, opening }: Props) {
         <div ref={signs} className="posts-view"><Signs doors={doors} on={(arrived && !footed) || flat} picked={picked} onPick={setPicked} onEnter={into} /></div>
 
         <header className="journey-top glass">
-          <Link href="/" className="wordmark"><span className="mark"><Qalam name="ornament" size={22} nuqta="var(--glow)" /></span><span>Quran <small>Easy Malayalam</small></span></Link>
+          <Link href="/" className="wordmark"><Logo /></Link>
           <Thread ref={ruler} part={part} open={open} onSeek={(at) => going.current?.seek(moment(at))} />
           <span className="journey-side">
             <button type="button" className="chip journey-motion" aria-pressed={full} onClick={() => setFull(!full)} title="How much this page moves as you scroll">

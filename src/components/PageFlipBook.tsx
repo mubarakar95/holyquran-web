@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { TOTAL_PAGES } from "@/lib/types";
 import { prefetchPage } from "@/lib/qcf4";
+import { SITE_NAME } from "@/lib/site";
 
 interface PageFlipBookProps {
   currentPage: number;
@@ -160,7 +161,7 @@ export default function PageFlipBook({
             <div class="turn-cover-ornament">
               <div class="turn-cover-title-ar">المصحف الشريف</div>
               <div class="turn-cover-title-en">Holy Quran</div>
-              <div class="turn-cover-sub">Easy Malayalam</div>
+              <div class="turn-cover-sub">${SITE_NAME}</div>
             </div>
           `;
         } else if (i === TOTAL_TURN_PAGES) {

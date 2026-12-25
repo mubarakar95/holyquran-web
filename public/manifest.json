@@ -1,6 +1,6 @@
 {
-  "name": "Quran Easy Malayalam",
-  "short_name": "Quran Easy ML",
+  "name": "HolyQuran AI",
+  "short_name": "HolyQuran AI",
   "description": "Read and listen to the Holy Quran with Malayalam translation support",
   "start_url": "/home",
   "display": "standalone",
@@ -19,7 +19,7 @@
       "type": "image/png"
     },
     {
-      "src": "/icons/icon-512.png",
+      "src": "/icons/icon-maskable-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"

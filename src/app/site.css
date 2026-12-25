@@ -208,25 +208,41 @@ html.dark .site-footer {
 .wordmark {
   display: flex;
   align-items: center;
-  gap: 10px;
-  font-size: 17px;
-  font-weight: 700;
-  line-height: 1.15;
-  letter-spacing: -0.02em;
-  white-space: nowrap;
+  flex: none;
+  min-height: 44px;
+  padding-inline: 4px;
 }
-/* Lit from beneath by the light of what is open. */
-.mark {
-  display: grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
-  border-radius: 100px;
-  color: #fff;
-  background: radial-gradient(circle at 50% 118%, var(--glow), var(--mid) 34%, var(--core) 70%);
-  box-shadow: 0 5px 14px -5px var(--mid);
+/* The name, with the moon as its Q. */
+.logo {
+  display: block;
+  width: auto;
+  height: 34px;
+  color: #2b0a31;
+  fill: currentColor;
 }
-.wordmark small,
+.logo circle {
+  fill: #e8480f;
+}
+/* Room for the buttons beside it on a phone. */
+@media (max-width: 411px) {
+  .wordmark .logo {
+    height: 32px;
+  }
+}
+@media (max-width: 374px) {
+  .wordmark .logo {
+    height: 29px;
+  }
+}
+.logo-large {
+  height: clamp(50px, 5.2vw, 72px);
+}
+:is(.dark, .landing-foot) .logo {
+  color: #fff7ee;
+}
+:is(.dark, .landing-foot) .logo circle {
+  fill: #ffd36b;
+}
 .site-nav small {
   display: block;
   color: var(--muted);

@@ -1,9 +1,13 @@
 import { ImageResponse } from "next/og";
+import { LOGO } from "@/lib/logo";
 import { SITE_NAME } from "@/lib/site";
 
 export const alt = SITE_NAME;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
+
+const { cx, cy, r } = LOGO.light;
+const logo = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${LOGO.box}"><g fill="#2b0a31"><path d="${LOGO.letters}"/><g transform="${LOGO.at}"><path fill-rule="evenodd" d="${LOGO.moon}"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="#e8480f"/></g></g></svg>`;
 
 /** What is shown where a link to the site is shared. */
 export default function OpenGraphImage() {
@@ -15,14 +19,14 @@ export default function OpenGraphImage() {
           height: "100%",
           display: "flex",
           flexDirection: "column",
-          justifyContent: "flex-end",
-          padding: 80,
-          color: "#10261c",
-          background: "linear-gradient(135deg, #d6f5dd, #7fdcae 45%, #189a78)",
+          justifyContent: "center",
+          padding: 90,
+          color: "#2b0a31",
+          background: "linear-gradient(120deg, #c6cdff, #ffbfe0 45%, #ffd3b4)",
         }}
       >
-        <div style={{ fontSize: 92, letterSpacing: -4 }}>{SITE_NAME}</div>
-        <div style={{ fontSize: 38, marginTop: 12 }}>Read, search and listen in Arabic, English and Malayalam</div>
+        <img alt="" src={`data:image/svg+xml;utf8,${encodeURIComponent(logo)}`} width={900} height={226} />
+        <div style={{ fontSize: 38, marginTop: 26 }}>Read, search and listen in Arabic, English and Malayalam</div>
       </div>
     ),
     size,

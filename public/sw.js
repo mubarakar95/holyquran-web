@@ -1,4 +1,4 @@
-const CACHE_NAME = "quran-easy-v23";
+const CACHE_NAME = "quran-easy-v24";
 const PRECACHE_URLS = [
   "/home",
   "/mushaf",
@@ -10,6 +10,7 @@ const PRECACHE_URLS = [
   "/vocabulary.json",
   "/icons/icon-192.png",
   "/icons/icon-512.png",
+  "/icons/icon-maskable-512.png",
 ];
 
 self.addEventListener("install", (event) => {

@@ -6,12 +6,13 @@ import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import DotNumber from "@/components/glass/DotNumber";
 import { Bead } from "@/components/glass/kit";
 import Qalam, { type QalamName } from "@/components/glass/Qalam";
+import Logo from "@/components/site/Logo";
 import { usePlayer } from "@/components/site/Player";
 import { auraStyle, type AuraName } from "@/lib/aura";
 import { ambient } from "@/lib/light";
 import { useLastRead } from "@/lib/reading";
 import { inSurahHref, surahHref } from "@/lib/search";
-import { HOME, SITE_NAME } from "@/lib/site";
+import { HOME } from "@/lib/site";
 import { juzOfPage } from "@/lib/pages";
 import { SURAHS } from "@/lib/surahs";
 import { EDITIONS } from "@/lib/translations";
@@ -78,8 +79,7 @@ export default function Landing({ words, ayah, first, signs, pair, pairs }: Prop
     <div ref={root} id="top" className="landing" data-motion={full ? "full" : "calm"} style={auraStyle("clay")}>
       <header className="landing-bar glass">
         <a href="#top" className="wordmark">
-          <span className="mark"><Qalam name="ornament" size={23} nuqta="var(--glow)" /></span>
-          <span>Quran <small>Easy Malayalam</small></span>
+          <Logo />
         </a>
         <nav aria-label="Site" className="landing-places">
           {PLACES.map(([name, href]) => <Link key={href} href={href}>{name}</Link>)}
@@ -87,7 +87,7 @@ export default function Landing({ words, ayah, first, signs, pair, pairs }: Prop
         <button type="button" className="chip landing-motion" aria-pressed={full} onClick={() => setFull(!full)} title="How much this page moves as you scroll">
           <Qalam name="layers" size={18} nuqta="var(--mid)" /> <span>Motion {full ? "on" : "off"}</span>
         </button>
-        <Link href={HOME} className="landing-open">Open the Quran</Link>
+        <Link href={HOME} className="landing-open" aria-label="Open the Quran">Open<span>&nbsp;the Quran</span></Link>
       </header>
 
       <main>
@@ -253,7 +253,7 @@ export default function Landing({ words, ayah, first, signs, pair, pairs }: Prop
 
       <footer className="landing-foot">
         <div>
-          <p className="foot-name">{SITE_NAME}</p>
+          <Logo className="foot-name" />
           <p>The Quran in Arabic, English and Malayalam.</p>
           <Link href="/journey" prefetch={false}>Take the journey</Link>
           <Link href="/about" prefetch={false}>About and sources</Link>

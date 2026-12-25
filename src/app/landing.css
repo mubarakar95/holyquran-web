@@ -121,6 +121,11 @@ html.dark .landing .by-day {
     font-size: 13px;
   }
 }
+@media (max-width: 339px) {
+  .landing-open > span {
+    display: none;
+  }
+}
 @media (max-width: 639px) {
   .landing-motion {
     width: 44px;
@@ -1493,13 +1498,11 @@ a:hover .start-picture > i:not(.leaf):nth-child(3) { transform: rotateY(180deg) 
 .landing-foot > div {
   grid-column: 1 / -1;
 }
-.landing-foot > div > p:not(.foot-name) {
+.landing-foot > div > p {
   margin: 6px 0 14px;
 }
-.foot-name {
-  font-size: 24px;
-  font-weight: 700;
-  letter-spacing: -0.03em;
+.landing-foot .foot-name {
+  height: 52px;
 }
 .landing-foot nav {
   display: grid;

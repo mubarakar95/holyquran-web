@@ -7,6 +7,7 @@ import { IconButton, IconTile } from "@/components/glass/kit";
 import Qalam from "@/components/glass/Qalam";
 import { inMushaf, openMushafSettings } from "@/lib/mushaf";
 import { HOME } from "@/lib/site";
+import Logo from "./Logo";
 import ReadingSettings from "./ReadingSettings";
 import SearchBox from "./SearchBox";
 import SiteNav, { usePlaces } from "./SiteNav";
@@ -30,8 +31,7 @@ export default function SiteHeader() {
       <a href="#content" className="skip-link">Skip to content</a>
       <div className="site-bar">
         <Link href={HOME} className="wordmark">
-          <span className="mark"><Qalam name="ornament" size={23} nuqta="var(--glow)" /></span>
-          <span>Quran <small>Easy Malayalam</small></span>
+          <Logo />
         </Link>
         <SiteNav />
         <div className="site-tools">

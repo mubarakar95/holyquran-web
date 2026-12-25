@@ -1,4 +1,4 @@
-export const SITE_NAME = "Quran Easy Malayalam";
+export const SITE_NAME = "HolyQuran AI";
 
 export const SITE_DESCRIPTION =
   "Read, search and listen to the Holy Quran with English and Malayalam translations, word-by-word meanings, a 15-line mushaf and tools for learning it by heart.";
