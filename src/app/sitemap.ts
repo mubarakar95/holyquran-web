@@ -8,6 +8,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "",
     HOME,
     "/journey",
+    "/demo",
     "/mushaf",
     "/learn",
     "/mushtabihat",

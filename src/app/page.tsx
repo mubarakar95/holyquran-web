@@ -4,6 +4,7 @@ import { arabicOf, getAyahs, getWords, PAIRS } from "@/lib/quran";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 import { SURAHS } from "@/lib/surahs";
 import "./journey/journey.css";
+import "./phone.css";
 import "./landing.css";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
