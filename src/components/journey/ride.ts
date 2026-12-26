@@ -1,4 +1,4 @@
-import { clamp, ease, END, HOLDS } from "./film/time";
+import { clamp, ease, END as CITY, HOLDS } from "./film/time";
 
 /** How much wheel, in pixels, takes you one moment on. */
 const WHEEL = 640;
@@ -11,7 +11,7 @@ const TYPING = "input:not([type=range]), select, textarea, [contenteditable]";
  * the hold all move this one thing, and the page itself never scrolls, so
  * there is nothing for them to pull against.
  */
-export function ride(view: HTMLElement) {
+export function ride(view: HTMLElement, END = CITY) {
   let trip: { from: number; to: number; gone: number; long: number } | null = null;
   let leap: number | null = null;
   let idle = 0;
@@ -137,7 +137,10 @@ export function ride(view: HTMLElement) {
       const first = !it.passed;
       it.passed++;
       it.down = false;
-      it.travel(first ? 4.86 : 12, first ? 2.4 : 5.2);
+      // Where there is no city, the way through the clouds is the last of it.
+      if (first) it.travel(4.86, 2.4);
+      else if (END < CITY) it.travel(END, 6.8);
+      else it.travel(12, 5.2);
     },
 
     dispose() {

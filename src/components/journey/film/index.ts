@@ -8,7 +8,7 @@ import type { Lettering } from "./mushaf";
 import { shore } from "./shore";
 import { DISPLAY } from "./kit";
 import { stage, type Lens } from "./stage";
-import { BEHIND, BREAK, clamp, CLOUDS, ease } from "./time";
+import { BEHIND, BREAK, clamp, CLOUDS, ease, END, PAGE } from "./time";
 
 /** Where the first act stands while it is seen through the misted glass. */
 const BEFORE = 1.28;
@@ -18,6 +18,8 @@ const TURN = 7.4;
 export interface Cast extends Lettering {
   /** What people say, on the leaves that blow past. */
   notes: string[];
+  /** Whether it ends in the clouds, with no city under them. */
+  bare?: boolean;
 }
 
 /** Everything there is to see on the journey, from the misted glass to the city. */
@@ -148,7 +150,7 @@ export async function film(canvas: HTMLCanvasElement, cast: Cast, told: (share: 
   await share(0.92);
   // And everything is sent to the card once, out of sight.
   it.way = 1;
-  for (const t of [1.4, 3.3, 4.6, 6, 8.2, 10.2, 12.1, 17.4]) {
+  for (const t of [1.4, 3.3, 4.6, 6, 8.2, 10.2, 12.1, cast.bare ? PAGE : END]) {
     it.draw(t, 0, 0, 0);
     await rest();
   }

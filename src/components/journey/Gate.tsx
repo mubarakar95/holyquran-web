@@ -13,13 +13,15 @@ interface Props {
   /** The device is set to reduce motion. */
   quiet: boolean;
   onOpen: () => void;
+  /** Goes past the film, where there is a page behind it. */
+  onSkip?: () => void;
   onMotion: (full: boolean) => void;
   /** A finger on the glass, from one place in the window to the next. */
   onWipe: (x0: number, y0: number, x1: number, y1: number) => void;
 }
 
 /** The way in: a misted window, that a circle is drawn on. */
-export default function Gate({ share, full, quiet, onOpen, onMotion, onWipe }: Props) {
+export default function Gate({ share, full, quiet, onOpen, onSkip, onMotion, onWipe }: Props) {
   const ready = share >= 1;
   const pane = useRef<HTMLDivElement>(null);
   const ring = useRef<HTMLButtonElement>(null);
@@ -128,7 +130,7 @@ export default function Gate({ share, full, quiet, onOpen, onMotion, onWipe }: P
           ))}
         </div>
         <p>{!full ? "Pictures that fade from one to the next." : quiet ? "It moves as you scroll. Your device asks for less, which is Calm." : "The film moves as you scroll."}</p>
-        <Link href={HOME}>Go straight to the Quran</Link>
+        {onSkip ? <button type="button" onClick={onSkip}>Skip the film</button> : <Link href={HOME}>Go straight to the Quran</Link>}
       </div>
     </div>
   );

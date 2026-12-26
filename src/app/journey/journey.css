@@ -83,6 +83,27 @@ html.dark .journey[data-part="4"] .journey-shade {
   opacity: 1;
 }
 
+/* On the front page the clouds open, from the middle outward, on what is behind them. */
+.journey[data-away] {
+  pointer-events: none;
+}
+.journey[data-away] .journey-view {
+  --edge: calc(var(--parted, 0) * 150vmax);
+  -webkit-mask-image: radial-gradient(circle at 50% 54%, transparent calc(var(--edge) - 46vmax), #000 var(--edge));
+  mask-image: radial-gradient(circle at 50% 54%, transparent calc(var(--edge) - 46vmax), #000 var(--edge));
+}
+.journey[data-away] .journey-view > canvas {
+  transform: scale(calc(1 + var(--parted, 0) * 0.5));
+}
+.journey[data-away][data-motion="calm"] .journey-view {
+  opacity: calc(1 - var(--parted, 0));
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+.journey[data-away][data-motion="calm"] .journey-view > canvas {
+  transform: none;
+}
+
 /* --------------------------------------------------------------- the words */
 
 .say {
@@ -546,6 +567,18 @@ html.dark .journey-thread {
   font-size: 15px;
   font-weight: 600;
   background: var(--pill);
+}
+.journey-skip {
+  min-height: 48px;
+  padding: 0 clamp(12px, 3vw, 20px);
+  white-space: nowrap;
+  border-radius: 100px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.journey-skip:hover {
+  background: var(--track);
 }
 .journey-hint {
   display: flex;
@@ -1115,13 +1148,13 @@ body:has(.site-player) .foot-name {
   text-align: center;
   text-wrap: balance;
 }
-.gate-foot a {
+.gate-foot > :is(a, button) {
   padding: 8px 16px;
   font-size: 14px;
   font-weight: 600;
   opacity: 0.8;
 }
-.gate-foot a:hover {
+.gate-foot > :is(a, button):hover {
   opacity: 1;
 }
 .gate-motion {

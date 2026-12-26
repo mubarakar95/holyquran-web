@@ -14,7 +14,7 @@ import { inSurahHref, surahHref } from "@/lib/search";
 import { HOME } from "@/lib/site";
 import { SURAHS } from "@/lib/surahs";
 import type { Film } from "./film";
-import { clamp, CLOUDS, ease, END, STANDS, STATIONS } from "./film/time";
+import { clamp, CLOUDS, ease, END as CITY_END, PAGE, STANDS, STATIONS } from "./film/time";
 import Foot from "./Foot";
 import Gate from "./Gate";
 import Hold from "./Hold";
@@ -29,12 +29,12 @@ const LAST = STATIONS.length - 1;
 const NOTES = ["Tomorrow, in shaa Allah.", "After the exams.", "When work slows down.", "This weekend, for sure.", "Next Ramadan.", "I knew this page once."];
 
 /** Where the rosettes of the thread are: as far from each other as they can be, with the city itself at its end. */
-const KNOTS = STATIONS.map((s, i) => (i === LAST ? END : s.at));
-const along = (t: number) => {
+const knots = (end: number) => STATIONS.map((s, i) => (i === LAST ? end : s.at));
+const along = (t: number, KNOTS: number[]) => {
   const i = clamp(KNOTS.findLastIndex((at) => t >= at), 0, LAST - 1);
   return (i + clamp((t - KNOTS[i]) / (KNOTS[i + 1] - KNOTS[i]))) / LAST;
 };
-const moment = (share: number) => {
+const moment = (share: number, KNOTS: number[]) => {
   const i = Math.min(LAST - 1, Math.floor(share * LAST));
   return KNOTS[i] + (share * LAST - i) * (KNOTS[i + 1] - KNOTS[i]);
 };
@@ -47,12 +47,19 @@ interface Props {
   /** 54:17, which is what the answer rests on. */
   easy: { key: string; arabic: string; en: string; ml: string };
   opening: { name: string; ayahs: string[] }[];
+  /**
+   * Makes it the way into the page behind it, which the clouds open on instead
+   * of the city. Told as they begin to, and again when it is all gone.
+   */
+  onPage?: (gone: boolean) => void;
 }
 
 /** Why there is such a site, as a film that goes on as you scroll, and ends in a city that is the way into it. */
-export default function Journey({ pairs, cover, easy, opening }: Props) {
+export default function Journey({ pairs, cover, easy, opening, onPage }: Props) {
+  const bare = !!onPage;
+  const END = bare ? PAGE : CITY_END;
   const router = useRouter();
-  const [full, setFull, quiet] = useMotion(true);
+  const [full, setFull, quiet] = useMotion();
   const pane = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const signs = useRef<HTMLDivElement>(null);
@@ -64,6 +71,9 @@ export default function Journey({ pairs, cover, easy, opening }: Props) {
   const calm = useRef(!full);
   /** The building that you are on your way into. */
   const leaving = useRef<{ href: string; gone: number; sent: boolean } | null>(null);
+  const told = useRef(onPage);
+  /** How far it has gone out of the way of the page, once it has begun to. */
+  const parting = useRef(-1);
   const [share, setShare] = useState(0);
   const [flat, setFlat] = useState(false);
   const [open, setOpen] = useState(false);
@@ -76,22 +86,37 @@ export default function Journey({ pairs, cover, easy, opening }: Props) {
   const [footed, setFooted] = useState(false);
   const [under, setUnder] = useState(false);
   const [menu, setMenu] = useState(false);
+  const [away, setAway] = useState(false);
   const doors = useDoors();
   const last = useLastRead();
   const go = last ? { href: inSurahHref(last), label: `Continue at ${SURAHS[+last.split(":")[0] - 1].name}` } : { href: surahHref(1), label: "Start reading" };
   const { current, playing, toggle } = usePlayer();
 
+  useEffect(() => {
+    told.current = onPage;
+  }, [onPage]);
+  const skip = () => {
+    if (made.current) return void (parting.current = Math.max(0, parting.current));
+    told.current?.(false);
+    told.current?.(true);
+  };
+
   // The film: made once, and then drawn from where the ride has come to.
   useEffect(() => {
+    // One who has seen it in this tab is already on the page.
+    if (bare && document.documentElement.dataset.film === "off") return;
     let [gone, frame, before, slow, clock, shown, stand, fade, risen] = [false, 0, 0, 0, 0, -1, -1, 0, 0];
     let was = { part: -1, arrived: false, waiting: false, footed: false, under: false };
     const view = pane.current!;
     const words = [...view.querySelectorAll<HTMLElement>("[data-from]")].map((el) => ({ el, from: +el.dataset.from!, to: +el.dataset.to!, at: -1 }));
     const veil = view.querySelector<HTMLElement>(".journey-veil")!;
-    const quay = foot.current!;
+    const quay = foot.current;
+    const KNOTS = knots(END);
+    const stands = STANDS.filter((s) => s <= END);
+    let parted = false;
     const slider = ruler.current!.querySelector("input")!;
-    const trip = (going.current = ride(view));
-    const boards = [...signs.current!.querySelectorAll<HTMLElement>(".post")].map((el) => ({ el, board: el.querySelector<HTMLElement>(".post-board")!, more: el.querySelector<HTMLElement>(".post-more")!, id: +el.dataset.id!, stem: 0 }));
+    const trip = (going.current = ride(view, END));
+    const boards = [...(signs.current?.querySelectorAll<HTMLElement>(".post") ?? [])].map((el) => ({ el, board: el.querySelector<HTMLElement>(".post-board")!, more: el.querySelector<HTMLElement>(".post-more")!, id: +el.dataset.id!, stem: 0 }));
     /** Puts every sign over its building, or as near to that as the others leave room for. */
     const place = (film: Film, past: number) => {
       const [w, h] = [view.clientWidth, view.clientHeight];
@@ -138,10 +163,10 @@ export default function Journey({ pairs, cover, easy, opening }: Props) {
       let [scene, hidden] = [t, trip.veil];
       if (still) {
         // A calm film has one picture for each stand, and changes them by itself, for it never to rest half way.
-        const next = STANDS.reduce((best, s, k) => (Math.abs(s - t) < Math.abs(STANDS[best] - t) ? k : best), 0);
+        const next = stands.reduce((best, s, k) => (Math.abs(s - t) < Math.abs(stands[best] - t) ? k : best), 0);
         fade = clamp(fade + (next === stand ? -past * 3.2 : past * 5));
         if (fade === 1 || trip.veil === 1 || stand < 0) stand = next;
-        scene = STANDS[stand];
+        scene = stands[stand];
         hidden = Math.max(hidden, fade);
       } else {
         stand = -1;
@@ -160,7 +185,20 @@ export default function Journey({ pairs, cover, easy, opening }: Props) {
           film.city.leave();
         }
       }
-      signs.current!.style.opacity = trek ? (1 - ease(0, 0.35, trek.gone)).toFixed(2) : "";
+      if (bare) {
+        if (parting.current < 0 && t > END - 0.03 && !trip.veil) parting.current = 0;
+        if (parting.current >= 0) {
+          if (!parted) {
+            parted = true;
+            setAway(true);
+            told.current?.(false);
+          }
+          parting.current = Math.min(1, parting.current + past / (still ? 0.7 : 1.7));
+          view.style.setProperty("--parted", ease(0, 1, parting.current).toFixed(4));
+          if (parting.current === 1) return void told.current?.(true);
+        }
+      }
+      if (signs.current) signs.current.style.opacity = trek ? (1 - ease(0, 0.35, trek.gone)).toFixed(2) : "";
       veil.style.opacity = hidden.toFixed(3);
       clock += past * (still ? 0.6 : 1);
       if (trip.open && !still) {
@@ -182,16 +220,16 @@ export default function Journey({ pairs, cover, easy, opening }: Props) {
       ring.current!.style.setProperty("--share", trip.share.toFixed(3));
       if (Math.abs(t - shown) > 0.002) {
         shown = t;
-        ruler.current!.style.setProperty("--t", along(t).toFixed(4));
-        if (document.activeElement !== slider) slider.value = `${Math.round(along(t) * 1000)}`;
+        ruler.current!.style.setProperty("--t", along(t, KNOTS).toFixed(4));
+        if (document.activeElement !== slider) slider.value = `${Math.round(along(t, KNOTS) * 1000)}`;
       }
-      if (trip.foot !== risen) {
+      if (quay && trip.foot !== risen) {
         risen = trip.foot;
         quay.style.transform = `translate3d(0, ${-risen.toFixed(1)}px, 0)`;
         // The city goes up behind it, but not as fast.
         canvas.current!.style.transform = signs.current!.style.transform = risen ? `translate3d(0, ${(risen * -0.38).toFixed(1)}px, 0)` : "";
       }
-      const now = { part: Math.max(0, STATIONS.findLastIndex((s) => t >= s.at - 0.02)), arrived: t > END - 0.5, waiting: trip.open && trip.waiting, footed: risen > Math.min(160, trip.depth / 2), under: view.clientHeight - risen < 96 };
+      const now = { part: Math.max(0, STATIONS.findLastIndex((s) => t >= s.at - 0.02)), arrived: !bare && t > END - 0.5, waiting: trip.open && trip.waiting, footed: risen > Math.min(160, trip.depth / 2), under: view.clientHeight - risen < 96 };
       if (now.part !== was.part) setPart(now.part);
       if (now.waiting !== was.waiting) setWaiting(now.waiting);
       if (now.footed !== was.footed) setFooted(now.footed);
@@ -209,11 +247,11 @@ export default function Journey({ pairs, cover, easy, opening }: Props) {
     };
     const family = getComputedStyle(view.querySelector(".arabic")!).fontFamily;
     import("./film")
-      .then(({ film }) => film(canvas.current!, { family, cover, opening, notes: NOTES }, (n) => !gone && setShare(n)))
+      .then(({ film }) => film(canvas.current!, { family, cover, opening, notes: NOTES, bare }, (n) => !gone && setShare(n)))
       .then((film) => {
         if (gone) return film.dispose();
         made.current = film;
-        if (window.location.hash === CITY) {
+        if (!bare && window.location.hash === CITY) {
           film.way = 1;
           trip.arrive();
           setOpen(true);
@@ -225,6 +263,11 @@ export default function Journey({ pairs, cover, easy, opening }: Props) {
       .catch(() => {
         if (gone) return;
         trip.dispose();
+        // The page behind it is all there is to show.
+        if (bare) {
+          told.current?.(false);
+          return told.current?.(true);
+        }
         for (const w of words) w.el.inert = false;
         setFlat(true);
         setOpen(true);
@@ -234,11 +277,11 @@ export default function Journey({ pairs, cover, easy, opening }: Props) {
       made.current?.size(view.clientWidth, view.clientHeight);
       // One that is all the way up stays so as it grows, which it does to make room for the player.
       const whole = trip.footTo > 0 && trip.footTo >= trip.depth;
-      trip.depth = quay.offsetHeight;
+      trip.depth = quay?.offsetHeight ?? 0;
       if (whole) trip.footTo = trip.depth;
     });
     sized.observe(view);
-    sized.observe(quay);
+    if (quay) sized.observe(quay);
     const theme = new MutationObserver(() => void made.current?.theme());
     theme.observe(document.documentElement, { attributeFilter: ["class"] });
     const point = (e: PointerEvent) => {
@@ -255,7 +298,7 @@ export default function Journey({ pairs, cover, easy, opening }: Props) {
       made.current?.dispose();
       made.current = null;
     };
-  }, [cover, opening, router]);
+  }, [cover, opening, router, bare, END]);
 
   useEffect(() => {
     calm.current = !full;
@@ -300,8 +343,9 @@ export default function Journey({ pairs, cover, easy, opening }: Props) {
     leaving.current = { href: door.href, gone: 0, sent: false };
   };
 
+  const Main = bare ? "div" : "main";
   return (
-    <div className="journey" data-open={open || undefined} data-motion={full ? "full" : "calm"} data-part={part} data-arrived={arrived || undefined} data-flat={flat || undefined} data-footed={footed || undefined} data-under={under || undefined} data-pointing={picked > 0 || undefined}>
+    <div className="journey" data-open={open || undefined} data-motion={full ? "full" : "calm"} data-part={part} data-arrived={arrived || undefined} data-flat={flat || undefined} data-footed={footed || undefined} data-under={under || undefined} data-pointing={picked > 0 || undefined} data-away={away || undefined}>
       <div ref={pane} className="journey-view">
         <canvas
           ref={canvas}
@@ -335,7 +379,7 @@ export default function Journey({ pairs, cover, easy, opening }: Props) {
         <div className="journey-shade" aria-hidden />
         <div className="journey-veil" aria-hidden style={{ opacity: 0 }} />
 
-        <main className="journey-words">
+        <Main className="journey-words">
           <Words from={0.04} to={0.98} at="middle"><Pair first="You" then="meant" /></Words>
           <Words from={1.16} to={2.3} at="high-left"><Pair first="to" then="finish" /></Words>
           <Words from={1.42} to={2.3} at="low-right"><Pair first="the" then="Quran" /></Words>
@@ -349,7 +393,8 @@ export default function Journey({ pairs, cover, easy, opening }: Props) {
           <Words from={9.46} to={10.12} at="high-left" pale><Pair first="and that is" then="why" /></Words>
           <Words from={9.62} to={10.12} at="low-right" pale><Pair first="we made" then="this." /></Words>
 
-          <Words from={11.62} to={12.5} at="middle"><h2 className="great" data-long=""><Letters text="Introducing" /></h2></Words>
+          <Words from={bare ? 11.5 : 11.62} to={bare ? 12.58 : 12.5} at="middle"><h2 className="great" data-long=""><Letters text="Introducing" /></h2></Words>
+          {!bare && <>
           <Words from={12.56} to={13.62} at="middle">
             <Pair as="h1" first="The Quran," then="made easy." />
             <div className="journey-ayah">
@@ -374,14 +419,15 @@ export default function Journey({ pairs, cover, easy, opening }: Props) {
             <h2>Now, where to?</h2>
             <p><span className="by-mouse">Press a building to go in, or drag to look around.</span><span className="by-touch">Touch a building to go in, or swipe across to look around.</span></p>
           </Words>
-        </main>
+          </>}
+        </Main>
         <Hold ref={ring} on={waiting} onDown={hold} />
 
-        <div ref={signs} className="posts-view"><Signs doors={doors} on={(arrived && !footed) || flat} picked={picked} onPick={setPicked} onEnter={into} /></div>
+        {!bare && <div ref={signs} className="posts-view"><Signs doors={doors} on={(arrived && !footed) || flat} picked={picked} onPick={setPicked} onEnter={into} /></div>}
 
         <header className="journey-top glass">
           <Link href="/" className="wordmark"><Logo /></Link>
-          <Thread ref={ruler} part={part} open={open} onSeek={(at) => going.current?.seek(moment(at))} />
+          <Thread ref={ruler} part={part} open={open} to={bare ? "The Quran" : undefined} onSeek={(at) => going.current?.seek(moment(at, knots(END)))} />
           <span className="journey-side">
             <button type="button" className="chip journey-motion" aria-pressed={full} onClick={() => setFull(!full)} title="How much this page moves as you scroll">
               <Qalam name="layers" size={18} nuqta="var(--mid)" /> <span>Motion {full ? "on" : "off"}</span>
@@ -390,14 +436,14 @@ export default function Journey({ pairs, cover, easy, opening }: Props) {
           </span>
         </header>
 
-        <div className="journey-map" inert={!arrived || footed}>
+        {!bare && <div className="journey-map" inert={!arrived || footed}>
           <div className="journey-pad glass">
             <button type="button" className="icon-btn" aria-label="Nearer" title="Nearer" onClick={() => made.current?.city.nearer(1.35)}>+</button>
             <button type="button" className="icon-btn" aria-label="Farther" title="Farther" onClick={() => made.current?.city.nearer(1 / 1.35)}>−</button>
             <IconButton icon="chevronLeft" label="Turn left" onClick={() => made.current?.city.turn(Math.PI / 6)} />
             <IconButton icon="chevronRight" label="Turn right" onClick={() => made.current?.city.turn(-Math.PI / 6)} />
           </div>
-        </div>
+        </div>}
 
         <div className="journey-dock" inert={footed}>
           <p className="journey-hint" aria-hidden data-on={(open && !gate && !waiting && part < LAST) || undefined}><i /> Scroll</p>
@@ -409,13 +455,13 @@ export default function Journey({ pairs, cover, easy, opening }: Props) {
           )}
           <div className="glass">
             <Link href={go.href} className="journey-go">{go.label}</Link>
-            <IconButton icon={menu ? "close" : "more"} label={menu ? "Close the menu" : "More places"} aria-expanded={menu} onClick={() => setMenu(!menu)} />
+            {bare ? <button type="button" className="journey-skip" onClick={skip}>Skip the film</button> : <IconButton icon={menu ? "close" : "more"} label={menu ? "Close the menu" : "More places"} aria-expanded={menu} onClick={() => setMenu(!menu)} />}
           </div>
         </div>
 
-        <Foot ref={foot} on={footed || flat} pairs={pairs} full={full} onMotion={setFull} onBack={() => going.current?.raise(false)} onAgain={() => going.current?.seek(0)} />
+        {!bare && <Foot ref={foot} on={footed || flat} pairs={pairs} full={full} onMotion={setFull} onBack={() => going.current?.raise(false)} onAgain={() => going.current?.seek(0)} />}
 
-        {gate && <Gate share={share} full={full} quiet={quiet} onOpen={enter} onMotion={setFull} onWipe={(...at) => made.current?.wipe(...at)} />}
+        {gate && <Gate share={share} full={full} quiet={quiet} onOpen={enter} onSkip={bare ? skip : undefined} onMotion={setFull} onWipe={(...at) => made.current?.wipe(...at)} />}
       </div>
     </div>
   );

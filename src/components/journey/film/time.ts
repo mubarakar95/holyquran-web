@@ -8,6 +8,8 @@ export const DOOR = 10.4;
 /** Where the white of the door turns into cloud, and the way down to the city begins. */
 export const CLOUDS = 11.4;
 export const END = 17.4;
+/** Where the clouds open on the front page, which comes instead of the city there. */
+export const PAGE = 12.6;
 export const HOLDS = [BREAK, DOOR] as const;
 /** The city keeps a clock of its own, which is this far behind. */
 export const BEHIND = 3.4;

@@ -14,6 +14,8 @@ const ROSETTE = `M10 0${Array.from({ length: 12 }, (_, i) => {
 interface Props {
   part: number;
   open: boolean;
+  /** What it leads to, where that is not the city. */
+  to?: string;
   onSeek: (share: number) => void;
 }
 
@@ -22,7 +24,7 @@ interface Props {
  * much of it is wound is told to it as --t. The rosettes stay where they are,
  * so that what you press stays under the pointer.
  */
-const Thread = forwardRef<HTMLElement, Props>(function Thread({ part, open, onSeek }, ref) {
+const Thread = forwardRef<HTMLElement, Props>(function Thread({ part, open, to, onSeek }, ref) {
   return (
     <nav ref={ref} aria-label="The journey" className="journey-thread">
       <span aria-hidden>
@@ -36,7 +38,7 @@ const Thread = forwardRef<HTMLElement, Props>(function Thread({ part, open, onSe
               <circle r="7.6" />
               <text y="4.2" className="arabic">{(i + 1).toLocaleString("ar-EG")}</text>
             </svg>
-            <b>{s.name}</b>
+            <b>{i === LAST && to ? to : s.name}</b>
           </span>
         ))}
       </span>

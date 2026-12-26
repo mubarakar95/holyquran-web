@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import Landing from "@/components/landing/Landing";
-import { alike, arabicOf, getAyahs, getWords, placeOf } from "@/lib/quran";
+import { arabicOf, getAyahs, getWords, PAIRS } from "@/lib/quran";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
+import { SURAHS } from "@/lib/surahs";
+import "./journey/journey.css";
+import "./landing.css";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
@@ -13,14 +16,8 @@ const PAIR = [[12, 22], [28, 14]] as const;
 /** Without the marks that change with what comes after a word. */
 const bare = (word: string) => word.replace(/[\u0653\u06d6-\u06ed]/g, "");
 
-/** What can be seen in the world, and the ayah that names it. */
-const SIGNS = [
-  { image: "mountains", surah: 78, ayah: 7 },
-  { image: "seas", surah: 55, ayah: 19 },
-  { image: "stars", surah: 37, ayah: 6 },
-  { image: "moon-stations", surah: 36, ayah: 39 },
-  { image: "palms", surah: 50, ayah: 10 },
-] as const;
+/** Whether the film has been seen in this tab, told to landing.css before anything is drawn. */
+const FILM_SCRIPT = `try{if(sessionStorage.getItem("film-seen"))document.documentElement.dataset.film="off"}catch(e){}`;
 
 const one = async (surah: number, number: number) => {
   const [{ key, arabic, en, ml }] = await getAyahs(surah, number, number);
@@ -28,12 +25,12 @@ const one = async (surah: number, number: number) => {
 };
 
 export default async function FirstPage() {
-  const [ayah, first, ...signs] = await Promise.all([one(...WORDS), one(112, 1), ...SIGNS.map((s) => one(s.surah, s.ayah))]);
+  const [ayah, first, easy, fatihah, baqarah] = await Promise.all([one(...WORDS), one(112, 1), one(54, 17), getAyahs(1), getAyahs(2, 1, 5)]);
   const words = getWords(...WORDS) ?? [];
   const texts = PAIR.map(([surah, number]) => arabicOf(surah, number).split(" "));
   const pair = PAIR.map(([surah, number], i) => {
     const others = new Set(texts[1 - i].map(bare));
-    return { surah, ayah: number, place: placeOf(surah, number), words: texts[i].map((text) => ({ text, only: !others.has(bare(text)) })) };
+    return { surah, ayah: number, words: texts[i].map((text) => ({ text, only: !others.has(bare(text)) })) };
   });
   return (
     <>
@@ -49,7 +46,18 @@ export default async function FirstPage() {
           }),
         }}
       />
-      <Landing words={words} ayah={ayah} first={first} signs={signs.map((s, i) => ({ ...s, image: SIGNS[i].image }))} pair={pair} pairs={alike()} />
+      <script dangerouslySetInnerHTML={{ __html: FILM_SCRIPT }} />
+      <noscript><style>{".film-over{display:none}"}</style></noscript>
+      <Landing
+        words={words}
+        ayah={ayah}
+        first={first}
+        easy={easy}
+        pair={pair}
+        pairs={PAIRS}
+        cover={arabicOf(56, 77)}
+        opening={[fatihah, baqarah].map((ayahs, i) => ({ name: SURAHS[i].arabic, ayahs: ayahs.map((a) => a.arabic) }))}
+      />
     </>
   );
 }

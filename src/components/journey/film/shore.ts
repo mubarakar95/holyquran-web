@@ -27,8 +27,11 @@ const [FX, FY, FZ, TX, TY, TZ, WIDE] = [line((k) => k.from[0]), line((k) => k.fr
 export interface View { x: number; z: number; near: number; turn: number; tilt: number }
 const REST: View = { x: 0, z: 0, near: 1, turn: 0, tilt: 0 };
 
+/** What stands for the city where there is none. */
+const NOWHERE = () => ({ group: new THREE.Group(), buildings: [], light() {}, theme() {}, update() {}, shining: { value: 0 }, strong: { value: 0 } }) as ReturnType<typeof city>;
+
 /** The last act: down through the clouds, to a city with a building for each place of the site. */
-export function shore(renderer: THREE.WebGLRenderer, cast: Pick<Lettering, "opening" | "family">) {
+export function shore(renderer: THREE.WebGLRenderer, cast: Pick<Lettering, "opening" | "family"> & { bare?: boolean }) {
   const scene = new THREE.Scene();
   const haze = new THREE.FogExp2("#fff", 0.0022);
   scene.fog = haze;
@@ -59,7 +62,7 @@ export function shore(renderer: THREE.WebGLRenderer, cast: Pick<Lettering, "open
   }
   const mist = clouds(low);
   over.uniforms.uPuff.value = mist.uniforms.uPuff.value = texture;
-  const island = city(cast);
+  const island: ReturnType<typeof city> = cast.bare ? NOWHERE() : city(cast);
   scene.add(around.group, over.mesh, mist.mesh, island.group);
 
   let [dark, creme, shaded] = [false, false, false];

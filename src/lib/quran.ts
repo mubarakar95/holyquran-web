@@ -4,7 +4,7 @@ import pages from "../../public/verse-page-map.json";
 import words from "../../public/malayalam-wbw.json";
 import mushtabihat from "../../public/mushtabihat.json";
 import { shareInBuild } from "./build-share";
-import { globalAyah, SURAHS } from "./surahs";
+import { SURAHS } from "./surahs";
 import { EDITIONS, type Lang } from "./translations";
 import { groupAyahWords } from "./word-groups";
 
@@ -155,9 +155,3 @@ export function pairOfTheDay() {
 }
 
 export const PAIRS = mushtabihat.pairs.length;
-
-/** Where an ayah stands in the whole Quran, from 0 to 1. */
-export const placeOf = (surah: number, ayah: number) => +(globalAyah(surah, ayah) / 6236).toFixed(4);
-/** The two places of every similar pair. */
-export const alike = () =>
-  mushtabihat.pairs.map(({ ayah1, ayah2 }) => [ayah1, ayah2].map((key) => placeOf(...(key.split(":").map(Number) as [number, number]))) as [number, number]);

@@ -10,7 +10,7 @@ interface Props {
   full: boolean;
 }
 
-/** An ayah standing in the desert. Each word can be pressed for its meaning. */
+/** An ayah standing on the wall of the garden. Each word can be pressed for its meaning. */
 export default function Letters({ words, ayah, full }: Props) {
   const [at, setAt] = useState(words.length - 1);
   const place = useRef<HTMLDivElement>(null);
@@ -40,8 +40,8 @@ export default function Letters({ words, ayah, full }: Props) {
   }, [words]);
 
   return (
-    <div className="letters" ref={place}>
-      <div className="letters-view">
+    <div className="stones" ref={place}>
+      <div className="stones-view">
         <Stage scene={letters} state={state} full={full} sharp={2} />
         <p lang="ar" dir="rtl" className="arabic">
           {words.map((w, i) => (
@@ -58,7 +58,7 @@ export default function Letters({ words, ayah, full }: Props) {
           ))}
         </p>
       </div>
-      <div className="letters-said glass-card">
+      <div className="stones-said glass-card">
         <p key={at} lang="ml" className="words-meaning" aria-live="polite">{words[at]?.ml}</p>
         <p>{ayah.en}</p>
         <p lang="ml">{ayah.ml}</p>
