@@ -58,8 +58,8 @@ async function fetchPageJson(page: number): Promise<PageData2> {
 
   const urls = [
     `/api/qcf4/${padded}`,
-    `${RAW_BASE}/pages/${padded}.json`,
     `${CDN_URL}/pages/${padded}.json`,
+    `${RAW_BASE}/pages/${padded}.json`,
   ];
 
   let data: PageData2 | null = null;
@@ -101,16 +101,9 @@ export async function fetchPageData(page: number): Promise<PageData2> {
 
 const fontPromises = new Map<string, Promise<void>>();
 
+/** Only what was loaded here counts: document.fonts.check() is also true of a font that it has never heard of. */
 export function isFontLoaded(fontName: string): boolean {
-  if (fontCache.has(fontName)) return true;
-  if (typeof document !== "undefined" && document.fonts) {
-    try {
-      return document.fonts.check(`12px "${fontName}"`);
-    } catch {
-      return false;
-    }
-  }
-  return false;
+  return fontCache.has(fontName) && (fontName !== "QCF4_Hafs_01" || fontCache.has("QCF4_QBSML"));
 }
 
 export function getCachedPageData(page: number): PageData2 | null {
@@ -159,8 +152,8 @@ async function loadSingleFont(fontName: string): Promise<void> {
 
     const suffix = fontName === "QCF4_QBSML" ? "" : "_W";
     const fontUrls = [
-      `${RAW_BASE}/fonts-woff2/${fontName}${suffix}.woff2`,
       `${CDN_URL}/fonts-woff2/${fontName}${suffix}.woff2`,
+      `${RAW_BASE}/fonts-woff2/${fontName}${suffix}.woff2`,
     ];
 
     let loaded = false;
@@ -172,7 +165,7 @@ async function loadSingleFont(fontName: string): Promise<void> {
           { style: "normal", weight: "normal", display: "block" }
         );
 
-        await withTimeout(fontFace.load(), 6000, `Font load ${fontName}`);
+        await withTimeout(fontFace.load(), 25000, `Font load ${fontName}`);
         document.fonts.add(fontFace);
         fontCache.add(fontName);
         loaded = true;
@@ -193,9 +186,8 @@ async function loadSingleFont(fontName: string): Promise<void> {
       }
     }
 
-    if (!loaded) {
-      fontCache.add(fontName);
-    }
+    // Without its font a page is nothing but boxes, so whoever asked has to know.
+    if (!loaded) throw new Error(`Font ${fontName} did not load`);
   })().finally(() => {
     fontPromises.delete(fontName);
   });

@@ -11,8 +11,8 @@ export async function GET(
   const padded = page.padStart(3, "0");
 
   const urls = [
-    `${RAW_BASE}/pages/${padded}.json`,
     `${CDN_URL}/pages/${padded}.json`,
+    `${RAW_BASE}/pages/${padded}.json`,
   ];
 
   for (const url of urls) {

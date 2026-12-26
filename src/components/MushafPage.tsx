@@ -586,11 +586,6 @@ function MushafPageInner({
         }
       }
       setFontReady(allLoaded);
-      if (!allLoaded) {
-        Promise.all([...fonts].map((f) => loadPageFont(f).catch(() => {}))).then(() => {
-          if (!cancelled) setFontReady(true);
-        });
-      }
     } else {
       setLoading(true);
       setFontReady(false);
@@ -613,7 +608,10 @@ function MushafPageInner({
             if (word.font) fonts.add(word.font);
           }
         }
-        await Promise.all([...fonts].map((f) => loadPageFont(f).catch(() => {})));
+        const load = () => Promise.all([...fonts].map(loadPageFont));
+        await load().catch(load).catch(() => {
+          throw new Error("The lettering of this page did not load. Please check your connection and try again.");
+        });
         if (!cancelled) {
           setFontReady(true);
         }
