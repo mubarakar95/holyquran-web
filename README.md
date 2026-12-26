@@ -2,7 +2,7 @@
 
 A website for reading, hearing and memorising the Quran, with English and Malayalam translations.
 
-**[Open the site](https://www.holyquran.si)** · **[Try the mobile UI](https://www.holyquran.si/demo)** · **[Watch the 3D film](https://www.holyquran.si/journey)**
+**[Open the site](https://www.holyquran.si)** · **[Try the app in your browser](https://www.holyquran.si/demo)** · **[Watch the 3D film](https://www.holyquran.si/journey)**
 
 ![The landing page: a palace courtyard at dawn with a phone showing the site](docs/images/landing.webp)
 
@@ -93,6 +93,7 @@ src/components/journey   The film
 src/components/landing   The landing page
 src/lib                  Quran data, search, progress and themes
 public                   Data files, artwork and the service worker
+public/app               The HolyQuran app, a Flutter project, built for the demo page
 scripts                  Tools that prepare the data
 ```
 

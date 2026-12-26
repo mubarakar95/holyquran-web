@@ -5,8 +5,8 @@ import "../phone.css";
 import "./demo.css";
 
 export const metadata: Metadata = {
-  title: "Mobile UI demo",
-  description: "HolyQuran as it is on a phone, running live: tap it, scroll it and play it.",
+  title: "App demo",
+  description: "The HolyQuran app running live in the browser: tap it, scroll it and play it.",
   alternates: { canonical: "/demo" },
 };
 

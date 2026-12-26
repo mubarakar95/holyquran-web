@@ -1,4 +1,4 @@
-/* The site on a phone, live, in the garden of the first page. */
+/* The app on a phone, live, in the garden of the first page. */
 
 .demo {
   position: relative;
@@ -227,17 +227,14 @@ html.dark .demo h1 {
     color: inherit;
     opacity: 0.8;
   }
-  .demo-own {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 40px;
-    margin-top: 4px;
-    padding: 0 16px;
-    border-radius: 100px;
+  .demo-wait {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    color: var(--muted);
     font-size: 14px;
     font-weight: 600;
-    background: var(--glass-top);
   }
 }
 /* Two columns where three are too many. */

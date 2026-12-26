@@ -4,38 +4,32 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Bead, Segments } from "@/components/glass/kit";
-import Qalam, { type QalamName } from "@/components/glass/Qalam";
+import type { QalamName } from "@/components/glass/Qalam";
 import Logo from "@/components/site/Logo";
 import { auraStyle, type Theme } from "@/lib/aura";
 import { HOME } from "@/lib/site";
 import { THEMES, wearTheme } from "@/lib/theme";
-import { RECITERS } from "@/lib/types";
 
-/** The places of the tour. `shot` is its picture in public/landing/screens, for where the live phone has no room. */
-const STOPS: { icon: QalamName; name: string; note: string; href: string; within: RegExp; shot?: string }[] = [
-  { icon: "ornament", name: "Surahs", note: "Where you left off, and all 114", href: HOME, within: /^\/home/ },
-  { icon: "play", name: "Read and listen", note: "Ayah by ayah, with its meaning", href: "/surah/54#54:17", within: /^\/surah/, shot: "read" },
-  { icon: "mushaf", name: "The mushaf", note: "The printed page, line for line", href: "/page/604", within: /^\/(page|mushaf)/, shot: "mushaf" },
-  { icon: "cards", name: "Learn the words", note: "Flash cards and quizzes", href: "/learn", within: /^\/learn/, shot: "learn" },
-  { icon: "compare", name: "Similar verses", note: "Practice in telling them apart", href: "/mushtabihat", within: /^\/mushtabihat/, shot: "pairs" },
-  { icon: "search", name: "Search", note: "Arabic, English and Malayalam", href: "/search?q=mercy", within: /^\/search/ },
+/** The app itself, built for the browser by its tool/build_web_demo.sh. */
+const APP = "/app/index.html";
+
+/** The places of the tour. `shot` is its picture in public/landing/app, for where the live phone has no room. */
+const STOPS: { icon: QalamName; name: string; note: string; screen: string; shot?: true }[] = [
+  { icon: "ornament", name: "Hifz home", note: "What to learn and review today", screen: "hifz", shot: true },
+  { icon: "check", name: "Your plan", note: "Lessons a day, and when you finish", screen: "plan", shot: true },
+  { icon: "play", name: "Read and listen", note: "Ayah by ayah, word by word", screen: "words", shot: true },
+  { icon: "mushaf", name: "The mushaf", note: "The printed page, line for line", screen: "mushaf", shot: true },
+  { icon: "cards", name: "Learning path", note: "From the first lesson to the last", screen: "path", shot: true },
+  { icon: "compare", name: "Similar ayahs", note: "Practice in telling them apart", screen: "pairs" },
 ];
 const FACTS = (pairs: number): [string, string][] => [
-  ["604", "mushaf pages, drawn as text and not as pictures"],
-  [`${RECITERS.length}`, "reciters, with repeat and speed"],
+  ["604", "mushaf pages, drawn as shapes and not as pictures"],
+  ["25", "languages for the meaning"],
+  ["10", "reciters, with repeat and speed"],
   [`${pairs}`, "pairs of ayahs that are easily mixed up"],
-  ["3", "themes, on every screen"],
 ];
-const MADE = ["Next.js", "React", "TypeScript", "Tailwind CSS", "three.js", "Supabase"];
+const MADE = ["Flutter", "Dart", "Riverpod", "GLSL shaders", "ONNX Runtime", "Supabase"];
 const NAMES: Record<Theme, string> = { light: "Light", creme: "Creme", dark: "Dark" };
-
-/** What a phone does that a frame does not: it keeps clear of the status bar, and shows no scrollbars. */
-const AS_PHONE = `
-  .site-bar { height: 104px !important; padding-top: 44px !important; }
-  .site[data-whole] > .desk { padding-top: 52px !important; }
-  * { scrollbar-width: none !important; }
-  *::-webkit-scrollbar { display: none !important; }
-`;
 
 const ROOM = "(min-width: 768px) and (min-height: 560px)";
 const watchRoom = (tell: () => void) => {
@@ -50,12 +44,12 @@ const watchTheme = (tell: () => void) => {
 };
 const worn = (): Theme => THEMES.find((t) => document.documentElement.classList.contains(t)) ?? "light";
 
-/** The site on a phone, live, for someone who is being shown it. */
+/** The app on a phone, live, for someone who is being shown it. */
 export default function Demo({ pairs }: { pairs: number }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const room = useSyncExternalStore(watchRoom, () => window.matchMedia(ROOM).matches, () => false);
   const theme = useSyncExternalStore(watchTheme, worn, () => "light" as Theme);
-  const [path, setPath] = useState("");
+  const [screen, setScreen] = useState(STOPS[0].screen);
   const [ready, setReady] = useState(false);
 
   // It is laid out as wide as a phone is, and then made to fit.
@@ -67,41 +61,31 @@ export default function Demo({ pairs }: { pairs: number }) {
     return () => fit.disconnect();
   }, [room]);
 
-  // The page in the phone goes from place to place by itself, and says nothing of it.
-  useEffect(() => {
-    if (!room) return;
-    const look = setInterval(() => {
-      const at = frame.current?.contentWindow?.location;
-      if (at && at.protocol !== "about:") setPath(at.pathname + at.search + at.hash);
-    }, 400);
-    return () => clearInterval(look);
-  }, [room]);
+  const tell = (order: { screen?: string; theme?: Theme }) => frame.current?.contentWindow?.postMessage(order, location.origin);
 
-  const go = (href: string) => {
-    const page = frame.current?.contentWindow;
-    if (!page) return;
-    // An address that differs only after its # would not be loaded again.
-    if (page.location.pathname === href.split(/[?#]/)[0]) {
-      page.location.replace(href);
-      page.location.reload();
-    } else page.location.replace(href);
-    setReady(false);
+  // The app says when it has started. It is shown once it has the theme of this page.
+  useEffect(() => {
+    let shown: ReturnType<typeof setTimeout>;
+    const hear = (e: MessageEvent) => {
+      if (e.origin !== location.origin || e.source !== frame.current?.contentWindow || e.data?.app !== "ready") return;
+      tell({ theme: worn(), screen: STOPS[0].screen });
+      setScreen(STOPS[0].screen);
+      shown = setTimeout(() => setReady(true), 700);
+    };
+    window.addEventListener("message", hear);
+    return () => {
+      clearTimeout(shown);
+      window.removeEventListener("message", hear);
+    };
+  }, []);
+
+  const go = (next: string) => {
+    tell({ screen: next });
+    setScreen(next);
   };
   const wear = (next: Theme) => {
     wearTheme(next);
-    const page = frame.current?.contentWindow;
-    if (!page) return;
-    // It reads its theme as it opens.
-    setReady(false);
-    page.location.reload();
-  };
-  const loaded = () => {
-    const page = frame.current?.contentDocument;
-    if (!page?.head) return;
-    const style = page.createElement("style");
-    style.textContent = AS_PHONE;
-    page.head.append(style);
-    setReady(true);
+    tell({ theme: next });
   };
 
   return (
@@ -117,8 +101,8 @@ export default function Demo({ pairs }: { pairs: number }) {
 
       <main className="demo-in">
         <section className="demo-words glass">
-          <h1>The mobile UI, live.</h1>
-          <p>{room ? "This is not a video. The phone runs the real site, so tap it, scroll it and press play." : "These are the real screens. Press one to open it here on your phone."}</p>
+          <h1>The app, live.</h1>
+          <p>{room ? "This is not a video. The phone runs the real HolyQuran app, so tap it, scroll it and press play. Only the recitation check is left out, because it listens on a real phone." : "These are the real screens. Press one to open the app here on your phone."}</p>
           <ul className="demo-facts">
             {FACTS(pairs).map(([n, says]) => <li key={says}><b>{n}</b> <span>{says}</span></li>)}
           </ul>
@@ -132,7 +116,8 @@ export default function Demo({ pairs }: { pairs: number }) {
           <div className="demo-phone">
             <div className="phone">
               <div className="phone-glass">
-                <iframe ref={frame} src={STOPS[0].href} title="HolyQuran on a phone" onLoad={loaded} data-ready={ready || undefined} />
+                {!ready && <span className="demo-wait" role="status">Starting the app</span>}
+                <iframe ref={frame} src={APP} title="The HolyQuran app on a phone" allow="autoplay" data-ready={ready || undefined} />
                 <span aria-hidden className="phone-top"><b>9:41</b><i /><em /></span>
               </div>
             </div>
@@ -140,15 +125,15 @@ export default function Demo({ pairs }: { pairs: number }) {
         ) : (
           <ul className="demo-shots" aria-label="Screens">
             {STOPS.filter((s) => s.shot).map((s) => (
-              <li key={s.href}>
-                <Link href={s.href} className="phone" aria-label={`Open ${s.name}`}>
+              <li key={s.screen}>
+                <a href={`${APP}?screen=${s.screen}&theme=${theme}`} className="phone" aria-label={`Open ${s.name}`}>
                   <span className="phone-glass">
                     <span className="phone-screen" data-on>
-                      {THEMES.map((t) => <Image key={t} src={`/landing/screens/${s.shot}-${t}.webp`} alt="" fill sizes="280px" className={`in-${t}`} />)}
+                      {THEMES.map((t) => <Image key={t} src={`/landing/app/${s.screen}-${t}.webp`} alt="" fill sizes="280px" className={`in-${t}`} />)}
                     </span>
                     <span aria-hidden className="phone-top"><b>9:41</b><i /><em /></span>
                   </span>
-                </Link>
+                </a>
                 <b>{s.name}</b>
                 <small>{s.note}</small>
               </li>
@@ -159,12 +144,11 @@ export default function Demo({ pairs }: { pairs: number }) {
         {room && (
           <nav aria-label="On the phone" className="demo-tour">
             {STOPS.map((s) => (
-              <button key={s.href} type="button" className="glass" aria-pressed={s.within.test(path)} onClick={() => go(s.href)}>
+              <button key={s.screen} type="button" className="glass" aria-pressed={s.screen === screen} onClick={() => go(s.screen)}>
                 <Bead icon={s.icon} size={42} />
                 <span><b>{s.name}</b><small>{s.note}</small></span>
               </button>
             ))}
-            {path && <a href={path} target="_blank" rel="noopener" className="demo-own"><Qalam name="link" size={18} /> Open this screen in its own tab</a>}
           </nav>
         )}
       </main>

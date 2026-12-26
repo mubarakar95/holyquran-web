@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // The app, as its own tools built it.
+    "public/app/**",
   ]),
   {
     rules: {
