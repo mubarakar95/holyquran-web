@@ -359,5 +359,5 @@ function SignOut({ image, full }: { image: string; full: boolean }) {
 
 /** The first page of a juz, from the picture of all thirty. */
 function Leaf({ juz }: { juz: number }) {
-  return <i className="leaf" style={{ "--cx": (juz - 1) % 6, "--cy": Math.floor((juz - 1) / 6) } as CSSProperties} />;
+  return <i className="start-leaf" style={{ "--cx": (juz - 1) % 6, "--cy": Math.floor((juz - 1) / 6) } as CSSProperties} />;
 }
