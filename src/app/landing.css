@@ -35,11 +35,122 @@ html.dark .landing,
 .landing :is(.scene-doors, .night) {
   --ink: #fff;
   --ink-2: #ffd9a0;
-  --lead: #f3e6ff;
+  --lead: #fff;
 }
 .landing[data-motion="calm"] {
   --k: 0;
 }
+/*
+ * The glass, the ink and what is pressed take the light of the garden: rose at
+ * dawn, honey on creme, and by night the violet of the sky with lamplight on it.
+ */
+.landing {
+  --foreground: #40173f;
+  --surface: #fffaf6;
+  --muted: #7a4a62;
+  --pill: linear-gradient(120deg, #3b0d42, #7d1c50);
+  --on-pill: #fff4ea;
+  --glass-top: #fff6f0d9;
+  --glass-bottom: #ffe6dabf;
+  --glass-small: #fffaf6b8;
+  --hairline: #7d1c5029;
+  --edge-lit: #fffffff2;
+  --edge-low: #ffffff4d;
+}
+html.creme .landing {
+  --foreground: #45200f;
+  --surface: #fffaef;
+  --muted: #7d5236;
+  --pill: linear-gradient(120deg, #45170c, #97391b);
+  --on-pill: #fff3e2;
+  --glass-top: #fff7e8e0;
+  --glass-bottom: #fbe5c9c7;
+  --glass-small: #fffaefb8;
+  --hairline: #97391b29;
+}
+html.dark .landing,
+.landing .night {
+  --foreground: #fbf1ff;
+  --surface: #221650;
+  --muted: #cbbbe8;
+  --pill: linear-gradient(120deg, #ffe7c4, #ffc48d);
+  --on-pill: #3b0d42;
+  --glass-top: #35236fd1;
+  --glass-bottom: #1d124bc7;
+  --glass-small: #ffffff1f;
+  --hairline: #ffffff24;
+  --track: #ffffff1f;
+  --edge-lit: #ffdcae8c;
+  --edge-low: #ffffff1f;
+}
+/* The page of the mushaf keeps the colours that it has everywhere. */
+.landing .garden-page {
+  --foreground: #17181c;
+  --surface: #ffffff;
+  --muted: #54565f;
+  --pill: #1b1d21;
+  --on-pill: #ffffff;
+  --glass-top: #ffffffb8;
+  --glass-bottom: #ffffff8a;
+  --glass-small: #ffffffa3;
+  --hairline: color-mix(in srgb, var(--foreground) 9%, transparent);
+  color: var(--foreground);
+}
+html.creme .landing .garden-page {
+  --foreground: #2c2419;
+  --surface: #fdf9f1;
+  --muted: #65594a;
+  --pill: #2c2419;
+  --on-pill: #f7f2e9;
+  --glass-top: #fffbf3c2;
+  --glass-bottom: #fdf9f194;
+  --glass-small: #fdf9f1ad;
+}
+html.dark .landing .garden-page {
+  --foreground: #f2f3f1;
+  --surface: #17171a;
+  --muted: #a6a6ae;
+  --pill: #f4f5f7;
+  --on-pill: #17181c;
+  --glass-top: #2f2f36b3;
+  --glass-bottom: #26262c9e;
+  --glass-small: #ffffff24;
+  --hairline: #ffffff1a;
+}
+/* A pane of it, with the sun along its upper edge. */
+.landing :is(.glass, .glass-card, .night-start, .night-know, .pool-listen) {
+  background: linear-gradient(var(--glass-top), var(--glass-bottom));
+  box-shadow: 0 24px 60px -24px #3b0d4280, inset 0 1px 0 var(--edge-lit), inset 0 0 0 1px var(--edge-low);
+  -webkit-backdrop-filter: blur(22px) saturate(1.5);
+  backdrop-filter: blur(22px) saturate(1.5);
+}
+/* Everything that is said here is in the letters of the titles. */
+.landing :is(.landing-places, .landing-open, .landing-motion, .lit-btn, .chip, .says, .figure-plain, .garden-kept, .spring-says, .stones-said, .twins-head, .night-start, .night-go, .pool-listen, .night-know, .landing-foot),
+.landing .scene-near :is(.garden-words, .pool-words, .orange-words, .doors-words) > p {
+  font-family: var(--display), system-ui, sans-serif;
+}
+.landing :is(.chip, .landing-open, .lit-btn, .landing-places) {
+  font-size: 16px;
+  letter-spacing: 0;
+}
+/* These letters stand high on their line, so where there is one it is let down. */
+.landing :is(.landing-places a, .landing-open, .chip, .figure-plain),
+.landing .lit-btn > span:first-child {
+  padding-top: 3px;
+}
+.landing .landing-motion > .qalam,
+.landing .chip > .qalam {
+  margin-top: -3px;
+}
+.landing .lit-btn {
+  color: var(--on-pill);
+  background: var(--pill);
+  box-shadow: 0 12px 26px -12px #3b0d42b3, inset 0 1px 0 #ffffff40;
+}
+.landing [lang="ml"] {
+  font-family: system-ui, sans-serif;
+}
+
 html:has(.landing) {
   scroll-padding-top: 0 !important;
 }
@@ -89,9 +200,10 @@ html.creme .landing .by-day {
 .landing .scene-near :is(.garden-words, .pool-words, .orange-words, .doors-words) > p {
   margin-top: 16px;
   max-width: 44ch;
-  font-size: clamp(15px, 1.15vw, 18px);
+  font-size: clamp(17px, 1.3vw, 20px);
   font-weight: 500;
-  line-height: 1.5;
+  line-height: 1.45;
+  text-wrap: pretty;
 }
 .landing .lit-btn {
   width: max-content;
@@ -203,11 +315,6 @@ html.dark .scene-view {
   display: block;
   border-radius: 28px;
   color: var(--foreground);
-  background: linear-gradient(145deg, color-mix(in srgb, var(--surface) 94%, transparent), color-mix(in srgb, var(--surface) 80%, transparent));
-  box-shadow: 0 22px 50px -18px #1a0a3a73, inset 0 0 0 1px #ffffff59;
-}
-html.dark .glass-card {
-  box-shadow: 0 22px 50px -18px #000, inset 0 0 0 1px #ffffff24;
 }
 .glass-card small {
   color: var(--muted);
@@ -216,7 +323,7 @@ html.dark .glass-card {
 /* On a card the letters have the colours of the card, whatever the hour. */
 html:not(.dark, .creme) .landing .glass-card {
   --ink: #3b0d42;
-  --ink-2: #c12a5c;
+  --ink-2: #b3204f;
 }
 
 /* ------------------------------------------------------------------- dawn */
@@ -242,82 +349,127 @@ html:not(.dark, .creme) .landing .glass-card {
   transform: translate3d(calc(var(--x, 0) * var(--k) * 10px), calc(var(--p, 0) * var(--k) * -46svh), 0);
   opacity: calc(1 - var(--p, 0) * var(--k) * 2.2);
 }
-.court-words::before {
-  content: "";
-  position: absolute;
-  inset: -14% -22% -26%;
-  z-index: -1;
-  background: radial-gradient(closest-side, #fff1e6d9 30%, #fff1e600);
-}
-html.dark .court-words::before {
-  background: radial-gradient(closest-side, #140c45c7 30%, #140c4500);
-}
 .landing .court-words .great {
-  font-size: clamp(56px, min(10.4vw, 19svh), 208px);
+  font-size: clamp(56px, min(9.6vw, 17svh), 190px);
 }
 .landing .court-words .little {
-  font-size: clamp(30px, min(4.4vw, 8svh), 86px);
+  font-size: clamp(30px, min(4vw, 7svh), 78px);
 }
-.court-ayah {
+/* The ayah, large on the right as it is read, and what it means beside it. */
+.easy {
   display: grid;
-  justify-items: center;
-  gap: 6px;
-  margin-top: clamp(8px, 2svh, 22px);
-  color: var(--ink);
-  font-size: clamp(15px, 1.2vw, 18px);
-  font-weight: 600;
-  text-wrap: balance;
-}
-.court-ayah .arabic {
-  font-size: clamp(24px, min(2.5vw, 4.6svh), 40px);
-  font-weight: 400;
-  line-height: 1.95;
-}
-.hear {
-  display: inline-flex;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px;
-  margin-top: 6px;
+  gap: 0 18px;
+  padding: 2px 16px 4px 6px;
 }
-.hear .chip {
-  min-height: 44px;
+.easy > .arabic {
+  order: 3;
+  margin-left: clamp(8px, 2vw, 34px);
+  color: var(--ink);
+  font-size: clamp(30px, min(3.2vw, 5.8svh), 52px);
+  line-height: 2.05;
+  white-space: nowrap;
 }
-.court-desk {
+.easy-play {
+  --lamp: #ffb673;
   display: grid;
-  justify-items: center;
-  gap: clamp(12px, 2.4svh, 24px);
-  width: 100%;
-  transform: translate3d(0, calc(var(--p, 0) * var(--k) * 30svh), 0);
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  color: var(--on-pill);
+  background: var(--pill);
+  box-shadow: 0 12px 26px -12px #3b0d42b3, inset 0 1px 0 #ffffff40;
+  cursor: pointer;
+}
+html.dark .easy-play {
+  --lamp: #c12a5c;
+}
+.says small {
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.says {
+  color: var(--foreground);
+  font-size: clamp(17px, min(1.4vw, 2.6svh), 22px);
+  font-weight: 500;
+  line-height: 1.32;
+  text-wrap: pretty;
+}
+.easy em {
+  color: var(--ink-2);
+  font-style: normal;
+}
+.says em {
+  font-weight: 700;
+}
+.landing .court-desk {
+  z-index: 2;
+  display: grid;
+  gap: 12px;
+  width: min(1180px, 100%);
+  padding: 14px;
+  border-radius: 40px;
+  transform: translate3d(0, calc(var(--p, 0) * var(--k) * 34svh), 0);
 }
 .court-go {
+  position: relative;
   z-index: 2;
   display: flex;
   align-items: center;
   gap: 8px;
-  width: min(680px, 100%);
-  padding: 7px;
+  padding: 6px;
   border-radius: 100px;
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+  box-shadow: inset 0 0 0 1px var(--hairline);
 }
 .court-go .search-box {
   flex: 1;
   min-width: 0;
 }
+.landing .court-go .field {
+  background: none;
+  box-shadow: none;
+}
+.court-go:has(input:focus-visible) {
+  box-shadow: inset 0 0 0 2px var(--ink-2);
+}
 .court-go .search-options {
   top: auto;
-  bottom: calc(100% + 10px);
+  bottom: calc(100% + 14px);
 }
-.court-go > .landing-open {
+.court-go > .lit-btn {
   min-height: 54px;
-  padding-inline: 26px;
-  font-size: 15px;
 }
 .court-desk .figures {
-  justify-content: center;
-  padding: 14px 34px 12px;
-  border-radius: 34px;
-  background: linear-gradient(var(--glass-top), var(--glass-bottom));
-  -webkit-backdrop-filter: blur(24px) saturate(1.6);
-  backdrop-filter: blur(24px) saturate(1.6);
+  justify-content: space-between;
+  gap: 4px 20px;
+  padding: 0 22px 2px;
+}
+.figure-plain {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+  min-height: 36px;
+  color: var(--muted);
+  font-size: 16px;
+  font-weight: 500;
+}
+.figure-plain b {
+  color: var(--ink);
+  font-size: 25px;
+  line-height: 36px;
+}
+.figure-plain small {
+  color: var(--ink-2);
+  font-size: 14px;
+  font-weight: 600;
+}
+.figure-plain:hover {
+  color: var(--ink);
 }
 /* It all comes in as the clouds of the film open. */
 .landing .scene-court .letters i {
@@ -331,12 +483,12 @@ html.dark .court-words::before {
   opacity: 1;
   transform: none;
 }
-:is(.court-ayah, .court-desk) {
+.court-desk {
   opacity: 0;
   transition: opacity 0.9s 0.9s;
 }
-.landing[data-shown] :is(.court-ayah, .court-desk),
-html[data-film="off"] .landing :is(.court-ayah, .court-desk) {
+.landing[data-shown] .court-desk,
+html[data-film="off"] .landing .court-desk {
   opacity: 1;
 }
 html[data-film="off"] .landing .scene-court .letters i {
@@ -453,28 +605,30 @@ html.dark .arch {
 }
 .landing .garden-first {
   display: grid;
-  gap: 4px;
-  padding: 20px 24px 22px;
+  gap: 6px;
+  padding: 12px 26px 22px;
   font-size: 15px;
-  line-height: 1.5;
-}
-.garden-first > span,
-.garden-first > small {
-  position: relative;
-}
-.garden-first > small {
-  font-size: 13px;
-  font-weight: 700;
+  line-height: 1.6;
 }
 .garden-first .arabic {
-  font-size: clamp(27px, 2.3vw, 38px);
+  color: var(--ink);
+  font-size: clamp(32px, 2.7vw, 46px);
   line-height: 1.9;
+}
+.garden-first > small {
+  margin-top: 4px;
+  font-family: var(--display);
+  font-size: 15px;
+  font-weight: 600;
 }
 .garden-kept {
   display: flex;
   align-items: center;
   gap: 12px;
   padding: 12px 20px 12px 12px;
+}
+.garden-kept b {
+  font-size: 18px;
 }
 .garden-kept :is(b, small) {
   display: block;
@@ -608,11 +762,10 @@ html.dark .pool-words::before {
   min-height: 42px;
 }
 .landing .voices .chip:not([aria-pressed="true"]) {
-  background: color-mix(in srgb, var(--surface) 72%, transparent);
+  background: linear-gradient(var(--glass-top), var(--glass-bottom));
 }
 .landing .pool-listen {
   margin-top: 20px;
-  background: linear-gradient(145deg, color-mix(in srgb, var(--surface) 90%, transparent), color-mix(in srgb, var(--surface) 72%, transparent));
 }
 
 /* ---------------------------------------------------------------- evening */
@@ -728,7 +881,7 @@ html.dark .pool-words::before {
   position: absolute;
   inset: 0;
   z-index: 1;
-  background: linear-gradient(#2b1758a6, #2b175800 52%);
+  background: linear-gradient(#2b1758bf, #2b175800 56%);
 }
 .scene-doors .scene-near {
   z-index: 2;
@@ -757,7 +910,7 @@ html.dark .pool-words::before {
 }
 .landing .doors-acts .chip:not([aria-pressed="true"]) {
   color: var(--foreground);
-  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  background: var(--surface);
 }
 /* One at each door. */
 .twins {
@@ -827,7 +980,7 @@ html.dark .pool-words::before {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(#0d0a3300 40%, #0d0a3399);
+  background: linear-gradient(#0d0a3300 40%, #0d0a33d9);
 }
 .night-in {
   position: relative;
@@ -853,11 +1006,7 @@ html.dark .pool-words::before {
   grid-auto-rows: minmax(170px, 23svh);
   gap: 14px;
   width: min(1180px, 100%);
-  color: #17181c;
   text-align: left;
-}
-html.dark .night-bento {
-  color: var(--foreground);
 }
 .landing .night-go {
   grid-row: span 2;
@@ -868,10 +1017,13 @@ html.dark .night-bento {
   flex-direction: column;
   align-items: flex-start;
   justify-content: space-between;
+  gap: 14px;
   padding: 18px 20px;
+  border-radius: 28px;
+  transition: translate 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.night-start > :not(canvas) {
-  position: relative;
+.night-start:hover {
+  translate: 0 -5px;
 }
 .night-start :is(b, small) {
   display: block;
@@ -893,10 +1045,6 @@ html.dark .night-bento {
   padding: clamp(26px, 4vw, 54px);
   border-radius: 40px;
   text-align: left;
-  background: linear-gradient(145deg, #2a2170c7, #17114ac7);
-  box-shadow: inset 0 0 0 1px #ffffff26;
-  -webkit-backdrop-filter: blur(24px);
-  backdrop-filter: blur(24px);
 }
 .landing .night-know h2 {
   font-size: clamp(36px, 4vw, 66px);
@@ -1192,23 +1340,56 @@ body:has(.site-player) .landing-foot {
   .landing .night .pair .little {
     font-size: min(9.4vw, 9svh);
   }
+  .landing .court-desk {
+    gap: 10px;
+    padding: 10px;
+    border-radius: 34px;
+  }
+  .easy {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px 12px;
+    padding: 4px 8px 8px 4px;
+  }
+  .easy > .arabic {
+    grid-column: 1 / -1;
+    order: 0;
+    margin: 0;
+    font-size: min(8.4vw, 36px);
+    line-height: 2;
+    text-align: center;
+    text-wrap: balance;
+    white-space: normal;
+  }
+  .easy-play {
+    width: 52px;
+    height: 52px;
+  }
   .court-go {
     flex-wrap: wrap;
-    border-radius: 36px;
+    border-radius: 34px;
   }
   .court-go .search-box {
     flex-basis: 100%;
   }
-  .court-go > .landing-open {
+  .court-go > .lit-btn {
     flex: 1;
   }
-  .landing .court-desk .figures {
+  .court-go > .lit-btn > span:first-child {
+    flex: 1;
+  }
+  .court-desk .figures {
     display: grid;
     grid-template-columns: repeat(4, auto);
-    gap: 10px;
-    justify-content: space-between;
-    width: 100%;
-    padding: 14px 18px 12px;
+    padding: 0 8px 4px;
+  }
+  .figure-plain {
+    display: grid;
+    gap: 0;
+    font-size: 14px;
+  }
+  .figure-plain b {
+    font-size: 22px;
+    line-height: 1.2;
   }
   .landing .voices {
     flex-wrap: nowrap;
@@ -1240,9 +1421,6 @@ body:has(.site-player) .landing-foot {
   /* One of the doors, rather than the wall between them. */
   .landing .scene-doors .scene-far {
     margin-left: calc(var(--wide) * 0.171);
-  }
-  .court-desk .figure {
-    zoom: 0.82;
   }
 }
 .landing .panel h2 {

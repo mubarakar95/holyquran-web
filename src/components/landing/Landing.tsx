@@ -3,7 +3,6 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import AuraCard from "@/components/glass/AuraCard";
 import { Bead } from "@/components/glass/kit";
 import Qalam, { type QalamName } from "@/components/glass/Qalam";
 import Journey from "@/components/journey/Journey";
@@ -128,20 +127,14 @@ export default function Landing({ words, ayah, first, easy, pair, pairs, cover, 
 
         <main>
           <Scene name="court">
-            <div className="court-words">
-              <Pair as="h1" first="The Quran," then="made easy." />
-              <div className="court-ayah">
-                <p lang="ar" className="arabic">{easy.arabic}</p>
-                <p>{easy.en}</p>
-                <Hear ayah={easy.key} name={`${SURAHS[+easy.key.split(":")[0] - 1].name} ${easy.key}`} />
-              </div>
-            </div>
-            <div className="court-desk">
-              <div className="court-go glass">
+            <div className="court-words"><Pair as="h1" first="The Quran," then="made easy." /></div>
+            <div className="court-desk glass">
+              <Easy ayah={easy} />
+              <div className="court-go">
                 <SearchBox large />
-                <Link href={last ? inSurahHref(last) : surahHref(1)} className="landing-open">{last ? `Continue at ${SURAHS[+last.split(":")[0] - 1].name}` : "Start reading"}</Link>
+                <Link href={last ? inSurahHref(last) : surahHref(1)} className="lit-btn springy"><span>{last ? `Continue at ${SURAHS[+last.split(":")[0] - 1].name}` : "Start reading"}</span><Bead icon="arrowRight" /></Link>
               </div>
-              <HomeFigures pairs={pairs} />
+              <HomeFigures pairs={pairs} plain />
             </div>
           </Scene>
 
@@ -153,12 +146,12 @@ export default function Landing({ words, ayah, first, easy, pair, pairs, cover, 
             </div>
             <div className="garden-page"><LivePage /></div>
             <div className="garden-side">
-              <AuraCard aura="sage" radius={28} className="garden-first" href={surahHref(112)}>
-                <small>{SURAHS[111].name} {first.key}</small>
+              <Link className="garden-first glass-card" href={surahHref(112)}>
                 <span lang="ar" className="arabic">{first.arabic}</span>
-                <span>{first.en}</span>
+                <span className="says">{first.en}</span>
                 <span lang="ml">{first.ml}</span>
-              </AuraCard>
+                <small>{SURAHS[111].name} {first.key}</small>
+              </Link>
               <p className="garden-kept glass-card"><Bead icon="bookmark" size={42} /><span><b>Your place is kept</b><small>On this device, with no account</small></span></p>
             </div>
           </Scene>
@@ -191,10 +184,10 @@ export default function Landing({ words, ayah, first, easy, pair, pairs, cover, 
               <div className="night-bento">
                 <ContinueReading className="night-go" />
                 {STARTS.map((s) => (
-                  <AuraCard key={s.href} aura={s.aura} radius={28} href={s.href} className="night-start">
+                  <Link key={s.href} href={s.href} className="night-start" style={auraStyle(s.aura)}>
                     <Bead icon={s.icon} size={50} />
                     <span><b>{s.name}</b><small>{s.note}</small></span>
-                  </AuraCard>
+                  </Link>
                 ))}
               </div>
               <div className="night-know">
@@ -258,14 +251,19 @@ function Scene({ name, under, over, children }: { name: string; under?: ReactNod
   );
 }
 
-function Hear({ ayah, name }: { ayah: string; name: string }) {
+/** The ayah that the name of the page is from, with the words of it that say so marked in both. */
+function Easy({ ayah }: { ayah: Verse }) {
   const { current, playing, toggle } = usePlayer();
-  const on = playing && current === ayah;
+  const on = playing && current === ayah.key;
+  const words = ayah.arabic.split(" ");
+  const said = ayah.en.split(/(made the Qur.an easy)/);
+  const name = `${SURAHS[+ayah.key.split(":")[0] - 1].name} ${ayah.key}`;
   return (
-    <span className="hear">
-      <button type="button" className="chip" onClick={() => toggle(ayah)}><Qalam name={on ? "pause" : "play"} size={17} nuqta="var(--mid)" /> {on ? "Pause" : "Hear it"}</button>
-      <small>{name}</small>
-    </span>
+    <div className="easy">
+      <p lang="ar" className="arabic">{words[0]} <em>{words.slice(1, 3).join(" ")}</em> {words.slice(3).join(" ")}</p>
+      <button type="button" className="easy-play springy" aria-label={`${on ? "Pause" : "Hear"} ${name}`} title={on ? "Pause" : "Hear it"} onClick={() => toggle(ayah.key)}><Qalam name={on ? "pause" : "play"} size={26} nuqta="var(--lamp)" /></button>
+      <p className="says">{said.map((part, i) => (i % 2 ? <em key={i}>{part}</em> : part))} <small>{name}</small></p>
+    </div>
   );
 }
 
