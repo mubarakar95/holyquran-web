@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import AuraCard from "@/components/glass/AuraCard";
 import { Bead } from "@/components/glass/kit";
 import Qalam, { type QalamName } from "@/components/glass/Qalam";
 import Journey from "@/components/journey/Journey";
@@ -13,6 +14,7 @@ import Listen from "@/components/site/Listen";
 import Logo from "@/components/site/Logo";
 import { usePlayer } from "@/components/site/Player";
 import SearchBox from "@/components/site/SearchBox";
+import { usePlaces } from "@/components/site/SiteNav";
 import { auraStyle, type AuraName } from "@/lib/aura";
 import { ambient } from "@/lib/light";
 import { useLastRead } from "@/lib/reading";
@@ -23,9 +25,9 @@ import { EDITIONS } from "@/lib/translations";
 import { RECITERS } from "@/lib/types";
 import Letters from "./Letters";
 import LivePage from "./LivePage";
+import Phone from "./Phone";
 import { useMotion, useTracks } from "./motion";
 
-const PLACES: [string, string][] = [["Read", HOME], ["Mushaf", "/mushaf"], ["Learn", "/learn"], ["Similar verses", "/mushtabihat"]];
 const STARTS: { icon: QalamName; aura: AuraName; name: string; note: string; href: string }[] = [
   { icon: "star", aura: "clay", name: "Juz 30", note: "Short surahs, a good place to start memorising", href: "/juz/30" },
   { icon: "mushaf", aura: "sage", name: "The mushaf", note: "604 pages of fifteen lines", href: "/mushaf" },
@@ -66,6 +68,8 @@ export default function Landing({ words, ayah, first, easy, pair, pairs, cover, 
   const [film, setFilm] = useState<"on" | "parting" | "off">("on");
   useTracks(root, full);
   const last = useLastRead();
+  // All but the bookmarks, which a newcomer has none of.
+  const places = usePlaces().slice(0, 4);
 
   useEffect(() => {
     // The film leaves this as it was when it goes, so it is asked for again then.
@@ -115,7 +119,7 @@ export default function Landing({ words, ayah, first, easy, pair, pairs, cover, 
         <header className="landing-bar glass">
           <a href="#top" className="wordmark"><Logo /></a>
           <nav aria-label="Site" className="landing-places">
-            {PLACES.map(([name, href]) => <Link key={href} href={href}>{name}</Link>)}
+            {places.map((p) => <Link key={p.href} href={p.href}><Qalam name={p.icon} size={21} /><span><b>{p.label}</b><small>{p.note}</small></span></Link>)}
           </nav>
           <span className="landing-side">
             <button type="button" className="chip landing-motion" aria-pressed={full} onClick={() => setFull(!full)} title="How much this page moves as you scroll">
@@ -128,14 +132,11 @@ export default function Landing({ words, ayah, first, easy, pair, pairs, cover, 
         <main>
           <Scene name="court">
             <div className="court-words"><Pair as="h1" first="The Quran," then="made easy." /></div>
-            <div className="court-desk glass">
-              <Easy ayah={easy} />
-              <div className="court-go">
-                <SearchBox large />
-                <Link href={last ? inSurahHref(last) : surahHref(1)} className="lit-btn springy"><span>{last ? `Continue at ${SURAHS[+last.split(":")[0] - 1].name}` : "Start reading"}</span><Bead icon="arrowRight" /></Link>
-              </div>
-              <HomeFigures pairs={pairs} plain />
+            <div className="court-go glass">
+              <SearchBox large />
+              <Link href={last ? inSurahHref(last) : surahHref(1)} className="lit-btn springy"><span>{last ? `Continue at ${SURAHS[+last.split(":")[0] - 1].name}` : "Start reading"}</span><Bead icon="arrowRight" /></Link>
             </div>
+            <Phone moves={full && film === "off"} />
           </Scene>
 
           <Scene name="garden" over={<span aria-hidden className="arch"><Picture name="arch" sizes="(max-aspect-ratio: 1/1) 220vw, 100vw" /></span>}>
@@ -146,12 +147,12 @@ export default function Landing({ words, ayah, first, easy, pair, pairs, cover, 
             </div>
             <div className="garden-page"><LivePage /></div>
             <div className="garden-side">
-              <Link className="garden-first glass-card" href={surahHref(112)}>
-                <span lang="ar" className="arabic">{first.arabic}</span>
-                <span className="says">{first.en}</span>
-                <span lang="ml">{first.ml}</span>
+              <AuraCard aura="sage" radius={28} className="garden-first" href={surahHref(112)}>
                 <small>{SURAHS[111].name} {first.key}</small>
-              </Link>
+                <span lang="ar" className="arabic">{first.arabic}</span>
+                <span>{first.en}</span>
+                <span lang="ml">{first.ml}</span>
+              </AuraCard>
               <p className="garden-kept glass-card"><Bead icon="bookmark" size={42} /><span><b>Your place is kept</b><small>On this device, with no account</small></span></p>
             </div>
           </Scene>
@@ -184,12 +185,13 @@ export default function Landing({ words, ayah, first, easy, pair, pairs, cover, 
               <div className="night-bento">
                 <ContinueReading className="night-go" />
                 {STARTS.map((s) => (
-                  <Link key={s.href} href={s.href} className="night-start" style={auraStyle(s.aura)}>
+                  <AuraCard key={s.href} aura={s.aura} radius={28} href={s.href} className="night-start">
                     <Bead icon={s.icon} size={50} />
                     <span><b>{s.name}</b><small>{s.note}</small></span>
-                  </Link>
+                  </AuraCard>
                 ))}
               </div>
+              <HomeFigures pairs={pairs} />
               <div className="night-know">
                 <h2>Good to know</h2>
                 <div>
@@ -248,22 +250,6 @@ function Scene({ name, under, over, children }: { name: string; under?: ReactNod
         {over}
       </div>
     </section>
-  );
-}
-
-/** The ayah that the name of the page is from, with the words of it that say so marked in both. */
-function Easy({ ayah }: { ayah: Verse }) {
-  const { current, playing, toggle } = usePlayer();
-  const on = playing && current === ayah.key;
-  const words = ayah.arabic.split(" ");
-  const said = ayah.en.split(/(made the Qur.an easy)/);
-  const name = `${SURAHS[+ayah.key.split(":")[0] - 1].name} ${ayah.key}`;
-  return (
-    <div className="easy">
-      <p lang="ar" className="arabic">{words[0]} <em>{words.slice(1, 3).join(" ")}</em> {words.slice(3).join(" ")}</p>
-      <button type="button" className="easy-play springy" aria-label={`${on ? "Pause" : "Hear"} ${name}`} title={on ? "Pause" : "Hear it"} onClick={() => toggle(ayah.key)}><Qalam name={on ? "pause" : "play"} size={26} nuqta="var(--lamp)" /></button>
-      <p className="says">{said.map((part, i) => (i % 2 ? <em key={i}>{part}</em> : part))} <small>{name}</small></p>
-    </div>
   );
 }
 
