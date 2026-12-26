@@ -11,9 +11,10 @@ export async function GET(request: NextRequest) {
     const allowed = [
       "cdn.islamic.network",
       "verses.quran.com",
+      "everyayah.com",
       "lalithasaram.net",
     ];
-    if (!allowed.some((d) => parsed.hostname.endsWith(d))) {
+    if (!allowed.some((d) => parsed.hostname === d || parsed.hostname.endsWith(`.${d}`))) {
       return NextResponse.json({ error: "Domain not allowed" }, { status: 403 });
     }
 

@@ -38,12 +38,12 @@ export const RECITERS: Reciter[] = [
   { id: "Sudais", name: "Abdurrahman As-Sudais", arabicName: "عبد الرحمن السديس", audioBase: "https://verses.quran.com/Sudais/mp3", audioFormat: "surah", quranComId: 3 },
   { id: "ar.hudhaify", name: "Ali Al-Hudaify", arabicName: "علي الحذيفي", audioBase: "https://cdn.islamic.network/quran/audio/128/ar.hudhaify", audioFormat: "global", quranComId: null },
   { id: "ar.husary", name: "Mahmoud Khalil Al-Husary", arabicName: "محمود خليل الحصري", audioBase: "https://cdn.islamic.network/quran/audio/128/ar.husary", audioFormat: "global", quranComId: 6 },
-  { id: "ar.shaatree", name: "Abdullah Awad Al-Juhani", arabicName: "عبد الله عواد الجهني", audioBase: "https://cdn.islamic.network/quran/audio/128/ar.shaatree", audioFormat: "global", quranComId: null },
+  { id: "ar.shaatree", name: "Abu Bakr Ash-Shaatree", arabicName: "أبو بكر الشاطري", audioBase: "https://cdn.islamic.network/quran/audio/128/ar.shaatree", audioFormat: "global", quranComId: null },
   { id: "ar.husarymujawwad", name: "Husary (Mujawwad)", arabicName: "الحصري مجود", audioBase: "https://cdn.islamic.network/quran/audio/128/ar.husarymujawwad", audioFormat: "global", quranComId: null },
   { id: "ar.minshawi", name: "Mohamed Siddiq El-Minshawi", arabicName: "محمد صديق المنشاوي", audioBase: "https://verses.quran.com/Minshawi/Murattal/mp3", audioFormat: "surah", quranComId: 9 },
   { id: "ar.ahmedajamy", name: "Ahmed ibn Ali al-Ajamy", arabicName: "أحمد بن علي العجمي", audioBase: "https://cdn.islamic.network/quran/audio/128/ar.ahmedajamy", audioFormat: "global", quranComId: null },
   { id: "ar.saoodshuraym", name: "Saud Ash-Shuraim", arabicName: "سعود الشريم", audioBase: "https://verses.quran.com/Shuraym/mp3", audioFormat: "surah", quranComId: 10 },
-  { id: "ar.abdullahalmatrood", name: "Abdullah Al-Matrood", arabicName: "عبد الله المطرود", audioBase: "https://cdn.islamic.network/quran/audio/128/ar.abdullahalmatrood", audioFormat: "surah", quranComId: null },
+  { id: "ar.abdullahalmatrood", name: "Abdullah Al-Matrood", arabicName: "عبد الله المطرود", audioBase: "https://everyayah.com/data/Abdullah_Matroud_128kbps", audioFormat: "surah", quranComId: null },
 ];
 
 export interface WordSegment {

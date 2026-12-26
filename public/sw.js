@@ -51,7 +51,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  if (url.hostname.includes("cdn.islamic.network") || url.hostname.includes("verses.quran.com") || url.hostname.includes("api.alquran.cloud")) {
+  if (url.hostname.includes("cdn.islamic.network") || url.hostname.includes("verses.quran.com") || url.hostname === "everyayah.com" || url.hostname.includes("api.alquran.cloud")) {
     event.respondWith(
       caches.match(request).then((cached) => {
         if (cached) return cached;
