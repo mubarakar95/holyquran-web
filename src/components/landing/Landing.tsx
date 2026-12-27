@@ -130,11 +130,14 @@ export default function Landing({ words, ayah, first, easy, pair, pairs, cover, 
         </header>
 
         <main>
-          <Scene name="court">
-            <div className="court-words"><Pair as="h1" first="The Quran," then="made easy." /></div>
-            <div className="court-go glass">
-              <SearchBox large />
-              <Link href={last ? inSurahHref(last) : surahHref(1)} className="lit-btn springy"><span>{last ? `Continue at ${SURAHS[+last.split(":")[0] - 1].name}` : "Start reading"}</span><Bead icon="arrowRight" /></Link>
+          <Scene name="gate">
+            <div className="gate-words">
+              <Pair as="h1" first="The Quran," then="made easy." />
+              <p>Read an ayah with its meaning, hear it recited, learn its words, and keep it by heart.</p>
+              <div className="gate-go glass">
+                <SearchBox large />
+                <Link href={last ? inSurahHref(last) : surahHref(1)} className="lit-btn springy"><span>{last ? `Continue at ${SURAHS[+last.split(":")[0] - 1].name}` : "Start reading"}</span><Bead icon="arrowRight" /></Link>
+              </div>
             </div>
             <Phone moves={full && film === "off"} />
           </Scene>
