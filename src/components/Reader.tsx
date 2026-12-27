@@ -57,8 +57,8 @@ export default function Reader() {
   const [highlightWord, setHighlightWord] = useState<HighlightWord | null>(null);
   const [showTranslation, setShowTranslation] = useState(false);
   const [showWordByWord, setShowWordByWord] = useState(false);
-  const [translationMap, setTranslationMap] = useState<Map<string, string> | null>(null);
-  const [translationMapRight, setTranslationMapRight] = useState<Map<string, string> | null>(null);
+  const [translations, setTranslations] = useState<Record<number, Map<string, string>>>({});
+  const translationMap = translations[currentPage] ?? null;
   const [audioMode, setAudioMode] = useState<AudioMode>("arabic");
   // The server knows neither the screen nor what was saved: both are read once the page is up.
   const [twoPageMode, setTwoPageMode] = useState(false);
@@ -254,29 +254,18 @@ export default function Reader() {
     };
   }, [currentPage, retryCount, effectiveTwoPageMode]);
 
+  // For every page the book keeps ready, as they show while one turns.
   useEffect(() => {
     let cancelled = false;
-
-    fetchTranslationPage(currentPage)
-      .then((map) => {
-        if (!cancelled) setTranslationMap(map);
-      })
-      .catch(() => {
-        if (!cancelled) setTranslationMap(null);
-      });
-
-    if (effectiveTwoPageMode && currentPage + 1 <= TOTAL_PAGES) {
-      fetchTranslationPage(currentPage + 1)
+    for (let page = Math.max(1, currentPage - 4); page <= Math.min(TOTAL_PAGES, currentPage + 5); page++) {
+      fetchTranslationPage(page)
         .then((map) => {
-          if (!cancelled) setTranslationMapRight(map);
+          if (!cancelled) setTranslations((all) => (all[page] === map ? all : { ...all, [page]: map }));
         })
-        .catch(() => {
-          if (!cancelled) setTranslationMapRight(null);
-        });
+        .catch(() => {});
     }
-
     return () => { cancelled = true; };
-  }, [currentPage, effectiveTwoPageMode]);
+  }, [currentPage]);
 
   useEffect(() => {
     if (!savedTheme) return;
@@ -546,7 +535,7 @@ export default function Reader() {
         highlightWord={highlightWord}
         onVerseClick={handleVerseClick}
         showTranslation={showTranslation}
-        translationMap={pageNum === currentPage ? translationMap : translationMapRight}
+        translationMap={translations[pageNum] ?? null}
         showWordByWord={showWordByWord}
         onOpenAyahSheet={handleOpenAyahSheet}
         onPlayAyah={handlePlayAyah}
@@ -562,9 +551,7 @@ export default function Reader() {
       highlightWord,
       handleVerseClick,
       showTranslation,
-      currentPage,
-      translationMap,
-      translationMapRight,
+      translations,
       showWordByWord,
       handleOpenAyahSheet,
       handlePlayAyah,

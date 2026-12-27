@@ -218,6 +218,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
                 max={time.of}
                 step={0.01}
                 playing={playing}
+                audio={() => audio.current}
                 onChange={(e) => {
                   if (audio.current) audio.current.currentTime = +e.target.value;
                 }}

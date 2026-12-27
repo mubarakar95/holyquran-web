@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, type ChangeEvent } from "react";
-import { ambient, moves } from "@/lib/light";
+import { ambient } from "@/lib/light";
 
 interface Props {
   label: string;
@@ -11,11 +11,13 @@ interface Props {
   step: number;
   /** The waves run while it plays, and lie still otherwise. */
   playing?: boolean;
+  /** What is playing. The line asks it on every frame, as `value` comes only a few times a second. */
+  audio?: () => HTMLAudioElement | null;
   onChange: (e: ChangeEvent<HTMLInputElement>) => void;
 }
 
 /** A slider: waves up to where it is, as far as the recitation has come, then a still line. */
-export default function WaveSeek({ label, value, min = 0, max, step, playing = false, onChange }: Props) {
+export default function WaveSeek({ label, value, min = 0, max, step, playing = false, audio, onChange }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const share = useRef(0);
 
@@ -74,7 +76,12 @@ export default function WaveSeek({ label, value, min = 0, max, step, playing = f
     c.fill();
   }, []);
 
+  const source = useRef(audio);
+  const running = useRef(false);
+
   useEffect(() => {
+    source.current = audio;
+    if (running.current) return;
     share.current = max > min ? Math.min(1, (value - min) / (max - min)) : 0;
     draw();
   });
@@ -93,7 +100,38 @@ export default function WaveSeek({ label, value, min = 0, max, step, playing = f
     };
   }, [draw]);
 
-  useEffect(() => (playing && moves() ? ambient.listen(draw) : undefined), [playing, draw]);
+  useEffect(() => {
+    if (!playing) return;
+    // Where a device asks for less motion the waves lie still, and the line still keeps up with the recitation.
+    const quiet = ambient.listen(() => {});
+    let frame = 0;
+    let before = performance.now();
+    let of: HTMLAudioElement | null = null;
+    let at = 0;
+    const run = (now: number) => {
+      const el = source.current?.() ?? null;
+      const gone = Math.min(0.1, (now - before) / 1000);
+      before = now;
+      running.current = !!el && el.duration > 0;
+      if (el && running.current) {
+        // Browsers tell the time in steps, some of them long ones: the line runs on by itself and is drawn towards it.
+        if (!el.paused && el.readyState > 2) at += gone * el.playbackRate;
+        const off = el.currentTime - at;
+        if (el !== of || el.paused || Math.abs(off) > 0.25) at = el.currentTime;
+        else at += off * 0.08;
+        of = el;
+        share.current = Math.min(1, Math.max(0, at / el.duration));
+      }
+      draw();
+      frame = requestAnimationFrame(run);
+    };
+    frame = requestAnimationFrame(run);
+    return () => {
+      cancelAnimationFrame(frame);
+      running.current = false;
+      quiet();
+    };
+  }, [playing, draw]);
 
   return (
     <span className="wave-seek">

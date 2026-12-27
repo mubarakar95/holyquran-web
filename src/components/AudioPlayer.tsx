@@ -1002,20 +1002,6 @@ export default function AudioPlayer({
     }
   }, [playRequest, ayahs, audioMode, onAudioModeChange]);
 
-  useEffect(() => {
-    const audio = audioRef.current;
-    if (!audio || !isPlaying) return;
-    let rafId: number;
-    const tick = () => {
-      if (audio && !audio.paused) {
-        setCurrentTime(audio.currentTime);
-        rafId = requestAnimationFrame(tick);
-      }
-    };
-    rafId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafId);
-  }, [isPlaying]);
-
   const togglePlay = useCallback(() => {
     setIsPlaying((prev) => {
       if (!prev) {
@@ -1247,7 +1233,7 @@ export default function AudioPlayer({
       )}
       <div className="dock-seek">
         <time>{formatTime(currentTime)}</time>
-        <WaveSeek label="Seek" step={0.01} value={currentTime} max={duration || 0} playing={isPlaying} onChange={handleSeek} />
+        <WaveSeek label="Seek" step={0.01} value={currentTime} max={duration || 0} playing={isPlaying} audio={() => audioRef.current} onChange={handleSeek} />
         <time>{formatTime(duration)}</time>
       </div>
 
