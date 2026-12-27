@@ -7,6 +7,7 @@ import Qalam from "@/components/glass/Qalam";
 import { toggleAyahBookmark, useBookmarks } from "@/lib/reading";
 import { surahHref } from "@/lib/search";
 import { usePlayer } from "./Player";
+import { useRecite } from "./ReciteButton";
 
 /** What is on show of an ayah, for pasting elsewhere. */
 function textOf(button: HTMLElement, key: string) {
@@ -17,6 +18,7 @@ function textOf(button: HTMLElement, key: string) {
 
 export default function AyahActions({ ayah, page }: { ayah: string; page: number }) {
   const { current, playing, toggle } = usePlayer();
+  const recite = useRecite();
   const saved = useBookmarks().includes(ayah);
   const [did, setDid] = useState<"copied" | "linked" | "failed" | null>(null);
   const on = playing && current === ayah;
@@ -43,6 +45,7 @@ export default function AyahActions({ ayah, page }: { ayah: string; page: number
   return (
     <div className="ayah-actions">
       <IconButton icon={on ? "pause" : "play"} size={19} label={`${on ? "Pause" : "Play"} ${ayah}`} className={on ? "on" : ""} onClick={() => toggle(ayah)} />
+      <IconButton icon="mic" size={19} label={`Recite from ${ayah}`} onClick={() => recite(ayah)} />
       <IconButton
         icon="bookmark"
         size={19}

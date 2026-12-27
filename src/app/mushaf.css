@@ -455,6 +455,14 @@ html.dark .edge {
   .mushaf-tools .flex > .icon-btn {
     width: 30px;
   }
+  /* They share what room there is. */
+  .mushaf-tools {
+    gap: 0;
+  }
+  .mushaf-tools > .icon-btn {
+    flex: 0 1 40px;
+    min-width: 0;
+  }
   .mobile-player > .audio-player {
     grid-template:
       "now seek" 34px

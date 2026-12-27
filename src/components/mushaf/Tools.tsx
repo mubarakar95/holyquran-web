@@ -19,6 +19,8 @@ interface Props {
   onSwipe: () => void;
   translation: boolean;
   onTranslation: () => void;
+  reciting: boolean;
+  onRecite: () => void;
   whole: boolean;
   onWhole: () => void;
   onSettings: () => void;
@@ -62,6 +64,7 @@ export default function Tools(p: Props) {
       </Tool>
       <Toggle icon="swipe" label="Ayah by ayah" on={p.swipe} onClick={p.onSwipe} />
       <hr />
+      <Toggle icon="mic" label={p.reciting ? "Stop checking the recitation" : "Recite, and have each word checked"} on={p.reciting} onClick={p.onRecite} />
       <Toggle icon="text" label="Word by word" on={p.words} onClick={p.onWords} />
       <Toggle icon="translate" label="Translation on the page" on={p.translation} onClick={p.onTranslation} />
       <span className="flex-1" />

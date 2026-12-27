@@ -14,6 +14,9 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // The app, as its own tools built it.
     "public/app/**",
+    // The recitation checker, as tools/recite bundles it.
+    "public/recite/**",
+    "tools/recite/node_modules/**",
   ]),
   {
     rules: {

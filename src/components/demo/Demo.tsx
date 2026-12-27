@@ -102,7 +102,7 @@ export default function Demo({ pairs }: { pairs: number }) {
       <main className="demo-in">
         <section className="demo-words glass">
           <h1>The app, live.</h1>
-          <p>{room ? "This is not a video. The phone runs the real HolyQuran app, so tap it, scroll it and press play. Only the recitation check is left out, because it listens on a real phone." : "These are the real screens. Press one to open the app here on your phone."}</p>
+          <p>{room ? "This is not a video. The phone runs the real HolyQuran app, so tap it, scroll it and press play. In the mushaf, press Recite and it checks your own recitation word by word." : "These are the real screens. Press one to open the app here on your phone."}</p>
           <ul className="demo-facts">
             {FACTS(pairs).map(([n, says]) => <li key={says}><b>{n}</b> <span>{says}</span></li>)}
           </ul>
@@ -117,7 +117,7 @@ export default function Demo({ pairs }: { pairs: number }) {
             <div className="phone">
               <div className="phone-glass">
                 {!ready && <span className="demo-wait" role="status">Starting the app</span>}
-                <iframe ref={frame} src={APP} title="The HolyQuran app on a phone" allow="autoplay" data-ready={ready || undefined} />
+                <iframe ref={frame} src={APP} title="The HolyQuran app on a phone" allow="autoplay; microphone" data-ready={ready || undefined} />
                 <span aria-hidden className="phone-top"><b>9:41</b><i /><em /></span>
               </div>
             </div>

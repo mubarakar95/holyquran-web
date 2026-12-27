@@ -11,6 +11,7 @@ A website for reading, hearing and memorising the Quran, with English and Malaya
 - **Read** any of the 114 surahs ayah by ayah, with either translation or both.
 - **Open the mushaf**, all 604 pages in the 15-line layout of the Madinah print, with pages that turn.
 - **Listen** to 10 reciters, with repeat and playback speed. The mushaf also has Malayalam audio.
+- **Recite, and have each word checked.** A speech model runs in the browser, follows the voice across the page and marks words that were left out, added or changed. It can hide the text until it is recited. No sound leaves the device.
 - **Learn the words** with flash cards and quizzes, by surah, juz or page.
 - **Tell similar verses apart** by practising 324 pairs of ayahs that are easily confused when reciting from memory.
 - **Search** in Arabic, English and Malayalam, or go straight to a place by typing `2:255` or `juz 30`.
@@ -42,6 +43,7 @@ It has light, creme and dark themes, and layouts for phones and desktops.
 Some parts that took the most thought:
 
 - **A mushaf made of text.** Each page is set in Quran fonts from its own word-by-word layout data, not shown as a scanned picture. Pages and fonts are kept in IndexedDB once loaded, and there are fallback sources if one does not answer.
+- **A listener on the device.** [Tilawa](https://github.com/yazinsai/tilawa) runs on ONNX Runtime in a worker, fed by an audio worklet, and is fetched only when someone first recites. The marks are painted with the CSS Custom Highlight API, so the Arabic text itself is never split or changed. The demo app uses the same engine. See [`src/lib/recite.ts`](src/lib/recite.ts) and [`tools/recite`](tools/recite).
 - **Light on every pane.** The glowing cards and skies are fragment shaders. One hidden WebGL canvas draws them all and copies each to its own pane, because browsers limit how many WebGL contexts a page can have. See [`src/lib/light.ts`](src/lib/light.ts).
 - **A film you scroll through.** [`/journey`](https://www.holyquran.si/journey) is a three.js scene driven by wheel, touch or keyboard. three.js is loaded only on the pages that play the film. See [`src/components/journey`](src/components/journey).
 - **Motion you can turn off.** The film offers a calm version before it starts, and the landing page has its own switch.

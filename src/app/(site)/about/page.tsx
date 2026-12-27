@@ -41,6 +41,15 @@ export default function AboutPage() {
 
       </section>
       <section>
+      <h2>Recitation check</h2>
+      <p>
+        Your voice is checked by <a href="https://github.com/yazinsai/tilawa">Tilawa</a>, an open-source model by yazinsai, which runs in your own
+        browser. No sound is recorded or sent. It looks for words that are left out, added or changed, not at tajweed, and it can be wrong, so keep reciting to a teacher.
+        It follows the Uthmani text of the <a href="https://tanzil.net">Tanzil Project</a>.
+      </p>
+
+      </section>
+      <section>
       <h2>What is kept about you</h2>
       <p>
         Bookmarks, settings, the ayahs you have read and the place you reached are kept in your own browser. If you sign in under Learn or Similar verses, your progress there is

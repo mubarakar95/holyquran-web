@@ -46,10 +46,12 @@ export function surahOfPage(page: number): number {
   return SURAHS.findLast((s) => globalAyah(s.id, 1) <= at)?.id ?? 1;
 }
 
-/** The page each juz begins on. */
-export const JUZ_PAGES = JUZ_STARTS.map(([surah, ayah]) => {
+export function pageOfAyah(surah: number, ayah: number): number {
   const at = globalAyah(surah, ayah);
   return STARTS.findLastIndex((s) => s <= at) + 1;
-});
+}
+
+/** The page each juz begins on. */
+export const JUZ_PAGES = JUZ_STARTS.map(([surah, ayah]) => pageOfAyah(surah, ayah));
 
 export const juzOfPage = (page: number) => JUZ_PAGES.findLastIndex((p) => p <= page) + 1;

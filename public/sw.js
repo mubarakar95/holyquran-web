@@ -1,4 +1,4 @@
-const CACHE_NAME = "quran-easy-v24";
+const CACHE_NAME = "quran-easy-v25";
 const PRECACHE_URLS = [
   "/home",
   "/mushaf",
@@ -22,7 +22,7 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+      Promise.all(keys.filter((k) => k !== CACHE_NAME && !k.startsWith("tilawa-models")).map((k) => caches.delete(k)))
     ).then(() => self.clients.claim())
   );
 });
@@ -32,6 +32,9 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
 
   if (request.method !== "GET") return;
+
+  // The recitation checker keeps its own models.
+  if (url.pathname.startsWith("/recite/v6/models/")) return;
 
   if (url.pathname.startsWith("/api/")) {
     event.respondWith(

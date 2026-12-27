@@ -803,6 +803,7 @@ function MushafPageInner({
                     return (
                       <span
                         key={w.code}
+                        data-word={`${w.verse_key}:${w.position}`}
                         className={`mushaf-word ${isHighlighted ? "highlighted" : ""} ${isWordHighlighted ? (highlightWord?.bundle ? "word-highlighted-ml" : "word-highlighted") : ""} ${isWordHovered ? "word-hovered" : ""}`}
                         style={{ fontFamily: `"${w.font}", serif` }}
                         onClick={(e) => handleWordClick(e, mlTooltip, w.code, w.text, vk)}
@@ -1108,6 +1109,7 @@ function MushafPageInner({
                               return (
                                 <span
                                   key={w.code}
+                                  data-word={`${w.verse_key}:${w.position}`}
                                   className={`mushaf-word ${isVH ? "highlighted" : ""} ${wordHClass} ${isWordHovered ? "word-hovered" : ""}`}
                                   style={{ fontFamily: `"${w.font}", serif` }}
                                   onClick={(e) => handleWordClick(e, group.mlText, w.code, w.text, w.verse_key)}
@@ -1170,6 +1172,7 @@ function MushafPageInner({
                     return (
                       <span
                         key={w.code}
+                        data-word={`${w.verse_key}:${w.position}`}
                         className={`mushaf-word ${isVerseHighlighted ? "highlighted" : ""} ${isWordHighlighted ? (highlightWord?.bundle ? "word-highlighted-ml" : "word-highlighted") : ""} ${isWordHovered ? "word-hovered" : ""}`}
                         style={{ fontFamily: `"${w.font}", serif` }}
                         onClick={(e) => handleWordClick(e, mlText, w.code, w.text, w.verse_key)}
@@ -1244,6 +1247,7 @@ function MushafPageInner({
                     return (
                       <span
                         key={word.code}
+                        data-word={`${word.verse_key}:${word.position}`}
                         className={`mushaf-word ${isVerseHighlighted ? "highlighted" : ""} ${isWordHighlighted ? (highlightWord?.bundle ? "word-highlighted-ml" : "word-highlighted") : ""} ${showWordByWord && mlText ? "wbw-enabled" : ""} ${isWordHovered ? "word-hovered" : ""}`}
                         style={{ fontFamily: `"${word.font}", serif` }}
                         onClick={(e) => handleWordClick(e, mlTooltip, word.code, word.text, word.verse_key)}

@@ -6,6 +6,7 @@ import AyahJump from "@/components/site/AyahJump";
 import AyahTicks from "@/components/site/AyahTicks";
 import PlayButton from "@/components/site/PlayButton";
 import Reading from "@/components/site/Reading";
+import ReciteButton from "@/components/site/ReciteButton";
 import ReadingTracker from "@/components/site/ReadingTracker";
 import StageHead from "@/components/site/StageHead";
 import StudyPanel from "@/components/site/StudyPanel";
@@ -44,7 +45,8 @@ export default async function SurahPage({ params }: Props) {
       <ReadingTracker />
       <StageHead number={s.id} title={s.name} note={`${s.meaning}, ${s.ayahs} ayahs`} arabic={s.arabic} what="surah" previous={step(s.id - 1)} next={step(s.id + 1)}>
         <PlayButton from={`${s.id}:1`} what="surah" />
-        <Link href={`/page/${s.page}`} prefetch={false} className="chip"><Qalam name="mushaf" size={18} /> Mushaf</Link>
+        <ReciteButton from={`${s.id}:1`} />
+        <Link href={`/page/${s.page}`} prefetch={false} className="chip to-mushaf" title="Open in the mushaf"><Qalam name="mushaf" size={18} /> <b>Mushaf</b></Link>
         <AyahJump surah={s.id} ayahs={s.ayahs} />
       </StageHead>
       <div className="reading-page">

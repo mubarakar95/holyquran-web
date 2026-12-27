@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import ServiceWorkerRegistration from "@/components/ServiceWorkerRegistration";
 import { PlayerProvider } from "@/components/site/Player";
+import Recite from "@/components/site/ReciteBar";
 import { PREFS_SCRIPT } from "@/lib/prefs";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 import { THEME_SCRIPT } from "@/lib/theme";
@@ -56,7 +57,10 @@ export default function RootLayout({
       </head>
       <body className="flex min-h-dvh flex-col">
         <ServiceWorkerRegistration />
-        <PlayerProvider>{children}</PlayerProvider>
+        <PlayerProvider>
+          {children}
+          <Recite />
+        </PlayerProvider>
       </body>
     </html>
   );

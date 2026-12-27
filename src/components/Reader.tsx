@@ -25,6 +25,9 @@ import Book from "@/components/mushaf/Book";
 import Meaning from "@/components/mushaf/Meaning";
 import Tools from "@/components/mushaf/Tools";
 import { usePlayer } from "@/components/site/Player";
+import { ReciteBar } from "@/components/site/ReciteBar";
+import { pageOfAyah } from "@/lib/pages";
+import { closeTake, isOpen, nameOf, offerTake, stopTake, useTake } from "@/lib/take";
 import { auraOfSurah, auraStyle, type Theme } from "@/lib/aura";
 import { moves } from "@/lib/light";
 import { connect, openingAt, pageIn, setWhole, showOpening, useOpening, useWhole } from "@/lib/mushaf";
@@ -474,6 +477,30 @@ export default function Reader() {
     if (named && (named < shown.current.currentPage || named > shown.current.lastPage)) goToPage(named);
   }, [path, goToPage]);
 
+  // A recitation begins at the ayah that is lit, or else with the page, and runs to the end of its surah.
+  const take = useTake();
+  const toggleRecite = () => {
+    if (take) return isOpen(take) ? stopTake() : closeTake();
+    const first = ayahs[0];
+    if (!first) return;
+    const [surah, ayah] = highlightVerseKey?.split(":").map(Number) ?? [first.surah.number, first.numberInSurah];
+    setHighlightVerseKey(null);
+    setHighlightWord(null);
+    setPlayMalayalamRequest(null);
+    if (showSwipeWBW) toggleSwipe();
+    offerTake({ surah, from: ayah, to: SURAHS[surah - 1].ayahs });
+  };
+  // The pages turn with the voice, and at the last word of one the next is already there.
+  const heardAt = isOpen(take) && take?.current ? nameOf(take.current) : null;
+  useEffect(() => {
+    if (!heardAt) return;
+    const [s, a, w] = heardAt.split(":").map(Number);
+    const at = pageOfAyah(s, a);
+    if (at < shown.current.currentPage || at > shown.current.lastPage) return goToPage(at);
+    const over = document.querySelector(`[data-word="${s}:${a}:${w}"]`) && !document.querySelector(`[data-word="${s}:${a}:${w + 1}"]`);
+    if (over && a < SURAHS[s - 1].ayahs && pageOfAyah(s, a + 1) > shown.current.lastPage) goToPage(at + 1);
+  }, [heardAt, goToPage]);
+
   // Word by word the lines scroll within the frame, and follow what is recited.
   useEffect(() => {
     if (!showWordByWord || !highlightVerseKey) return;
@@ -554,7 +581,7 @@ export default function Reader() {
     <div className="contents" style={auraStyle(aura)}>
     <Sky aura={aura} still />
     <h1 className="sr-only">Page {pageLabel} of the mushaf{surahName && `, ${surahName}`}</h1>
-    <div className="mobile-layout" data-audio={audioVisible || undefined}>
+    <div className="mobile-layout" data-audio={audioVisible || !!take || undefined}>
       <header className="mushaf-head">
         <DotNumber text={`${currentPage}`} height={30} />
         <div className="min-w-0 flex-1">
@@ -658,6 +685,8 @@ export default function Reader() {
         onSwipe={toggleSwipe}
         translation={showTranslation}
         onTranslation={toggleTranslation}
+        reciting={!!take}
+        onRecite={toggleRecite}
         whole={whole}
         onWhole={() => setWhole(!whole)}
         onSettings={openSettings}
@@ -668,10 +697,10 @@ export default function Reader() {
       <div
         className="mobile-player"
         style={{
-          display: audioVisible ? "block" : "none",
+          display: audioVisible || take ? "block" : "none",
         }}
       >
-        <AudioPlayer
+        {take ? <ReciteBar /> : <AudioPlayer
           ayahs={ayahs}
           reciter={reciter}
           onReciterChange={setReciter}
@@ -689,7 +718,7 @@ export default function Reader() {
           repeatMode={playerRepeatMode}
           onRepeatModeChange={handleRepeatModeChange}
           playRequest={playMalayalamRequest}
-        />
+        />}
       </div>
     </div>
 
