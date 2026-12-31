@@ -243,316 +243,214 @@ html:not(.dark, .creme) .landing .glass-card {
 
 /* --------------------------------------------------------------- the front */
 
-/* Panes on a sky, laid out as the site is. The palace is seen through one of them. */
+/* A palace that the page goes into: palace/scene.ts draws it, and this lays the words over it. */
 .scene-front {
-  height: 200svh;
+  --go: calc(var(--p, 0) * 1.35);
+  height: 420svh;
 }
 .scene-front .scene-view {
   isolation: isolate;
-  background: none;
 }
-.scene-front .sky {
+.landing .front-still {
+  object-fit: cover;
+}
+html.dark .front-still.by-day,
+html:not(.dark) .front-still.by-night {
+  display: none;
+}
+.front-live {
   position: absolute;
-}
-.front {
-  display: grid;
-  grid-template: repeat(6, minmax(0, 1fr)) / minmax(0, 1.22fr) minmax(0, 0.92fr) minmax(0, 0.62fr);
-  gap: 12px;
-  width: min(1560px, 100vw - 24px);
+  inset: 0;
+  width: 100%;
   height: 100%;
-  margin: 0 auto;
-  padding: 92px 0 12px;
-  /* It steps back as the next scene comes up over it. */
-  transform: scale(calc(1 - var(--p, 0) * var(--k) * 0.05));
+  opacity: 0;
+  transition: opacity 0.9s;
 }
-.front > * {
-  overflow: hidden;
-  border-radius: 28px;
+[data-state="live"] .front-live {
+  opacity: 1;
 }
-.front-say {
-  grid-row: 1 / -1;
-  display: flex;
-  flex-direction: column;
-  /* The list under the field may come out of it. */
-  overflow: visible;
-  z-index: 3;
-  padding: clamp(22px, 2.6vw, 44px);
+:is(.front-first, .front-second) {
+  position: absolute;
+  inset: 0;
+  color: #2a0f2e;
 }
-.landing .front-say > h1 {
-  color: var(--foreground);
-  font-family: inherit;
-  font-size: clamp(50px, min(6.6vw, 14svh), 116px);
-  font-weight: 700;
-  letter-spacing: -0.055em;
-  line-height: 0.94;
+html.dark :is(.front-first, .front-second) {
+  color: #fff6ea;
 }
-.front-say > p {
-  margin-top: clamp(14px, 2.6svh, 26px);
-  max-width: 34ch;
-  font-size: clamp(16px, 1.35vw, 21px);
-  letter-spacing: -0.01em;
+/* The title is drawn within the scene. Here it is for those who read the page some other way. */
+.landing .front-first > h1 {
+  position: absolute;
+  top: 17%;
+  width: 100%;
+  margin: 0;
+  font: 700 min(7.4vw, 12svh) / 1 var(--font-sans, system-ui), sans-serif;
+  letter-spacing: -0.052em;
+  text-align: center;
+  color: inherit;
+}
+.landing .front-first > h1 > br {
+  display: none;
+}
+[data-state="live"] .front-first > h1 {
+  opacity: 0;
+}
+.front-ask {
+  position: absolute;
+  bottom: clamp(20px, 4svh, 44px);
+  left: 50%;
+  width: min(660px, 100vw - 40px);
+  padding: 18px;
+  border-radius: 34px;
+  background: color-mix(in srgb, var(--surface) 62%, transparent);
+  box-shadow: 0 30px 70px -26px #1a0a3a99, inset 0 0 0 1px #ffffff59;
+  backdrop-filter: blur(22px) saturate(1.4);
+  translate: -50% calc(clamp(0, var(--p, 0) * 6, 1) * 90px);
+  opacity: calc(1 - var(--p, 0) * 7);
+}
+html.dark .front-ask {
+  box-shadow: 0 30px 70px -26px #000, inset 0 0 0 1px #ffffff24;
+}
+.landing .front-ask > p {
+  margin: 0 8px 14px;
+  font-size: 16px;
   line-height: 1.45;
-}
-.front-often {
-  display: grid;
-  flex: 1;
-  grid-template: repeat(2, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  min-height: 0;
-  max-height: max(330px, 42svh);
-  margin-top: auto;
-  padding-top: clamp(14px, 3svh, 30px);
-}
-.front-often > .aura-card {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  min-height: 0;
-  padding: 10px 14px 12px;
-}
-.front-often .arabic {
-  font-size: clamp(22px, min(2.1vw, 4.4svh), 34px);
-  line-height: 1.5;
-  text-align: right;
-}
-.front-name :is(b, small) {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.front-name b {
-  font-size: 15px;
-  letter-spacing: -0.02em;
-}
-.front-name small {
-  font-size: 12.5px;
+  text-align: center;
+  color: var(--foreground);
 }
 .front-go {
   display: flex;
-  flex-wrap: wrap;
   gap: 8px;
-  z-index: 1;
-  padding-top: clamp(16px, 3svh, 30px);
 }
 .front-go .search-box {
-  flex: 1 1 190px;
+  flex: 1 1 260px;
   min-width: 0;
 }
 .front-go .field > input {
   text-overflow: ellipsis;
 }
 .front-go > .lit-btn {
-  min-height: 56px;
+  flex: none;
 }
-.front-stage {
-  grid-row: 1 / -1;
+/* The list opens upwards, for the field is at the foot of the window. */
+.front-go .search-box > :not(.field, form) {
+  top: auto;
+  bottom: calc(100% + 8px);
+}
+.front-second {
+  --on: clamp(0, (var(--p, 0) - 0.42) * 5, 1);
   display: grid;
-  place-items: center;
-  padding-bottom: 58px;
-  container-type: size;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr) minmax(0, 1fr);
+  align-items: center;
+  width: min(1480px, 100vw - 64px);
+  margin-inline: auto;
+  padding-top: 70px;
+  opacity: var(--on);
 }
-/* The arch is 71.1% across the picture, and here in the middle. */
-.landing .front-stage > .picture {
-  object-position: 81% 50%;
-  transform: scale(1.06) translate3d(calc(var(--x, 0) * var(--k) * -8px), calc(var(--y, 0) * var(--k) * -5px), 0);
+.front-second[inert] {
+  pointer-events: none;
 }
-.front-stage > .phone {
-  --wide: min(64cqw, 37.5cqh);
-  z-index: 1;
-  transform: perspective(1300px) rotateY(calc(var(--x, 0) * var(--k) * 8deg)) rotateX(calc(var(--y, 0) * var(--k) * -4deg));
+.front-open {
+  position: relative;
+  max-width: 420px;
+  translate: calc((1 - var(--on)) * -70px) 0;
+}
+/* A little of the sky's own colour behind the words. */
+.front-open::before {
+  content: "";
+  position: absolute;
+  inset: -90px -110px -90px -140px;
+  z-index: -1;
+  background: radial-gradient(closest-side, #fbe6d8f0 35%, #fbe6d800);
+}
+html.dark .front-open::before {
+  background: radial-gradient(closest-side, #171638eb 35%, #17163800);
+}
+.landing .front-open > h2 {
+  margin: 0;
+  font: 700 clamp(48px, 5.6vw, 92px) / 0.96 var(--font-sans, system-ui), sans-serif;
+  letter-spacing: -0.052em;
+  color: inherit;
+}
+.landing .front-open > p {
+  margin: 18px 0 20px;
+  font-size: 18px;
+  line-height: 1.45;
+  color: inherit;
+}
+.front-often {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.front-often > a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 54px;
+  padding: 0 16px;
+  border-radius: 20px;
+  color: var(--foreground);
+}
+.front-often b {
+  font-size: 15px;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.front-often .arabic {
+  font-size: 20px;
+  line-height: 1;
+}
+.front-device {
+  grid-column: 3;
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  translate: 0 calc((1 - var(--on)) * 46svh);
+  rotate: calc((1 - var(--on)) * 9deg);
+}
+.landing .front-device > .phone {
+  position: relative;
+  inset: auto;
+  --wide: min(290px, 31svh);
+  translate: none;
 }
 .front-tabs {
-  position: absolute;
-  right: 10px;
-  bottom: 10px;
-  left: 10px;
-  z-index: 2;
   display: flex;
-  justify-content: space-between;
-  gap: 2px;
+  gap: 4px;
   padding: 5px;
-  border-radius: 100px;
+  border-radius: 999px;
 }
 .front-tabs > button {
   position: relative;
-  display: flex;
-  flex: 1 1 auto;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  min-height: 46px;
-  padding: 0 12px;
-  overflow: hidden;
-  border-radius: 100px;
-  font-size: 14px;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: color 0.3s, background 0.3s;
-}
-.front-tabs > button:hover {
-  background: var(--track);
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 44px;
+  border-radius: 999px;
+  overflow: clip;
+  color: var(--foreground);
 }
 .landing .front-tabs > button[aria-pressed="true"] {
-  color: var(--on-pill);
-  background: var(--pill);
+  color: var(--background);
+  background: var(--foreground);
 }
-/* Only the one that is on says its name where there is not room for all. */
-@container (max-width: 440px) {
-  .front-tabs > button:not([aria-pressed="true"]) > span:last-child {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-}
-/* How long until the next. */
 .front-tabs[data-runs] > [aria-pressed="true"]::after {
   content: "";
   position: absolute;
-  inset: auto 18px 5px;
+  bottom: 5px;
+  left: 14px;
+  width: 24px;
   height: 2px;
   border-radius: 2px;
   background: currentColor;
-  opacity: 0.6;
-  transform-origin: 0 50%;
+  transform-origin: 0 0;
   animation: front-run 4.6s linear;
 }
 @keyframes front-run {
   from {
     transform: scaleX(0);
   }
-}
-.front > :is(.front-recite, .front-hear, .front-pages) {
-  grid-column: 3;
-  grid-row: span 2;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: 16px;
-  text-align: left;
-  cursor: pointer;
-}
-.front-foot {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 10px;
-  margin-top: auto;
-}
-.front-foot > span:first-child {
-  min-width: 0;
-}
-.front-foot :is(b, small) {
-  display: block;
-}
-.front-foot b {
-  font-size: clamp(20px, 1.6vw, 25px);
-  letter-spacing: -0.04em;
-  line-height: 1.15;
-}
-.front-foot small {
-  margin-top: 3px;
-  font-size: 13px;
-  line-height: 1.3;
-}
-.front-foot .bead {
-  flex: none;
-}
-.front-hear > .arabic {
-  font-size: clamp(30px, 2.7vw, 42px);
-  line-height: 1.5;
-  text-align: right;
-}
-/* A voice, in the dark heart of the card. */
-.front-voice {
-  position: absolute;
-  top: 36%;
-  left: 50%;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  height: 34px;
-  translate: -50% -50%;
-}
-.front-voice > i {
-  width: 3px;
-  height: 100%;
-  border-radius: 3px;
-  background: #fff;
-}
-.landing[data-motion="full"] .front-voice > i {
-  animation: front-voice 0.9s ease-in-out var(--d) infinite alternate;
-}
-@keyframes front-voice {
-  from {
-    transform: scaleY(0.14);
-  }
-}
-.front-voice > :nth-child(1) {
-  height: 24%;
-  --d: -0.3s;
-}
-.front-voice > :nth-child(2) {
-  height: 46%;
-  --d: -1.1s;
-}
-.front-voice > :nth-child(3) {
-  height: 34%;
-  --d: -0.7s;
-}
-.front-voice > :nth-child(4) {
-  height: 78%;
-  --d: -1.4s;
-}
-.front-voice > :nth-child(5) {
-  height: 100%;
-  --d: -0.2s;
-}
-.front-voice > :nth-child(6) {
-  height: 62%;
-  --d: -0.9s;
-}
-.front-voice > :nth-child(7) {
-  height: 84%;
-  --d: -0.5s;
-}
-.front-voice > :nth-child(8) {
-  height: 40%;
-  --d: -1.2s;
-}
-.front-voice > :nth-child(9) {
-  height: 22%;
-  --d: -0.6s;
-}
-/* It all comes in as the clouds of the film open. */
-.landing .front > * {
-  transition: opacity 0.7s, translate 0.9s cubic-bezier(0.22, 1, 0.36, 1), transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
-  transition-delay: calc(0.2s + var(--n, 0) * 90ms), calc(0.2s + var(--n, 0) * 90ms), 0s;
-}
-html:not([data-film="off"]) .landing:not([data-shown]) .front > * {
-  opacity: 0;
-  translate: 0 calc(var(--k) * 34px);
-}
-.front > :nth-child(2) {
-  --n: 1;
-}
-.front > :nth-child(3) {
-  --n: 2;
-}
-.front > :nth-child(4) {
-  --n: 3;
-}
-.front > :nth-child(5) {
-  --n: 4;
-}
-.night-in > .figures {
-  justify-content: space-between;
-  width: min(1180px, 100%);
-  padding: 0 clamp(6px, 3vw, 40px);
-  text-align: left;
 }
 
 /* ---------------------------------------------------------------- morning */
@@ -1441,92 +1339,93 @@ body:has(.site-player) .landing-foot {
 
 /* ------------------------------------------- the first scene, where it is small */
 
-/* A wide window with little height still has it all in view. */
-@media (min-width: 1024px) and (max-height: 619px) {
-  .landing .scene-front,
-  .landing .scene-front .scene-view {
-    height: 100svh;
-    min-height: 480px;
+/* It is a journey on every screen, so it keeps its height and holds the window. */
+@media (max-width: 1023px), (max-height: 619px) {
+  .landing .scene.scene-front {
+    height: 340svh;
   }
-  /* The next scene lies over the foot of this one. */
-  .landing .front {
-    padding-bottom: 56px;
+  .landing .scene-front > .scene-view {
+    position: sticky;
+    height: 100svh;
+  }
+}
+@media (max-width: 1023px) {
+  .landing .front-second {
+    display: block;
+    width: auto;
+    padding: 104px 20px 0;
+  }
+  .landing .front-open {
+    display: flex;
+    flex-direction: column;
+    max-width: 560px;
+    height: calc(100svh - 104px - 60px);
+    margin-inline: auto;
+    text-align: center;
+    translate: 0 calc((1 - var(--on)) * -40px);
+  }
+  .landing .front-open::before {
+    inset: -120px -60px auto;
+    height: 380px;
+  }
+  .landing .front-open > h2 {
+    font-size: min(13.6vw, 88px);
+  }
+  .landing .front-open > p {
+    margin-top: 12px;
+    font-size: 16px;
   }
   .landing .front-often {
-    grid-template-rows: minmax(0, 1fr);
+    margin-top: auto;
   }
-  .front-often > :nth-child(n + 4),
-  .front-foot small,
-  .front-name small,
-  .front-say > p {
+  .landing .front-often > a {
+    padding: 0 14px;
+  }
+  .landing .front-device {
     display: none;
   }
 }
-/* On a narrow one the panes lie one under another. */
-@media (max-width: 1023px) {
-  .landing .front {
-    grid-template: none / repeat(2, minmax(0, 1fr));
-    height: auto;
-    padding: calc(84px + env(safe-area-inset-top, 0px)) 0 72px;
-    transform: none;
+@media (max-aspect-ratio: 1/1) {
+  .landing .front-first > h1 {
+    top: 12%;
+    font-size: min(16.5vw, 120px);
   }
-  .landing .front > * {
-    grid-area: auto;
-  }
-  .landing .front > :is(.front-say, .front-stage, .front-recite) {
-    grid-column: 1 / -1;
-  }
-  .landing .front-stage {
-    height: min(150vw, 680px);
-  }
-  .landing .front-often {
-    grid-template-rows: repeat(2, 108px);
-    max-height: none;
-    padding-top: 14px;
-  }
-  .landing .front-often > .aura-card {
-    padding: 8px 12px 10px;
-  }
-  .landing .front-recite {
-    min-height: 210px;
-  }
-  .landing :is(.front-hear, .front-pages) {
-    min-height: 170px;
-  }
-}
-/* On a tablet the phone has the others beside it. */
-@media (min-width: 640px) and (max-width: 1023px) {
-  .landing .front {
-    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-    grid-template-rows: auto repeat(3, 220px);
-  }
-  .landing .front > .front-stage {
-    grid-row: 2 / span 3;
-    grid-column: 1;
-    height: auto;
-  }
-  .landing .front > :is(.front-recite, .front-hear, .front-pages) {
-    grid-column: 2;
-  }
-  .landing .front-say > h1 {
-    font-size: min(11vw, 104px);
+  .landing .front-first > h1 > br {
+    display: inline;
   }
 }
 @media (max-width: 639px) {
-  .landing .front-say > h1 {
-    font-size: min(15.6vw, 84px);
+  .landing .front-ask {
+    width: calc(100vw - 24px);
+    padding: 12px;
+    border-radius: 34px;
   }
-  .landing .front-go .search-box {
-    flex-basis: 100%;
+  .landing .front-ask > p {
+    display: none;
   }
-  .landing .front-name b {
-    font-size: 14px;
-    letter-spacing: -0.04em;
+  .landing .front-often > a {
+    background: color-mix(in srgb, var(--surface) 82%, transparent);
+  }
+  .landing .front-go {
+    flex-direction: column;
+  }
+  .landing .front-go > .search-box {
+    flex: none;
   }
   .landing .front-go > .lit-btn {
     width: 100%;
   }
   .landing .front-go > .lit-btn > span:first-child {
     flex: 1;
+    text-align: center;
+  }
+}
+@media (max-height: 619px) {
+  .front-ask > p,
+  .landing .front-open > p {
+    display: none;
+  }
+  .landing .front-open > h2 {
+    margin-bottom: 20px;
   }
 }

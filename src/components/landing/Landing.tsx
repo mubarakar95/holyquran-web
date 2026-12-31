@@ -127,7 +127,7 @@ export default function Landing({ words, ayah, first, easy, pair, pairs, cover, 
         </header>
 
         <main>
-          <Front moves={full && film === "off"} />
+          <Front full={full} shown={film !== "on"} cover={cover} opening={opening} />
 
           <Scene name="garden" over={<span aria-hidden className="arch"><Picture name="arch" sizes="(max-aspect-ratio: 1/1) 220vw, 100vw" /></span>}>
             <div className="garden-words glass-card">
