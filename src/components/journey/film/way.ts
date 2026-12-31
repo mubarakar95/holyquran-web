@@ -3,6 +3,7 @@ import { book } from "@/components/landing/palace/book";
 import { glazed, pierced } from "@/components/landing/palace/lantern";
 import { AYAHS, NAME } from "@/components/landing/palace/name";
 import { cloud, picture } from "@/components/landing/palace/view";
+import { ahead as before, fly, REHAL, STARTS, type Pose } from "./flight";
 import { ARCHWAY, AT, COMMON, DOORWAY, HALF, MID, portal, SEEN, STEP, wall } from "./gate";
 import { clear, drawing, studio } from "./kit";
 import type { Lens } from "./stage";
@@ -19,7 +20,9 @@ import { between, clamp, ease, lerp, some, through } from "./time";
  */
 
 export interface Moment {
+  /** The hour in the palace, and the moment of the whole film. */
   t: number;
+  at: number;
   time: number;
   /** How much of the hold is held. */
   share: number;
@@ -38,16 +41,9 @@ const ARCHES = [-10, ...Array.from({ length: 11 }, (_, i) => -20 - i * 9)];
 const SHORE = -113;
 /** The lantern that is lit again. */
 const LAMP = new THREE.Vector3(0, 0, -139);
-/** Where the stand of the mushaf is, how large it is, and how it is seen when it is opened. */
-const REHAL = { z: -5.4, big: 1.55 };
 const DOOR = 10.4;
 /** What is behind the first arch, and the last one: another place. */
 const [FIRST, LAST] = [-11.02, -111.02];
-const NEAR = [[1, 8.4], [1.5, 5.4], [1.9, 3.7], [2.4, 2.75], [3.15, 2.3], [3.5, 2.5]] as const;
-const TIP = [[1, 0.06], [1.5, 0.3], [1.9, 0.56], [2.4, 0.9], [3.2, 0.98], [3.7, 0.5]] as const;
-
-const CAMERA_Z = [[1.3, 3], [1.9, 0.6], [3.2, -2.6], [3.6, -4.6], [4.1, -11], [4.16, -11.6], [4.8, -24], [5.6, -48], [6.4, -78], [7, -111], [7.95, -117], [8.4, -121], [9.6, -130], [DOOR, -133.6], [11.2, -137], [12, -145], [12.6, -149]] as const;
-const CAMERA_Y = [[0, 3.44], [1.3, 3.2], [3.2, 4.4], [3.6, 4.5], [4.1, 3], [4.8, 3.2], [7, 3], [8, 3.9], [8.4, 4], [9.6, 2.9], [DOOR, 1.35], [10.9, 2.6], [11.4, 19], [11.9, 43], [12.3, 51], [12.6, 52]] as const;
 const BOOK_Z = [[4.12, -20], [4.8, -37], [5.6, -64], [6.4, -95], [7, -124], [7.8, -152], [9.6, -186], [DOOR, -190], [11.1, -166], [11.9, -157], [12.6, -156.5]] as const;
 const BOOK_Y = [[4.12, 3.6], [4.5, 4], [5.1, 5.3], [7.1, 5.5], [7.8, 7.5], [9.6, 6], [DOOR, 5], [10.9, 9], [11.4, 27.5], [11.9, 47.5], [12.3, 51.4], [12.6, 51.7]] as const;
 
@@ -169,6 +165,14 @@ const round = () =>
     pen.fillStyle = g;
     pen.fillRect(0, 0, 128, 128);
   });
+/** A glow with no edge to it. */
+const breath = () =>
+  drawing(256, 256, (pen) => {
+    const g = pen.createRadialGradient(128, 128, 0, 128, 128, 128);
+    for (let i = 0; i <= 16; i++) g.addColorStop(i / 16, `rgba(255,214,150,${(Math.exp(-((i / 16) ** 2) * 5.5) * (1 - (i / 16) ** 3) * 0.62).toFixed(4)})`);
+    pen.fillStyle = g;
+    pen.fillRect(0, 0, 256, 256);
+  });
 const beams = () =>
   drawing(256, 256, (pen) => {
     for (const [x, w, a] of [[50, 34, 0.6], [112, 22, 0.35], [176, 44, 0.55], [226, 18, 0.3]]) {
@@ -207,8 +211,9 @@ export async function way(renderer: THREE.WebGLRenderer, cast: WayCast, small: b
   const room = studio(renderer, "#c9b4e6", "#ffcfa6", "#6a3a48", [[-6, 5, 7, 5, 5, "#ffe6c0", 7], [7, 3, 5, 3, 7, "#d9c8ff", 3], [0, 8, 2, 8, 2, "#ffffff", 3]]);
   scene.environment = room.texture;
   const key = new THREE.DirectionalLight("#ffd9ae", 2);
-  key.position.set(-5, 7, 9);
-  scene.add(key, key.target);
+  // The mushaf, its light and its glow, which go together from one place into the next.
+  const company = new THREE.Group();
+  company.add(key, key.target);
 
   const light = {
     sun: { value: new THREE.Color() }, shade: { value: new THREE.Color() }, haze: { value: new THREE.Color() }, eye: { value: new THREE.Vector3() }, glow: { value: new THREE.Vector3() },
@@ -295,7 +300,7 @@ export async function way(renderer: THREE.WebGLRenderer, cast: WayCast, small: b
     });
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 0.63), new THREE.MeshBasicMaterial({ map, transparent: true, alphaTest: 0.02, side: THREE.DoubleSide }));
     mesh.userData = { side: i % 2 ? 1 : -1, z: -36 - i * 12.4, y: 1.9 + some(i * 3.1) * 2 };
-    mesh.renderOrder = 5;
+    mesh.renderOrder = 3;
     all.add(mesh);
     return mesh;
   });
@@ -305,7 +310,8 @@ export async function way(renderer: THREE.WebGLRenderer, cast: WayCast, small: b
   all.add(ahead.group);
 
   // The mushaf on its stand, with a lantern at each corner, and the light that is round it.
-  all.add(mushaf.group);
+  company.add(mushaf.group);
+  all.add(company);
   const halo = round();
   const seat = new THREE.Group();
   seat.add(stand_.group);
@@ -320,8 +326,16 @@ export async function way(renderer: THREE.WebGLRenderer, cast: WayCast, small: b
   risen.position.set(0, stand_.top * REHAL.big, REHAL.z);
   risen.renderOrder = 6;
   scene.add(risen);
-  const aura = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: halo, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-  all.add(aura);
+  const aura = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: breath(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  aura.renderOrder = 4;
+  company.add(aura);
+  // Sparks that it leaves behind it.
+  const SPARKS = small ? 50 : 90;
+  const sparks = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ map: halo, size: 0.12, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  for (const name of ["position", "color"]) sparks.geometry.setAttribute(name, new THREE.BufferAttribute(new Float32Array(SPARKS * 3), 3));
+  sparks.frustumCulled = false;
+  sparks.renderOrder = 5;
+  company.add(sparks);
   // What shows between the doors before they open.
   const seam = new THREE.Mesh(new THREE.PlaneGeometry(1, 7.4), new THREE.MeshBasicMaterial({ map: halo, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
   seam.position.set(0, 3.5, -0.2);
@@ -438,7 +452,9 @@ export async function way(renderer: THREE.WebGLRenderer, cast: WayCast, small: b
     const k = t < a ? 0 : ease(a, b, t);
     for (const part of PARTS) now[part].copy(one.set(from[part])).lerp(two.set(to[part]), k);
   };
+  let [height_, room_] = [900, 0.84];
   const stand = new THREE.Object3D();
+  const [turnTo, euler, spot] = [new THREE.Quaternion(), new THREE.Euler(), new THREE.Vector3()];
   const tint = new THREE.Color();
 
   return {
@@ -457,38 +473,105 @@ export async function way(renderer: THREE.WebGLRenderer, cast: WayCast, small: b
     },
 
     size(w: number, h: number) {
+      height_ = h;
+      // The bar at the top has two rows where it is narrow.
+      room_ = 1 - (2 * (w < 700 ? 126 : 72)) / h;
       const by = Math.min(1, 900 / Math.max(w, h));
       mirror.setSize(Math.max(2, Math.round(w * by)), Math.max(2, Math.round(h * by)));
     },
 
-    /** The mushaf, for it to be taken into another place, and what lights it. */
-    mushaf,
     room: room.texture,
 
-    /** `far` is whether there is another place to be seen, and the answer is how far off the way to it is. */
-    update({ t, time, share, x, y, calm }: Moment, lens: Lens, far = false) {
-      if (mushaf.group.parent !== all) all.add(mushaf.group);
-      mushaf.group.visible = true;
+    /** Where you are at a moment, wherever that is. */
+    pose(m: Moment) {
+      // At first it stands as far off as the wall can fill the window.
+      const slim = clamp((1.5 - camera.aspect) / 1.05);
+      const start = lerp(Math.min(9.7, (HALF * 1.95) / (2 * Math.tan((25 * Math.PI) / 180) * camera.aspect)), 12.2, slim);
+      return fly(m.at, m, camera.aspect, start, stand_.top * REHAL.big + 0.42);
+    },
+
+    /** Puts the mushaf into a place, before the camera there. It is the same one in all of them, and is seen in the same way. */
+    carry(to: THREE.Scene | null, eye: THREE.PerspectiveCamera, { at: film, t, time, x, calm }: Moment) {
+      const live = calm ? 0 : 1;
+      const slim = clamp((1.5 - eye.aspect) / 1.05);
+      if (company.parent !== (to ?? all)) (to ?? all).add(company);
+      // First it lies on its stand, where it is opened. Then it rises from it, and goes ahead.
+      const up = ease(3.2, 3.85, film);
+      const wide_ = ease(1.72, 2.62, film) * (1 - ease(3.22, 3.7, film));
+      const turned = (1 - ease(1.15, 2, film)) * 0.95;
+      const { away, up: high, large } = before(film);
+      const g = mushaf.group;
+      const float = Math.sin(time * 0.9) * 0.05 * live;
+      turnTo.setFromEuler(euler.set(-0.06, 0.34 + Math.sin(time * 0.45) * 0.2 * live + ease(6, 7.8, film) * Math.PI * 2 + x * 0.1, 0));
+      g.quaternion.copy(eye.quaternion).multiply(turnTo);
+      let size = large * lerp(1, 0.88, slim) * lerp(0.84, 1, clamp((height_ - 390) / 250));
+      // It is never behind the bar.
+      const under = away * Math.tan((eye.fov * Math.PI) / 360) * room_ - size * 0.86;
+      const height = lerp(high, Math.min(high, under), ease(4.2, 5, film));
+      g.position.set(Math.sin(time * 0.5) * 0.04 * live, height + float, -away).applyQuaternion(eye.quaternion).add(eye.position);
+      if (up < 1) {
+        const lies = (stand_.top + 0.075 + (1 - wide_) * 0.22) * REHAL.big;
+        g.position.lerp(spot.set(0, lies, REHAL.z + (to ? STARTS.garden : 0)), 1 - up);
+        g.quaternion.slerp(turnTo.setFromEuler(euler.set(-Math.PI / 2, turned, 0, "YXZ")), 1 - up);
+        euler.order = "XYZ";
+        size = lerp(REHAL.big, size, up);
+      }
+      // Over the lake it has a way of its own.
+      const own = ease(11.4, 12.7, film);
+      if (own) {
+        g.position.lerp(spot.set(0, through(BOOK_Y, t) + float, through(BOOK_Z, t)), own);
+        g.quaternion.slerp(turnTo.setFromEuler(euler.set(-0.06, 0.34 + Math.sin(time * 0.45) * 0.2 * live + x * 0.1, 0)), own);
+        size = lerp(size, lerp(1.5, 1.35, slim) * lerp(1, 2.6, 1 - ease(10.6, 11.6, t)) * lerp(1, 0.8, ease(11.7, 12.5, t) * slim), own);
+      }
+      g.scale.setScalar(size);
+      mushaf.update(wide_, lerp(0.05, dark ? 0.6 : 0.66, wide_));
+      const lost = between(8.1, 9.7, 10.55, 11.1, t);
+      const { x: bx, y: by, z: bz } = g.position;
+      aura.position.set(bx, by, bz - 0.5 * size);
+      aura.quaternion.copy(eye.quaternion);
+      aura.visible = up > 0.02;
+      aura.scale.setScalar(size * up * lerp(4.4, 6.4, between(8.9, 9.8, 10.8, 11.4, film)));
+      const shines = (1 - lost) * lerp(1, dark ? 0.9 : 0.55, ease(11.4, 12, t));
+      aura.material.opacity = shines * lerp(0.7, 0.5, between(8.2, 8.7, 10.8, 11.4, film));
+      const [place, tone] = [sparks.geometry.attributes.position, sparks.geometry.attributes.color] as THREE.BufferAttribute[];
+      const trail = ease(3.5, 4, film) * (1 - ease(11.4, 12.2, film));
+      sparks.visible = trail > 0;
+      for (let i = 0; i < SPARKS; i++) {
+        const [a, b, c] = [some(i * 1.9), some(i * 3.3), some(i * 5.7)];
+        const life = (time * (0.16 + c * 0.2) + a) % 1;
+        const round_ = b * Math.PI * 2 + life * 2.2;
+        const out = (0.45 + life * 0.75) * size;
+        spot.set(Math.cos(round_) * out * 0.8, Math.sin(round_) * out - life * 0.35 * size, life * 1.9 * size).applyQuaternion(eye.quaternion);
+        place.setXYZ(i, bx + spot.x, by + spot.y, bz + spot.z);
+        const lit = Math.sin(Math.min(1, life * 1.15) * Math.PI) * trail * 1.3;
+        tone.setXYZ(i, lit, lit * 0.72, lit * 0.38);
+      }
+      place.needsUpdate = tone.needsUpdate = true;
+      sparks.material.size = 0.075 * size;
+      key.position.set(bx - 5, by + lerp(8, 6, up), bz + lerp(5, 9, up));
+      key.target.position.set(bx, by, bz);
+      key.color.copy(light.sun.value).lerp(tint.set("#ffd9ae"), film < 8.3 || film > 11.3 ? 0.5 : 0.85);
+      key.intensity = lerp(2.4, 0.12, lost);
+      (to ?? scene).environmentIntensity = lerp(lerp(0.9, 0.5, ease(10.9, 11.5, film)), 0.12, lost) + ease(11, 11.8, t) * 0.4;
+      if (to) return;
+      // Over the floor its glow ends where the floor does.
+      if (film < 8.3 && up === 1) aura.scale.y = Math.min(aura.scale.y, by * 2);
+      light.glow.value.set(bx, by, bz + 1);
+      light.lift.value = shines * lerp(1.5, 0.8, between(4.2, 5, 6.7, 7.4, t));
+    },
+
+    /** `far` is whether there is another place to be seen through its arch, and `from` how far this one still is, if it is seen from another. */
+    update({ at: film, t, time, share, calm }: Moment, lens: Lens, pose: Pose, far = false, from = 0) {
       light.time.value = time;
       hour(t);
-      const slim = clamp((1.5 - camera.aspect) / 1.05);
+      const { slim } = pose;
       const live = calm ? 0 : 1;
-
-      // The camera. At first it stands as far off as the wall can fill the window.
-      const start = lerp(Math.min(9.7, (HALF * 1.95) / (2 * Math.tan((25 * Math.PI) / 180) * camera.aspect)), 12.2, slim);
-      const z = through([[0, start], [0.45, start * 0.86], ...CAMERA_Z], t);
-      const rise = ease(10.95, 11.3, t) * (1 - ease(11.55, 12.15, t));
-      const fast = between(4.2, 5, 6.7, 7.4, t);
-      camera.fov = lerp(50, 60, Math.max(fast * 0.9, slim * ease(1, 1.6, t) * 0.8));
-      camera.position.set(x * lerp(0.5, 0.28, fast) + Math.sin(time * 0.31) * 0.06 * live, through(CAMERA_Y, t) + ease(11.7, 12.3, t) * clamp(camera.aspect - 1.7) * 1.3 - y * 0.18 + Math.sin(time * 0.43) * 0.04 * live, z + Math.sin(time * 0.27) * 0.08 * live);
-      // Over the mushaf, which it comes down to until there is little else to be seen.
-      const over_ = between(1, 1.75, 3.2, 3.8, t);
-      const tip = through(TIP, t);
-      const near = through(NEAR, t) * lerp(1, 1.95, slim);
-      const low = stand_.top * REHAL.big + 0.42;
-      const [ox, oy, oz] = [x * 0.22 + Math.sin(time * 0.31) * 0.03 * live, low + near * Math.sin(tip), REHAL.z + near * Math.cos(tip)];
-      camera.position.set(lerp(camera.position.x, ox, over_), lerp(camera.position.y, oy, over_), lerp(camera.position.z, oz, over_));
-      camera.rotation.set(-tip * over_ + rise * 0.4 + ease(10.4, 10.9, t) * 0.03 - y * 0.012 + between(7.4, 8, 9, 10.2, t) * -0.02, -x * 0.03, -x * 0.012 + Math.sin(t * 2.1) * 0.018 * fast);
+      const z = film < 4.1 ? -pose.far : film < 8.3 ? FIRST + STARTS.gallery - pose.far : SHORE + STARTS.lake - pose.far;
+      camera.fov = pose.fov;
+      camera.position.set(pose.x, pose.y, z);
+      camera.rotation.set(...pose.turn);
+      // What is before the arch that it is seen through is not to be seen.
+      camera.near = Math.max(0.1, from - 0.05);
       camera.updateProjectionMatrix();
       camera.updateMatrixWorld();
       light.eye.value.copy(camera.position);
@@ -503,44 +586,11 @@ export async function way(renderer: THREE.WebGLRenderer, cast: WayCast, small: b
       evening.lift.value = 0.35 * hush + open * 0.9;
       outside.visible = camera.position.z > -0.6;
 
-      // The mushaf goes on before you, always further, until it is gone from sight.
-      // First it lies on its stand, where it is opened. Then it rises from it, and goes ahead.
-      const up = ease(3.22, 3.75, t);
-      const wide_ = ease(1.72, 2.62, t) * (1 - ease(3.24, 3.72, t));
-      const lies = (stand_.top + 0.075 + (1 - wide_) * 0.22) * REHAL.big;
-      const early = t < 4.11;
-      const bz = early ? through([[3.2, REHAL.z], [3.6, -7.6], [3.95, -15]], t) : through(BOOK_Z, t);
-      const by = early ? lerp(lies, 3.9, up) + Math.sin(time * 0.9) * 0.05 * live * up : through(BOOK_Y, t) + Math.sin(time * 0.9) * 0.05 * live;
-      const turned = (1 - ease(1.15, 2, t)) * 0.95;
-      seat.visible = four.visible = risen.visible = t < 4.11;
-      seat.rotation.y = turned;
-      risen.material.uniforms.on.value = between(1.85, 2.4, 3.2, 3.6, t) * 0.55;
+      const early = film < 4.1;
+      seat.visible = four.visible = risen.visible = early;
+      seat.rotation.y = (1 - ease(1.15, 2, t)) * 0.95;
+      risen.material.uniforms.on.value = between(1.85, 2.4, 3.15, 3.5, t) * 0.55;
       const lost = between(8.1, 9.7, 10.55, 11.1, t);
-      const g = mushaf.group;
-      g.position.set(0, by, bz);
-      if (early) {
-        g.rotation.order = "YXZ";
-        g.rotation.set(-(Math.PI / 2) * (1 - up), turned + up * (0.34 + (t - 3.2) * 1.4), 0);
-      } else {
-        g.rotation.order = "XYZ";
-        g.rotation.set(-0.06, 0.34 + Math.sin(time * 0.45) * 0.2 * live + ease(3.9, 7.4, t) * Math.PI * 2 + x * 0.1, 0);
-      }
-      g.scale.setScalar(lerp(REHAL.big, lerp(1.5, 1.35, slim), early ? up : 1) * lerp(1, 2.6, between(7, 8, 10.6, 11.6, t)) * lerp(1, 0.8, ease(11.7, 12.5, t) * slim));
-      mushaf.update(wide_, lerp(0.05, dark ? 0.6 : 0.66, wide_));
-      const shines = (1 - lost) * lerp(1, dark ? 0.9 : 0.55, ease(11.4, 12, t));
-      aura.position.set(0, by, bz - 0.7);
-      aura.visible = !early || up > 0.02;
-      aura.scale.setScalar(5.4 * (early ? up : 1) * lerp(1, 2.4, between(7, 8, 11, 11.8, t)));
-      // Over the floor it ends where the floor does.
-      if (t < 7.6 && !early) aura.scale.y = Math.min(aura.scale.y, by * 2);
-      aura.material.opacity = shines * 0.75;
-      light.glow.value.set(0, by, bz + 1);
-      light.lift.value = shines * lerp(1.5, 0.8, fast);
-      key.position.set(-5, by + (early ? 8 : 6), bz + (early ? 5 : 9));
-      key.target.position.set(0, by, bz);
-      key.color.copy(light.sun.value).lerp(tint.set("#ffd9ae"), 0.5);
-      key.intensity = lerp(2.4, 0.12, lost);
-      scene.environmentIntensity = lerp(lerp(0.9, 0.5, ease(7, 7.6, t)), 0.12, lost) + ease(11, 11.8, t) * 0.4;
 
       // The hours, on the stone.
       light.bands.value = ease(4, 4.6, t);
@@ -560,7 +610,7 @@ export async function way(renderer: THREE.WebGLRenderer, cast: WayCast, small: b
       ahead.group.visible = far;
       ahead.group.position.z = gate;
       ahead.on.value = early ? 1 : ease(6.1, 6.5, t);
-      floor.visible = z > SHORE - 2;
+      floor.visible = film < 11.2 && z > SHORE - 2;
       heavens.stars.value = between(7, 7.6, 10.9, 11.5, t) + (dark ? ease(11.3, 11.9, t) : 0);
       heavens.disc.value.copy(light.sun.value);
       heavens.open.value = lerp(lerp(1.4, 0.4, ease(3.9, 4.6, t)), 0.12, ease(7, 7.6, t)) + ease(11, 11.8, t) * (dark ? 0.35 : 0.8);
@@ -640,7 +690,8 @@ export async function way(renderer: THREE.WebGLRenderer, cast: WayCast, small: b
       const burst = Math.max(between(0.08, 0.6, 1.1, 1.7, t), between(1.9, 2.3, 2.45, 3.1, t) * 0.62);
       const morning = between(11, 11.6, 12.2, 12.7, t);
       lens.focus = through([[0, 10], [1.2, 9], [1.75, 5.4], [2.4, 2.9], [3.2, 2.5], [3.7, 5], [4.1, 12], [4.4, 12], [5, 16], [7, 18], [8, 14], [9.6, 9], [DOOR, 5.4], [10.8, 8], [11.4, 19], [12.6, 8]], t);
-      lens.focus = lerp(lens.focus, near * 0.98, over_ * ease(1.7, 2.3, t));
+      lens.focus = lerp(lens.focus, pose.near * 0.98, pose.over * ease(1.7, 2.3, t));
+      lens.focus = lerp(lens.focus, before(film).away, between(3.5, 3.9, 8.2, 8.6, film));
       lens.soft = through([[0, 0.25], [1.2, 0.3], [1.9, 0.6], [2.4, 0.8], [3.2, 0.8], [3.8, 0.4], [4.6, 0.2], [7, 0.14], [9.6, 0.26], [DOOR, 0.5], [11, 0.2], [12.6, 0.12]], t);
       lens.bloom = 0.42 + burst * 0.5 + morning * 0.12;
       lens.from = 0.85;
@@ -652,14 +703,13 @@ export async function way(renderer: THREE.WebGLRenderer, cast: WayCast, small: b
       lens.vignette = lerp(0.5, 0.12, ease(11.2, 12, t));
       lens.grain = 0.018;
       lens.covered = lens.sandy = lens.fog = 0;
-      return camera.position.z - gate;
     },
 
     /** Draws what is seen again in the floor or the water, and must be done before the rest of it. */
     reflect() {
       const flat = floor.visible || lake.visible;
       if (!flat) return;
-      const hidden = [floor, lake, aura, risen, ...shafts, dust, ...banks.map((b) => b.mesh)].filter((m) => m.visible);
+      const hidden = [floor, lake, aura, sparks, risen, ...(lake.visible && !gallery.visible ? [mushaf.group] : []), ...shafts, dust, ...banks.map((b) => b.mesh)].filter((m) => m.visible);
       for (const m of hidden) m.visible = false;
       all.scale.y = ahead.flip.value = -1;
       renderer.setRenderTarget(mirror);

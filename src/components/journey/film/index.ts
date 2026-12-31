@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { STARTS } from "./flight";
 import { grain } from "./grain";
 import { sky } from "./look";
 import type { Lettering } from "./mushaf";
@@ -49,7 +50,7 @@ export async function film(canvas: HTMLCanvasElement, cast: Cast, told: (share: 
   const beyond = new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, samples: 2 });
   const [first, places] = await Promise.all([way(renderer, cast, small, beyond.texture), worlds(cast, beyond.texture, small)]);
   const { morning, sands, whispers } = places;
-  morning.scene.environment = first.room;
+  for (const p of places.all) p.scene.environment = first.room;
   const other = { ...lens.lens, tint: new THREE.Color(), over: new THREE.Color(), sun: [0.5, 0.5] } as Lens;
   await share(0.55);
   sky.uGrain.value = noise;
@@ -96,55 +97,52 @@ export async function film(canvas: HTMLCanvasElement, cast: Cast, told: (share: 
       sway.y += ((it.calm ? 0 : mouse.y) - sway.y) * k;
       if (last && t >= CLOUDS) return last.draw(t - BEHIND, time, past, sway, it.calm);
       const own = lens.lens;
-      const now: Moment = { t: palace(t), time, share: held, x: sway.x, y: sway.y, calm: it.calm };
-      const show = (scene: THREE.Scene, camera: THREE.Camera) => {
+      const now: Moment = { t: palace(t), at: t, time, share: held, x: sway.x, y: sway.y, calm: it.calm };
+      const pose = first.pose(now);
+      const { garden, library, red } = PLACES;
+      /** The places that come after one another, each from where it begins on the way, and when its way out opens. */
+      const stops = [
+        { until: garden[0], next: 1 },
+        { until: garden[1], next: 2, world: morning, from: garden[0], far: STARTS.garden, opens: [4.22, 4.72] },
+        { until: library[0], next: 3 },
+        { until: library[1], next: 4, world: sands, from: library[0], far: STARTS.library, opens: [8.72, 9.12] },
+        { until: red[1], next: 5, world: whispers, from: red[0], far: STARTS.red, opens: [10.55, 10.95] },
+        { until: Infinity, next: 0 },
+      ] as const;
+      const at = stops.findIndex((s) => t < s.until);
+      /** Draws up a place, as it is from where you are, with the mushaf in it. */
+      const set = (i: number, to: Lens, far: boolean) => {
+        const s = stops[i];
+        if ("world" in s) {
+          const { world } = s;
+          world.update(clamp((t - s.from) / (s.until - s.from)), s.far - pose.far, i === at ? ease(s.opens[0], s.opens[1], t) : 0, now, pose, to);
+          first.carry(world.scene, world.camera, now);
+          return world;
+        }
+        first.update(now, to, pose, far, i === at ? 0 : (i === 2 ? STARTS.gallery : STARTS.lake) - pose.far);
+        first.carry(null, first.camera, now);
+        first.reflect();
+        return first;
+      };
+      const here = stops[at];
+      // Whether the next place can be seen from here.
+      const seen = "world" in here ? t > here.opens[0] : at === 0 || (at === 2 && t > 7);
+      if (seen) {
+        const there = set(here.next, other, false);
         renderer.setRenderTarget(beyond);
         renderer.clear();
-        renderer.render(scene, camera);
-      };
-      /** How much of a place has gone by, and how near the way out of it is. */
-      const gone = ([a, b]: readonly [number, number], out: number) => [clamp((t - a) / (b - a)), clamp((t - b + out) / out)] as const;
-      /** Its lens becomes that of the next as you go through, where everything is sharp. */
-      const blend = (cut: number) => {
-        const k = ease(cut - 0.26, cut, t);
+        renderer.render(there.scene, there.camera);
+      }
+      const place = set(at, own, seen);
+      // Its lens becomes that of the next as you go through, where everything is sharp.
+      if (seen) {
+        const k = ease(here.until - 0.5, here.until, t);
         for (const n of ["focus", "bloom", "from", "rays", "bright", "colour", "vignette", "grain"] as const) own[n] = lerp(own[n], other[n], k);
         own.sun = [lerp(own.sun[0], other.sun[0], k), lerp(own.sun[1], other.sun[1], k)];
         own.tint.lerp(other.tint, k);
-        own.soft *= 1 - k;
-      };
-      const { garden, library, red } = PLACES;
-      const place = t < garden[0] ? null : t < garden[1] ? morning : t < library[0] ? null : t < library[1] ? sands : t < red[1] ? whispers : null;
-      if (!place) {
-        // In the palace, with a place behind an arch of it or with none.
-        const [there, cut] = t < garden[0] ? ([morning, garden[0]] as const) : t > 7.6 && t < library[0] ? ([sands, library[0]] as const) : ([null, 0] as const);
-        const off = first.update(now, own, !!there);
-        if (there) {
-          there.update(0, 0, now, other, { z: Math.max(0, off), y: first.camera.position.y - 3, tip: first.camera.rotation.x });
-          show(there.scene, there.camera);
-          blend(cut);
-          own.soft *= 1 - ease(cut - 0.62, cut - 0.3, t);
-        }
-        const from = t < garden[0] ? 0 : t < library[0] ? garden[1] : red[1];
-        if (from) own.soft *= ease(from, from + 0.26, t);
-        first.reflect();
-        return lens.draw(first.scene, first.camera, time, 1);
+        own.soft *= 1 - ease(here.until - 0.62, here.until - 0.22, t);
       }
-      const [much, out] = place === morning ? gone(garden, 0.5) : place === sands ? gone(library, 0.42) : gone(red, 0.4);
-      const cut = place === morning ? garden : place === sands ? library : red;
-      if (out > 0) {
-        if (place === sands) {
-          whispers.update(0, 0, now, other);
-          show(whispers.scene, whispers.camera);
-        } else {
-          first.update(now, other);
-          first.reflect();
-          show(first.scene, first.camera);
-        }
-      }
-      if (place === morning) morning.take(out > 0 ? null : first.mushaf);
-      place.update(much, out, now, own);
-      own.soft *= ease(cut[0], cut[0] + 0.26, t);
-      if (out > 0) blend(cut[1]);
+      if (at) own.soft *= ease(stops[at - 1].until, stops[at - 1].until + 0.4, t);
       lens.draw(place.scene, place.camera, time, 1);
     },
 
