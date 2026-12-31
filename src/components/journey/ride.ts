@@ -138,7 +138,7 @@ export function ride(view: HTMLElement, END = CITY) {
       it.down = false;
       // Where there is no city, the way through the clouds is the last of it.
       if (END < CITY) it.travel(END, 6.8);
-      else it.travel(12, 5.2);
+      else it.travel(15.2, 5.2);
     },
 
     dispose() {

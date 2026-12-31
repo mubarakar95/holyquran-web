@@ -3,27 +3,37 @@
  * the words over it, is worked out from how many have gone by.
  */
 /** Where the lamps are all out, which waits for the first of them to be lit again. */
-export const DOOR = 10.4;
+export const DOOR = 13.6;
 /** Where the way up is lost in cloud, and the way down to the city begins. */
-export const CLOUDS = 11.4;
-export const END = 17.4;
+export const CLOUDS = 14.6;
+export const END = 20.6;
 /** Where the clouds open on the front page, which comes instead of the city there. */
-export const PAGE = 12.6;
+export const PAGE = 15.8;
 export const HOLDS: readonly number[] = [DOOR];
 /** The city keeps a clock of its own, which is this far behind. */
-export const BEHIND = 3.4;
+export const BEHIND = 6.6;
+
+/** When you come into each place on the way, and out of it. Before, between and after them there is the palace. */
+export const PLACES = { garden: [4.1, 5.5], library: [8.3, 9.5], red: [9.5, 11.3] } as const;
+/** The palace keeps a clock of its own, which stands still while you are elsewhere. */
+export function palace(t: number) {
+  const keys = [[0, 0], [4.1, 4.1], [4.9, 4.12], [5.5, 4.16], [8.3, 7], [8.301, 7.95], [10.8, 7.98], [11.3, 8.1], [END, END - 3.2]];
+  const i = Math.max(1, keys.findIndex(([at]) => at > t) >= 0 ? keys.findIndex(([at]) => at > t) : keys.length - 1);
+  const [[a, from], [b, to]] = [keys[i - 1], keys[i]];
+  return from + ((to - from) * (t - a)) / (b - a);
+}
 
 /** The parts, for the ruler, and where each is best seen from. */
 export const STATIONS = [
-  { name: "The promise", at: 0, stand: 2.5 },
-  { name: "The days", at: 4.2, stand: 6.1 },
-  { name: "The forgetting", at: 7.4, stand: 8.5 },
-  { name: "The answer", at: DOOR, stand: 12.1 },
-  { name: "The city", at: 15.3, stand: END },
+  { name: "The promise", at: 0, stand: 2.8 },
+  { name: "The days", at: 4.1, stand: 7.4 },
+  { name: "The forgetting", at: 8.3, stand: 10.4 },
+  { name: "The answer", at: DOOR, stand: 15.3 },
+  { name: "The city", at: 18.5, stand: END },
 ] as const;
 
 /** Where a calm film stands still. It goes from one to the next as you scroll. */
-export const STANDS = [0, 0.95, 2.5, 3.6, 4.55, 5.2, 5.78, 6.34, 6.86, 8.3, 9.1, 9.85, DOOR, 12.1, 13.1, 14.1, 15.2, END];
+export const STANDS = [0, 0.95, 1.85, 2.85, 3.62, 4.65, 5.85, 6.5, 7.1, 7.7, 8.75, 9.95, 10.45, 12, 12.95, DOOR, 15.3, 16.3, 17.3, 18.4, END];
 
 export const clamp = (n: number, from = 0, to = 1) => Math.min(to, Math.max(from, n));
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;

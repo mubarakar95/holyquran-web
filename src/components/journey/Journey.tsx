@@ -30,6 +30,11 @@ const LAST = STATIONS.length - 1;
 const MUCH: [string, string][] = [["6,236", "ayahs"], ["604", "pages"], ["30", "juz"]];
 const NOTES = ["Tomorrow, in shaa Allah.", "After the exams.", "When work slows down.", "This weekend, for sure.", "Next Ramadan.", "I knew this page once."];
 
+/** What was learned once, and is gone. */
+const ONCE = ["Al-Mulk, last winter", "Ya-Sin, in Ramadan", "Ar-Rahman, by heart", "An-Naba, as a child", "Al-Kahf, half of it"];
+/** What is whispered to one who means to begin again. */
+const WHISPERS = ["Later.", "You will only forget it.", "Not tonight.", "It is too late for you.", "You are too busy.", "Just five more minutes.", "Leave it.", "Others can. Not you."];
+
 /** Where the rosettes of the thread are: as far from each other as they can be, with the city itself at its end. */
 const knots = (end: number) => STATIONS.map((s, i) => (i === LAST ? end : s.at));
 const along = (t: number, KNOTS: number[]) => {
@@ -155,7 +160,7 @@ export default function Journey({ pairs, cover, easy, opening, onPage }: Props) 
       const still = (film.calm = calm.current);
       if (trip.open && film.way < 1) {
         // What is over the doors goes, and they open.
-        if (!film.way) trip.travel(2.35, 7);
+        if (!film.way) trip.travel(2.85, 8.5);
         film.way = Math.min(1, film.way + past / 0.6);
         trip.step(past, still);
         if (film.way === 1) setGate(false);
@@ -248,7 +253,7 @@ export default function Journey({ pairs, cover, easy, opening, onPage }: Props) 
     };
     const family = getComputedStyle(view.querySelector(".arabic")!).fontFamily;
     import("./film")
-      .then(({ film }) => film(canvas.current!, { family, face: getComputedStyle(document.body).fontFamily, cover, opening, notes: NOTES, much: MUCH, bare }, (n) => !gone && setShare(n)))
+      .then(({ film }) => film(canvas.current!, { family, face: getComputedStyle(document.body).fontFamily, cover, opening, notes: NOTES, much: MUCH, once: ONCE, whispers: WHISPERS, bare }, (n) => !gone && setShare(n)))
       .then((film) => {
         if (gone) return film.dispose();
         made.current = film;
@@ -381,21 +386,27 @@ export default function Journey({ pairs, cover, easy, opening, onPage }: Props) 
         <div className="journey-veil" aria-hidden style={{ opacity: 0 }} />
 
         <Main className="journey-words">
-          <Words from={0.55} to={1.5} at="middle"><Pair first="You" then="meant" /></Words>
-          <Words from={2} to={3.02} at="high-left"><Pair first="to" then="finish" /></Words>
-          <Words from={2.2} to={3.02} at="low-right"><Pair first="the" then="Quran" /></Words>
-          <Words from={3.2} to={3.95} at="high-middle"><h2 className="great"><Letters text="All of it." /></h2></Words>
+          <Words from={0.55} to={1.35} at="middle"><Pair first="You" then="meant" /></Words>
+          <Words from={1.36} to={1.98} at="high-left"><Pair first="to finish" then="the Quran." /></Words>
+          <Words from={3.24} to={3.98} at="high-middle"><h2 className="great"><Letters text="All of it." /></h2></Words>
 
-          <Words from={4.25} to={4.8} at="middle"><h2 className="great"><Letters text="But" /></h2></Words>
-          <Words from={4.86} to={5.5} at="middle"><Pair first="the days" then="fill up." /></Words>
+          <Words from={4.56} to={5.24} at="high-middle"><Pair first="And you began" then="so well." /></Words>
 
-          <Words from={7.72} to={8.72} at="high-left"><Pair first="and what" then="you learned" /></Words>
-          <Words from={8.78} to={9.4} at="high-middle"><Pair first="slips" then="away." /></Words>
-          <Words from={9.46} to={10.2} at="high-middle"><Pair first="And that is why" then="we made this." /></Words>
+          <Words from={5.62} to={6.16} at="middle"><h2 className="great"><Letters text="But" /></h2></Words>
+          <Words from={6.22} to={6.9} at="middle"><Pair first="the days" then="fill up." /></Words>
 
-          <Words from={bare ? 11.5 : 11.62} to={bare ? 12.58 : 12.5} at={bare ? "high-middle" : "middle"} own={!bare} ink={bare}><h2 className="great" data-long=""><Letters text="Introducing" /></h2></Words>
+          <Words from={8.32} to={8.72} at="middle"><Pair first="What you" then="learned" /></Words>
+          <Words from={8.98} to={9.38} at="middle"><Pair first="slips" then="away." /></Words>
+
+          <Words from={9.58} to={10.12} at="middle"><Pair first="And then come" then="the whispers." /></Words>
+          <Words from={10.66} to={11.1} at="middle"><Pair first="They are" then="only whispers." /></Words>
+
+          <Words from={11.7} to={12.5} at="high-middle"><Pair first="One small light" then="is enough." /></Words>
+          <Words from={12.56} to={13.4} at="high-middle"><Pair first="And that is why" then="we made this." /></Words>
+
+          <Words from={bare ? 14.7 : 14.82} to={bare ? 15.78 : 15.7} at={bare ? "high-middle" : "middle"} own={!bare} ink={bare}><h2 className="great" data-long=""><Letters text="Introducing" /></h2></Words>
           {!bare && <>
-          <Words own from={12.56} to={13.62} at="middle">
+          <Words own from={15.76} to={16.82} at="middle">
             <Pair as="h1" first="The Quran," then="made easy." />
             <div className="journey-ayah">
               <p lang="ar" className="arabic">{easy.arabic}</p>
@@ -408,14 +419,14 @@ export default function Journey({ pairs, cover, easy, opening, onPage }: Props) 
               </span>
             </div>
           </Words>
-          <Words own from={13.68} to={14.52} at="middle">
+          <Words own from={16.88} to={17.72} at="middle">
             <h2 className="steps">
               {["Read it.", "Hear it.", "Keep it."].map((line, i) => <span key={line} className="great"><Letters text={line} at={i * 8} of={24} /></span>)}
             </h2>
           </Words>
-          <Words own from={14.6} to={15.4} at="high-left"><Pair first="come" then="back," /></Words>
-          <Words own from={14.78} to={15.4} at="low-right"><Pair first="and it" then="stays." /></Words>
-          <Words own from={15.75} to={END} at="city">
+          <Words own from={17.8} to={18.6} at="high-left"><Pair first="come" then="back," /></Words>
+          <Words own from={17.98} to={18.6} at="low-right"><Pair first="and it" then="stays." /></Words>
+          <Words own from={18.95} to={END} at="city">
             <h2>Now, where to?</h2>
             <p><span className="by-mouse">Press a building to go in, or drag to look around.</span><span className="by-touch">Touch a building to go in, or swipe across to look around.</span></p>
           </Words>

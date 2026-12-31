@@ -112,8 +112,8 @@ export async function binding(family: string, name: string[], ayahs: string[], f
   return { cover, spine };
 }
 
-/** Its cover faces +z when it is shut, with the spine on its right. */
-export async function book(family: string, name: string[], ayahs: string[]) {
+/** Its cover faces +z when it is shut, with the spine on its right. `cup` is how far its halves lean in when it is open. */
+export async function book(family: string, name: string[], ayahs: string[], cup = 0.2) {
   const group = new THREE.Group();
   const all = new THREE.Group();
   group.add(all);
@@ -236,7 +236,7 @@ export async function book(family: string, name: string[], ayahs: string[]) {
       was = open;
       const turned = clamp(open / 0.72);
       const wide = ease(0, 0.7, turned);
-      const tilt = lerp(0, 0.2, ease(0.25, 1, turned));
+      const tilt = lerp(0, cup, ease(0.25, 1, turned));
       const apart = D * 0.3;
       first.side.rotation.y = lerp(-Math.PI, -tilt, ease(0, 1, turned));
       first.side.position.set(lerp(0, apart, wide), 0, lerp(D, 0, ease(0, 0.85, turned)));

@@ -3,14 +3,15 @@ import { book } from "@/components/landing/palace/book";
 import { glazed, pierced } from "@/components/landing/palace/lantern";
 import { AYAHS, NAME } from "@/components/landing/palace/name";
 import { cloud, picture } from "@/components/landing/palace/view";
+import { ARCHWAY, AT, COMMON, DOORWAY, HALF, MID, portal, SEEN, STEP, wall } from "./gate";
 import { clear, drawing, studio } from "./kit";
 import type { Lens } from "./stage";
-import { between, clamp, DOOR, ease, lerp, some, through } from "./time";
+import { CUP, rehal } from "./rehal";
+import { between, clamp, ease, lerp, some, through } from "./time";
 
 /*
- * The way into the palace of the front page, as one flight that is never cut:
- * in by its doors to a mushaf that opens, down a gallery where the days go by,
- * over a lake whose lanterns go out, and up with them through the clouds, to
+ * The palace of the front page, on the way to it: in by its doors to a mushaf
+ * that is opened on its stand, down a gallery where the days go by, over a lake whose lanterns go out, and up with them through the clouds, to
  * where the front page begins. The doors and the arches are pictures that
  * tools/palace/way.mjs has cut out. All else is made here.
  *
@@ -28,15 +29,6 @@ export interface Moment {
   calm: boolean;
 }
 
-/** Both pictures are 2720 by 1530, and as high as this. */
-const HIGH = 9;
-const [AT, MID, FOOT] = [HIGH / 1530, 1360, 1530];
-const HALF = MID * AT;
-/** The doorstep is over the foot of its picture by this much. */
-const STEP = (1530 - 1354) * AT;
-/** The edge of the way through each, down its left side, in the dots of its picture. */
-const DOORWAY = [[1360, 125], [1320, 132], [1280, 145], [1240, 162], [1200, 185], [1160, 214], [1120, 248], [1080, 288], [1048, 328], [1020, 372], [996, 416], [978, 460], [964, 504], [956, 544], [953, 584], [954, 624], [958, 664], [968, 704], [982, 746], [966, 764], [958, 792], [954, 800], [954, 1355]];
-const ARCHWAY = [[1360, 247], [1287, 260], [1227, 279], [1170, 304], [1115, 336], [1065, 374], [1020, 418], [982, 467], [949, 521], [925, 579], [909, 640], [903, 702], [906, 764], [906, 827], [883, 885], [866, 945], [861, 1007], [860, 1131], [860, 1381], [861, 1443], [883, 1502], [874, 1530]];
 /** The left door in its picture. */
 const LEAF = { left: 953, top: 125, foot: 1354 };
 
@@ -46,12 +38,18 @@ const ARCHES = [-10, ...Array.from({ length: 11 }, (_, i) => -20 - i * 9)];
 const SHORE = -113;
 /** The lantern that is lit again. */
 const LAMP = new THREE.Vector3(0, 0, -139);
-const BOOK = -14;
+/** Where the stand of the mushaf is, how large it is, and how it is seen when it is opened. */
+const REHAL = { z: -5.4, big: 1.55 };
+const DOOR = 10.4;
+/** What is behind the first arch, and the last one: another place. */
+const [FIRST, LAST] = [-11.02, -111.02];
+const NEAR = [[1, 8.4], [1.5, 5.4], [1.9, 3.7], [2.4, 2.75], [3.15, 2.3], [3.5, 2.5]] as const;
+const TIP = [[1, 0.06], [1.5, 0.3], [1.9, 0.56], [2.4, 0.9], [3.2, 0.98], [3.7, 0.5]] as const;
 
-const CAMERA_Z = [[1.3, 3], [1.9, 0.3], [2.6, -1.4], [3.6, -2.7], [4.15, -6.5], [4.8, -21], [5.6, -44], [6.4, -70], [7.1, -96], [7.6, -112], [8.4, -121], [9.6, -130], [DOOR, -133.6], [11.2, -137], [12, -145], [12.6, -149]] as const;
-const CAMERA_Y = [[0, 3.44], [1.3, 3.1], [2.6, 3.05], [4.2, 3], [7.1, 3.3], [8.4, 4], [9.6, 2.9], [DOOR, 1.35], [10.9, 2.6], [11.4, 19], [11.9, 43], [12.3, 51], [12.6, 52]] as const;
-const BOOK_Z = [[0, BOOK], [3.75, BOOK], [4.2, -19], [4.8, -35], [5.6, -62], [6.4, -92], [7.1, -122], [7.8, -152], [9.6, -186], [DOOR, -190], [11.1, -166], [11.9, -157], [12.6, -156.5]] as const;
-const BOOK_Y = [[0, 1.5], [1.2, 1.7], [2.2, 3.1], [3.7, 3.1], [4.4, 3.8], [5.1, 5.3], [7.1, 5.5], [7.8, 7.5], [9.6, 6], [DOOR, 5], [10.9, 9], [11.4, 27.5], [11.9, 47.5], [12.3, 51.4], [12.6, 51.7]] as const;
+const CAMERA_Z = [[1.3, 3], [1.9, 0.6], [3.2, -2.6], [3.6, -4.6], [4.1, -11], [4.16, -11.6], [4.8, -24], [5.6, -48], [6.4, -78], [7, -111], [7.95, -117], [8.4, -121], [9.6, -130], [DOOR, -133.6], [11.2, -137], [12, -145], [12.6, -149]] as const;
+const CAMERA_Y = [[0, 3.44], [1.3, 3.2], [3.2, 4.4], [3.6, 4.5], [4.1, 3], [4.8, 3.2], [7, 3], [8, 3.9], [8.4, 4], [9.6, 2.9], [DOOR, 1.35], [10.9, 2.6], [11.4, 19], [11.9, 43], [12.3, 51], [12.6, 52]] as const;
+const BOOK_Z = [[4.12, -20], [4.8, -37], [5.6, -64], [6.4, -95], [7, -124], [7.8, -152], [9.6, -186], [DOOR, -190], [11.1, -166], [11.9, -157], [12.6, -156.5]] as const;
+const BOOK_Y = [[4.12, 3.6], [4.5, 4], [5.1, 5.3], [7.1, 5.5], [7.8, 7.5], [9.6, 6], [DOOR, 5], [10.9, 9], [11.4, 27.5], [11.9, 47.5], [12.3, 51.4], [12.6, 51.7]] as const;
 
 /** The light of an hour: what the sun is, what the shade is, and the sky from its foot to its top. */
 interface Hour { sun: string; shade: string; low: string; mid: string; top: string }
@@ -68,19 +66,6 @@ const PARTS = ["sun", "shade", "low", "mid", "top"] as const;
 /** The days that fill up go by, each faster than the one before. */
 const DAYS: [number, Hour][] = [[4.1, HALL], [4.45, DAWN], [4.75, NOON], [5.05, DUSK], [5.3, NIGHT], [5.5, DAWN], [5.7, NOON], [5.9, DUSK], [6.08, NIGHT], [6.24, DAWN], [6.4, NOON], [6.56, DUSK], [6.7, NIGHT], [6.82, DAWN], [6.94, NOON], [7.08, DUSK], [7.4, NIGHT], [10.75, NIGHT]];
 
-const COMMON = /* glsl */ `
-vec3 bright(vec3 c) { return pow(c, vec3(2.2)); }
-float some(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(some(i), some(i + vec2(1.0, 0.0)), f.x), mix(some(i + vec2(0.0, 1.0)), some(i + vec2(1.0, 1.0)), f.x), f.y); }`;
-const SEEN = /* glsl */ `
-attribute float dim; varying vec2 v; varying vec3 w; varying float vDim;
-void main() {
-  v = uv; vDim = dim; vec4 p = vec4(position, 1.0);
-  #ifdef USE_INSTANCING
-  p = instanceMatrix * p;
-  #endif
-  p = modelMatrix * p; w = p.xyz; gl_Position = projectionMatrix * viewMatrix * p;
-}`;
 const STONE = /* glsl */ `
 varying vec2 v; varying vec3 w; varying float vDim; uniform sampler2D map; uniform vec3 sun, shade, haze, glow; uniform float sweep, bands, thick, lift; uniform vec3 eye;
 ${COMMON}
@@ -155,47 +140,6 @@ void main() {
   gl_FragColor = vec4(bright(texture2D(map, vOn).rgb) * 1.25, a * on);
 }`;
 
-/** The strip that goes from the edge of a way through to behind it, for the wall to be as thick as a wall. */
-function thickness(edge: number[][], foot: number, deep: number, dim: number) {
-  const [place, uv, shade, index]: [number[], number[], number[], number[]] = [[], [], [], []];
-  for (const way of [-1, 1]) {
-    let long = 0;
-    edge.forEach(([px, py], i) => {
-      const [x, y] = [(MID - px) * AT * way, (FOOT - py) * AT - foot];
-      if (i) long += Math.hypot(px - edge[i - 1][0], py - edge[i - 1][1]) / 1530;
-      const n = place.length / 3;
-      for (const z of [0, -deep]) {
-        place.push(x, y, z);
-        // Of the pattern on the wall beside it.
-        uv.push(0.1 + (z ? 0.2 : 0), 0.9 - long * 0.8);
-        shade.push(z ? dim * 0.55 : dim);
-      }
-      if (i) index.push(n - 2, n - 1, n, n - 1, n + 1, n);
-    });
-  }
-  return { place, uv, shade, index };
-}
-/** A wall with a way through it, from its left half. It goes on up and to the sides. */
-function wall(edge: number[][], foot: number, deep: number, dim: number, under = 0) {
-  const { place, uv, shade, index } = thickness(edge, foot, deep, dim);
-  const [far, over] = [26, 6];
-  for (const way of [-1, 1]) {
-    const n = place.length / 3;
-    for (const [x, y] of [[0, -foot - under], [far, -foot - under], [far, HIGH + over], [0, HIGH + over]]) {
-      place.push(x * way, y, 0);
-      uv.push(1 - x / HALF, (y + foot) / HIGH);
-      shade.push(1);
-    }
-    index.push(n, n + 1, n + 2, n, n + 2, n + 3);
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute("position", new THREE.Float32BufferAttribute(place, 3));
-  g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
-  g.setAttribute("dim", new THREE.Float32BufferAttribute(shade, 1));
-  g.setIndex(index);
-  return g;
-}
-
 /** What is made of brass, and so on, for as many as there are. */
 const lathe = (points: [number, number][], round = 8) => new THREE.LatheGeometry(points.map(([x, y]) => new THREE.Vector2(x, y)), round);
 /** Several made into one, with what they have in common. */
@@ -251,8 +195,9 @@ export interface WayCast {
   much: [string, string][];
 }
 
-export async function way(renderer: THREE.WebGLRenderer, cast: WayCast, small: boolean) {
-  const [doors, leaf, arch, across, mushaf] = await Promise.all([picture("way/wall"), picture("way/leaf"), picture("way/arch"), picture("lake/night-far"), book(cast.family, NAME, AYAHS)]);
+/** `next` is where the place after this one is drawn. */
+export async function way(renderer: THREE.WebGLRenderer, cast: WayCast, small: boolean, next: THREE.Texture) {
+  const [doors, leaf, arch, across, mushaf, stand_] = await Promise.all([picture("way/wall"), picture("way/leaf"), picture("way/arch"), picture("lake/night-far"), book(cast.family, NAME, AYAHS, CUP), rehal()]);
   const scene = new THREE.Scene();
   /** All that is seen again in the floor. */
   const all = new THREE.Group();
@@ -355,9 +300,26 @@ export async function way(renderer: THREE.WebGLRenderer, cast: WayCast, small: b
     return mesh;
   });
 
-  // The mushaf, and the light that is round it.
+  // Another place, through the first arch and through the last.
+  const ahead = portal(next);
+  all.add(ahead.group);
+
+  // The mushaf on its stand, with a lantern at each corner, and the light that is round it.
   all.add(mushaf.group);
   const halo = round();
+  const seat = new THREE.Group();
+  seat.add(stand_.group);
+  seat.scale.setScalar(REHAL.big);
+  seat.position.z = REHAL.z;
+  all.add(seat);
+  // The light of its pages goes up from them.
+  const risen = new THREE.Mesh(
+    new THREE.CylinderGeometry(3.1, 0.75, 5.4, 40, 1, true).translate(0, 2.7, 0),
+    new THREE.ShaderMaterial({ uniforms: { on: { value: 0 }, time: light.time }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, vertexShader: `varying vec2 v; varying float f; void main() { v = uv; vec4 p = modelViewMatrix * vec4(position, 1.0); f = abs(dot(normalize(normalMatrix * normal), normalize(p.xyz))); gl_Position = projectionMatrix * p; }`, fragmentShader: `varying vec2 v; varying float f; uniform float on, time; void main() { float x = v.x * 6.2832; float s = 0.5 + 0.5 * sin(x * 9.0 + time * 0.23) * sin(x * 5.0 - time * 0.31) * sin(x * 14.0); gl_FragColor = vec4(vec3(1.0, 0.78, 0.46) * s * f * pow(max(0.0, 1.0 - v.y), 1.7) * on, 1.0); }` }),
+  );
+  risen.position.set(0, stand_.top * REHAL.big, REHAL.z);
+  risen.renderOrder = 6;
+  scene.add(risen);
   const aura = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: halo, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
   all.add(aura);
   // What shows between the doors before they open.
@@ -396,6 +358,26 @@ export async function way(renderer: THREE.WebGLRenderer, cast: WayCast, small: b
     mesh.setColorAt(0, new THREE.Color());
     all.add(mesh);
   }
+  // Four of the same stand in the hall, round the table.
+  const four = new THREE.Group();
+  for (const [x, z] of [[-2.7, -4], [2.7, -4], [-2.9, -7.4], [2.9, -7.4]]) {
+    const one = new THREE.Group();
+    lanterns.forEach((l, i) => {
+      const m = l.material as THREE.MeshBasicMaterial;
+      const own = m.clone();
+      own.color.set("#ffffff");
+      if (!i) own.color.setRGB(2.1, 1.75, 1.3);
+      else if (i > 1) own.color.set("#e0ab5a");
+      one.add(new THREE.Mesh(l.geometry, own));
+    });
+    const lit = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 3.6), new THREE.MeshBasicMaterial({ map: halo, color: "#d98d4c", transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    lit.position.y = 0.4;
+    one.add(lit);
+    one.position.set(x, 0.05, z);
+    one.scale.setScalar(1.15);
+    four.add(one);
+  }
+  all.add(four);
   const each = Array.from({ length: many }, (_, i) => {
     const [a, b, c, d] = [some(i * 1.7 + 2), some(i * 3.3 + 5), some(i * 5.9 + 1), some(i * 7.3 + 4)];
     // More of them near by, and none in the way of the one that is lit first.
@@ -479,7 +461,14 @@ export async function way(renderer: THREE.WebGLRenderer, cast: WayCast, small: b
       mirror.setSize(Math.max(2, Math.round(w * by)), Math.max(2, Math.round(h * by)));
     },
 
-    update({ t, time, share, x, y, calm }: Moment, lens: Lens) {
+    /** The mushaf, for it to be taken into another place, and what lights it. */
+    mushaf,
+    room: room.texture,
+
+    /** `far` is whether there is another place to be seen, and the answer is how far off the way to it is. */
+    update({ t, time, share, x, y, calm }: Moment, lens: Lens, far = false) {
+      if (mushaf.group.parent !== all) all.add(mushaf.group);
+      mushaf.group.visible = true;
       light.time.value = time;
       hour(t);
       const slim = clamp((1.5 - camera.aspect) / 1.05);
@@ -492,7 +481,14 @@ export async function way(renderer: THREE.WebGLRenderer, cast: WayCast, small: b
       const fast = between(4.2, 5, 6.7, 7.4, t);
       camera.fov = lerp(50, 60, Math.max(fast * 0.9, slim * ease(1, 1.6, t) * 0.8));
       camera.position.set(x * lerp(0.5, 0.28, fast) + Math.sin(time * 0.31) * 0.06 * live, through(CAMERA_Y, t) + ease(11.7, 12.3, t) * clamp(camera.aspect - 1.7) * 1.3 - y * 0.18 + Math.sin(time * 0.43) * 0.04 * live, z + Math.sin(time * 0.27) * 0.08 * live);
-      camera.rotation.set(rise * 0.4 + ease(10.4, 10.9, t) * 0.03 - y * 0.012 + between(7.4, 8, 9, 10.2, t) * -0.02, -x * 0.03, -x * 0.012 + Math.sin(t * 2.1) * 0.018 * fast);
+      // Over the mushaf, which it comes down to until there is little else to be seen.
+      const over_ = between(1, 1.75, 3.2, 3.8, t);
+      const tip = through(TIP, t);
+      const near = through(NEAR, t) * lerp(1, 1.95, slim);
+      const low = stand_.top * REHAL.big + 0.42;
+      const [ox, oy, oz] = [x * 0.22 + Math.sin(time * 0.31) * 0.03 * live, low + near * Math.sin(tip), REHAL.z + near * Math.cos(tip)];
+      camera.position.set(lerp(camera.position.x, ox, over_), lerp(camera.position.y, oy, over_), lerp(camera.position.z, oz, over_));
+      camera.rotation.set(-tip * over_ + rise * 0.4 + ease(10.4, 10.9, t) * 0.03 - y * 0.012 + between(7.4, 8, 9, 10.2, t) * -0.02, -x * 0.03, -x * 0.012 + Math.sin(t * 2.1) * 0.018 * fast);
       camera.updateProjectionMatrix();
       camera.updateMatrixWorld();
       light.eye.value.copy(camera.position);
@@ -505,27 +501,42 @@ export async function way(renderer: THREE.WebGLRenderer, cast: WayCast, small: b
       seam.material.opacity = hush * (1 - ease(0.3, 0.8, t));
       seam.scale.x = lerp(0.16, 3.4, ease(0, 0.7, t));
       evening.lift.value = 0.35 * hush + open * 0.9;
-      outside.visible = z > -0.6;
+      outside.visible = camera.position.z > -0.6;
 
       // The mushaf goes on before you, always further, until it is gone from sight.
-      const bz = through(BOOK_Z, t);
-      const by = through(BOOK_Y, t) + Math.sin(time * 0.9) * 0.05 * live;
-      const wide_ = ease(1.75, 3.05, t) * (1 - ease(3.75, 4.25, t));
+      // First it lies on its stand, where it is opened. Then it rises from it, and goes ahead.
+      const up = ease(3.22, 3.75, t);
+      const wide_ = ease(1.72, 2.62, t) * (1 - ease(3.24, 3.72, t));
+      const lies = (stand_.top + 0.075 + (1 - wide_) * 0.22) * REHAL.big;
+      const early = t < 4.11;
+      const bz = early ? through([[3.2, REHAL.z], [3.6, -7.6], [3.95, -15]], t) : through(BOOK_Z, t);
+      const by = early ? lerp(lies, 3.9, up) + Math.sin(time * 0.9) * 0.05 * live * up : through(BOOK_Y, t) + Math.sin(time * 0.9) * 0.05 * live;
+      const turned = (1 - ease(1.15, 2, t)) * 0.95;
+      seat.visible = four.visible = risen.visible = t < 4.11;
+      seat.rotation.y = turned;
+      risen.material.uniforms.on.value = between(1.85, 2.4, 3.2, 3.6, t) * 0.55;
       const lost = between(8.1, 9.7, 10.55, 11.1, t);
       const g = mushaf.group;
       g.position.set(0, by, bz);
-      g.rotation.set(-0.06 - wide_ * 0.12, (1 - wide_) * (0.34 + Math.sin(time * 0.45) * 0.2 * live) + ease(3.9, 7.4, t) * Math.PI * 2 + x * 0.1, 0);
-      g.scale.setScalar(lerp(lerp(1.5, 1.35, slim), lerp(2.7, 1.95, slim), wide_) * lerp(1, 2.6, between(7, 8, 10.6, 11.6, t)) * lerp(1, 0.8, ease(11.7, 12.5, t) * slim));
-      mushaf.update(wide_, lerp(0.05, dark ? 0.6 : 0.68, wide_));
+      if (early) {
+        g.rotation.order = "YXZ";
+        g.rotation.set(-(Math.PI / 2) * (1 - up), turned + up * (0.34 + (t - 3.2) * 1.4), 0);
+      } else {
+        g.rotation.order = "XYZ";
+        g.rotation.set(-0.06, 0.34 + Math.sin(time * 0.45) * 0.2 * live + ease(3.9, 7.4, t) * Math.PI * 2 + x * 0.1, 0);
+      }
+      g.scale.setScalar(lerp(REHAL.big, lerp(1.5, 1.35, slim), early ? up : 1) * lerp(1, 2.6, between(7, 8, 10.6, 11.6, t)) * lerp(1, 0.8, ease(11.7, 12.5, t) * slim));
+      mushaf.update(wide_, lerp(0.05, dark ? 0.6 : 0.66, wide_));
       const shines = (1 - lost) * lerp(1, dark ? 0.9 : 0.55, ease(11.4, 12, t));
       aura.position.set(0, by, bz - 0.7);
-      aura.scale.setScalar(lerp(5.4, 15, wide_) * lerp(1, 2.4, between(7, 8, 11, 11.8, t)));
+      aura.visible = !early || up > 0.02;
+      aura.scale.setScalar(5.4 * (early ? up : 1) * lerp(1, 2.4, between(7, 8, 11, 11.8, t)));
       // Over the floor it ends where the floor does.
-      if (t < 7.6) aura.scale.y = Math.min(aura.scale.y, by * 2);
+      if (t < 7.6 && !early) aura.scale.y = Math.min(aura.scale.y, by * 2);
       aura.material.opacity = shines * 0.75;
       light.glow.value.set(0, by, bz + 1);
       light.lift.value = shines * lerp(1.5, 0.8, fast);
-      key.position.set(-5, by + 6, bz + 9);
+      key.position.set(-5, by + (early ? 8 : 6), bz + (early ? 5 : 9));
       key.target.position.set(0, by, bz);
       key.color.copy(light.sun.value).lerp(tint.set("#ffd9ae"), 0.5);
       key.intensity = lerp(2.4, 0.12, lost);
@@ -539,12 +550,16 @@ export async function way(renderer: THREE.WebGLRenderer, cast: WayCast, small: b
       light.thick.value = lerp(0.0125, 0.013, inner);
       const strong = light.bands.value * clamp((light.sun.value.r - 0.25) * 1.4);
       for (const [i, one_] of shafts.entries()) {
-        one_.visible = t > 0.4 && t < 7.7;
+        one_.visible = t > 0.4 && t < 7.2;
         one_.material.color.copy(light.sun.value);
         one_.material.opacity = (i ? strong * 0.55 : 0.32) * clamp((camera.position.z - one_.position.z - 1) / 5);
         one_.position.x = -1.6 + Math.sin(t * 5.4 + i) * 0.9 * light.bands.value;
       }
       gallery.visible = t < 7.8 && t > 0.01;
+      const gate = early ? FIRST : LAST;
+      ahead.group.visible = far;
+      ahead.group.position.z = gate;
+      ahead.on.value = early ? 1 : ease(6.1, 6.5, t);
       floor.visible = z > SHORE - 2;
       heavens.stars.value = between(7, 7.6, 10.9, 11.5, t) + (dark ? ease(11.3, 11.9, t) : 0);
       heavens.disc.value.copy(light.sun.value);
@@ -553,7 +568,7 @@ export async function way(renderer: THREE.WebGLRenderer, cast: WayCast, small: b
       for (const mesh of signs) {
         const far = camera.position.z - mesh.position.z;
         mesh.visible = far > 0.5 && far < 40;
-        mesh.material.opacity = ease(30, 20, far) * ease(1.5, 5, far);
+        mesh.material.opacity = ease(20, 13, far) * ease(1.5, 5, far);
         mesh.scale.setScalar(lerp(1, 0.62, slim) * lerp(1.12, 1, ease(26, 12, far)));
       }
       for (const [i, mesh] of notes.entries()) {
@@ -622,10 +637,11 @@ export async function way(renderer: THREE.WebGLRenderer, cast: WayCast, small: b
       dust.material.opacity = 0.75 * ease(0.4, 1.2, t) * (1 - 0.6 * lost);
 
       // The lens. Light pours between the doors as they open, and again as the sun comes over the clouds.
-      const burst = between(0.08, 0.6, 1.1, 1.9, t);
+      const burst = Math.max(between(0.08, 0.6, 1.1, 1.7, t), between(1.9, 2.3, 2.45, 3.1, t) * 0.62);
       const morning = between(11, 11.6, 12.2, 12.7, t);
-      lens.focus = through([[0, 10], [1.2, 13], [2.4, 14], [3.6, 11.5], [4.4, 12], [5, 16], [7, 18], [8, 14], [9.6, 9], [DOOR, 5.4], [10.8, 8], [11.4, 19], [12.6, 8]], t);
-      lens.soft = through([[0, 0.25], [1.2, 0.3], [2.4, 0.5], [3.8, 0.5], [4.6, 0.2], [7, 0.14], [9.6, 0.26], [DOOR, 0.5], [11, 0.2], [12.6, 0.12]], t);
+      lens.focus = through([[0, 10], [1.2, 9], [1.75, 5.4], [2.4, 2.9], [3.2, 2.5], [3.7, 5], [4.1, 12], [4.4, 12], [5, 16], [7, 18], [8, 14], [9.6, 9], [DOOR, 5.4], [10.8, 8], [11.4, 19], [12.6, 8]], t);
+      lens.focus = lerp(lens.focus, near * 0.98, over_ * ease(1.7, 2.3, t));
+      lens.soft = through([[0, 0.25], [1.2, 0.3], [1.9, 0.6], [2.4, 0.8], [3.2, 0.8], [3.8, 0.4], [4.6, 0.2], [7, 0.14], [9.6, 0.26], [DOOR, 0.5], [11, 0.2], [12.6, 0.12]], t);
       lens.bloom = 0.42 + burst * 0.5 + morning * 0.12;
       lens.from = 0.85;
       lens.rays = burst * 0.85 + between(4.2, 4.8, 6.9, 7.3, t) * 0.22 + ease(DOOR, 10.7, t) * (1 - ease(11, 11.4, t)) * 0.3 + morning * 0.18;
@@ -636,19 +652,20 @@ export async function way(renderer: THREE.WebGLRenderer, cast: WayCast, small: b
       lens.vignette = lerp(0.5, 0.12, ease(11.2, 12, t));
       lens.grain = 0.018;
       lens.covered = lens.sandy = lens.fog = 0;
+      return camera.position.z - gate;
     },
 
     /** Draws what is seen again in the floor or the water, and must be done before the rest of it. */
     reflect() {
       const flat = floor.visible || lake.visible;
       if (!flat) return;
-      const hidden = [floor, lake, aura, ...shafts, dust, ...banks.map((b) => b.mesh)].filter((m) => m.visible);
+      const hidden = [floor, lake, aura, risen, ...shafts, dust, ...banks.map((b) => b.mesh)].filter((m) => m.visible);
       for (const m of hidden) m.visible = false;
-      all.scale.y = -1;
+      all.scale.y = ahead.flip.value = -1;
       renderer.setRenderTarget(mirror);
       renderer.clear();
       renderer.render(scene, camera);
-      all.scale.y = 1;
+      all.scale.y = ahead.flip.value = 1;
       for (const m of hidden) m.visible = true;
     },
     /** How many dots the picture is drawn with. */
