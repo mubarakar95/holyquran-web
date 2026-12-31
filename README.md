@@ -4,7 +4,7 @@ A website for reading, hearing and memorising the Quran, with English and Malaya
 
 **[Open the site](https://www.holyquran.si)** · **[Try the app in your browser](https://www.holyquran.si/demo)** · **[Watch the 3D film](https://www.holyquran.si/journey)**
 
-![The landing page: a phone showing the site, standing in a stone arch above the clouds at dawn](docs/images/landing.webp)
+![The landing page: the title, search and surahs on panes of glass, beside a phone showing the site in a stone arch](docs/images/landing.webp)
 
 ## What it does
 
