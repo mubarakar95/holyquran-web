@@ -1,7 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import DotNumber from "@/components/glass/DotNumber";
 import Qalam, { type QalamName } from "@/components/glass/Qalam";
 import { prefetchPage } from "@/lib/qcf4";
 import { RECITERS } from "@/lib/types";
@@ -11,13 +12,16 @@ import { useNear, useScene } from "./palace/useScene";
 import Say from "./Say";
 import { PLACES, sound, useSound } from "./sound";
 
-/** What the mushaf can do, one after another, and the part and the two pages that each is shown on. */
-const SHOWS: { kind: "hear" | "word" | "mean" | "go"; icon: QalamName; name: string; juz: number; first: number }[] = [
-  { kind: "hear", icon: "play", name: "Hear it, ayah by ayah", juz: 1, first: 1 },
-  { kind: "word", icon: "text", name: "Touch a word for its meaning", juz: 1, first: 1 },
-  { kind: "mean", icon: "translate", name: "Read the meaning with it", juz: 14, first: 281 },
-  { kind: "go", icon: "mushaf", name: "Open any page from its edge", juz: 30, first: 603 },
+/** What the mushaf can do, one after another, and the two pages that each is shown on. */
+const SHOWS: { kind: "hear" | "word" | "mean" | "go"; icon: QalamName; name: string; first: number }[] = [
+  { kind: "hear", icon: "headphones", name: "Hear it, ayah by ayah", first: 1 },
+  { kind: "word", icon: "text", name: "Touch a word for its meaning", first: 1 },
+  { kind: "mean", icon: "translate", name: "Read the meaning with it", first: 281 },
+  { kind: "go", icon: "mushaf", name: "Open any page from its edge", first: 603 },
 ];
+const PLACES_OPEN = [...new Set(SHOWS.map((s) => s.first))];
+/** How long the pages of the site take to be laid over those of the book, which look the same. */
+const LAID = 700;
 /** One ayah or word is marked for as long as this, and each thing is shown for so many of them. */
 const [BEAT, BEATS] = [1050, 7];
 /** What each word of Al-Fatihah means. */
@@ -33,17 +37,19 @@ const FATIHAH = [
 /** Every word of it in turn, for when nothing is heard. */
 const WORDS = FATIHAH.flatMap((ayah, a) => ayah.map((_, w) => [a, w] as const));
 
-/** The hall of the thirty parts. One comes out of the ring, and opens as two pages of the mushaf itself. */
-export default function Parts({ beside, full, shown }: { beside: string; full: boolean; shown: boolean }) {
+/** The hall of the thirty parts. One comes out of the ring and opens as a book does, and then the mushaf itself lies on it. */
+export default function Parts({ beside, fatihah, full, shown }: { beside: { arabic: string; en: string }; fatihah: string[]; full: boolean; shown: boolean }) {
   const root = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLDivElement>(null);
   const book = useRef<HTMLDivElement>(null);
   const tip = useRef<HTMLSpanElement>(null);
+  const feats = useRef<HTMLDivElement>(null);
   const near = useNear(root);
   const [{ step, beat }, setAt] = useState({ step: 0, beat: 0 });
-  const { kind, juz, first } = SHOWS[step];
-  /** The part that lies open in the hall. */
+  const { kind, first } = SHOWS[step];
+  /** The page that the book in the hall lies open at, those that are laid on it, and whether they are ready. */
   const [open, setOpen] = useState(0);
+  const [laid, setLaid] = useState(0);
   const [ready, setReady] = useState(0);
 
   const make = useCallback(async (view: HTMLCanvasElement, scene: HTMLElement): Promise<Hall> => {
@@ -51,33 +57,39 @@ export default function Parts({ beside, full, shown }: { beside: string; full: b
     setOpen(0);
     return hall(view, {
       family: getComputedStyle(scene.querySelector(".parts-letters")!).fontFamily,
-      juz: SHOWS[0].juz,
-      open: (n, is) => setOpen(is ? n : 0),
+      page: SHOWS[0].first,
+      pages: PLACES_OPEN,
+      open: setOpen,
       seat: () => {
-        const [all, leaf] = [view.getBoundingClientRect(), book.current!.querySelector(".leaf-right")!.getBoundingClientRect()];
-        return { x: (leaf.left + leaf.width / 2 - all.left) / all.width, y: (leaf.top + leaf.height / 2 - all.top) / all.height, high: leaf.height / all.height };
+        const [all, two] = [view.getBoundingClientRect(), book.current!.querySelector(".spread")!.getBoundingClientRect()];
+        return { x: (two.left + two.width / 2 - all.left) / all.width, y: (two.top + two.height / 2 - all.top) / all.height, high: two.height / all.height };
       },
     });
   }, []);
   const { state, inside, live } = useScene({ scene: root, canvas, full, wanted: shown, make, half: 0.3 });
 
-  // A page brings its own lettering. It is shown once that has come, or it would be empty boxes at first.
+  // The pages of the site fade first, and then the leaves under them are turned.
   useEffect(() => {
-    if (!near) return;
-    let gone = false;
-    Promise.allSettled([first, first + 1].map(prefetchPage)).then(() => gone || setReady(first));
+    const wait = setTimeout(() => live.current?.pick(first), 380);
+    return () => clearTimeout(wait);
+  }, [first, live, state]);
+
+  // They are laid out only once the book is still, for that holds up what moves, and shown when their lettering has come.
+  const still = state === "flat" ? first : open;
+  useEffect(() => {
+    if (!near || still !== first) return;
+    let [gone, wait] = [false, 0];
+    Promise.allSettled([first, first + 1].map(prefetchPage)).then(() => {
+      if (gone) return;
+      setLaid(first);
+      wait = window.setTimeout(() => setReady(first), LAID);
+    });
     return () => {
       gone = true;
+      clearTimeout(wait);
     };
-  }, [near, first]);
-  useEffect(() => live.current?.pick(juz), [juz, live, state]);
-
-  const lies = state === "flat" || (state === "live" && open === juz && ready === first);
-  useEffect(() => {
-    // Once it has come into view.
-    const wait = setTimeout(() => live.current?.cover(lies), lies ? 600 : 0);
-    return () => clearTimeout(wait);
-  }, [lies, live]);
+  }, [near, first, still]);
+  const lies = still === first && ready === first && laid === first;
 
   // While the opening of the Quran is recited, it is what lies open.
   const { reciting, key } = useSound();
@@ -85,7 +97,7 @@ export default function Parts({ beside, full, shown }: { beside: string; full: b
   const [far, setFar] = useState(0);
   useEffect(() => {
     if (!held) return;
-    setAt((at) => (SHOWS[at.step].juz === 1 ? at : { step: 0, beat: 0 })); // eslint-disable-line react-hooks/set-state-in-effect
+    setAt((at) => (SHOWS[at.step].first === 1 ? at : { step: 0, beat: 0 })); // eslint-disable-line react-hooks/set-state-in-effect
     const follow = setInterval(() => setFar(sound.far()), 120);
     return () => clearInterval(follow);
   }, [held]);
@@ -106,25 +118,53 @@ export default function Parts({ beside, full, shown }: { beside: string; full: b
   // Where the voice is, or where it would be.
   const said = held ? +key.split(":")[1] - 1 : beat % 7;
   const [a, w] = held ? [said, Math.min(FATIHAH[said].length - 1, Math.floor(far * FATIHAH[said].length))] : WORDS[(11 + beat) % WORDS.length];
-  const shows = lies && ready === first;
-  const ayah = !shows ? null : kind === "hear" ? `1:${said + 1}` : kind === "mean" ? "17:1" : null;
-  const word = shows && kind === "word" ? { verseKey: `1:${a + 1}`, wordIndex: w } : null;
+  const ayah = !lies ? null : kind === "hear" ? `1:${said + 1}` : kind === "mean" ? "17:1" : null;
+  const word = lies && kind === "word" ? { verseKey: `1:${a + 1}`, wordIndex: w } : null;
   useEffect(() => {
     if (kind !== "word" || !tip.current) return;
     const [all, at] = [book.current!.getBoundingClientRect(), book.current!.querySelector(`[data-word="1:${a + 1}:${w + 1}"]`)?.getBoundingClientRect()];
     if (!at) return;
     tip.current.style.left = `${at.left + at.width / 2 - all.left}px`;
     tip.current.style.top = `${at.top - all.top}px`;
-  }, [kind, a, w, shows]);
-  const told = {
-    hear: `Al-Fatihah 1:${said + 1}, ${RECITERS[PLACES.hall.by!].name}`,
-    word: `Al-Fatihah 1:${a + 1}`,
-    mean: beside,
-    go: "A tab for each juz, and 604 pages between them.",
-  }[kind];
+  }, [kind, a, w, lies]);
+
+  // The cards lean after the hand.
+  useEffect(() => {
+    if (!inside || !full) return;
+    const lean = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse") return;
+      feats.current!.style.setProperty("--x", (e.clientX / window.innerWidth - 0.65).toFixed(3));
+      feats.current!.style.setProperty("--y", (e.clientY / window.innerHeight - 0.6).toFixed(3));
+    };
+    window.addEventListener("pointermove", lean, { passive: true });
+    return () => window.removeEventListener("pointermove", lean);
+  }, [inside, full]);
+
+  const shows: Record<typeof kind, ReactNode> = {
+    hear: (
+      <>
+        <span className="feat-ring" style={{ "--far": held ? far : (beat + 1) / BEATS } as CSSProperties}><svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="27" /><circle cx="30" cy="30" r="27" pathLength="1" /></svg><b>{said + 1}</b></span>
+        <span className="hifz-wave">{Array.from({ length: 22 }, (_, i) => <i key={i} style={{ animationDelay: `${-(i * 7) % 11 * 0.13}s` }} />)}</span>
+      </>
+    ),
+    word: (
+      <>
+        <span lang="ar" dir="rtl" className="arabic" key={`${a}:${w}`}>{fatihah[a].split(" ")[w]}</span>
+        <b className="feat-means" key={`${a}-${w}`}>{FATIHAH[a][w]}</b>
+      </>
+    ),
+    mean: <span className="feat-text">{beside.en}</span>,
+    go: (
+      <>
+        <DotNumber text="604" height={58} />
+        <span className="feat-tabs">{Array.from({ length: 30 }, (_, i) => <i key={i} style={{ "--i": i } as CSSProperties} />)}</span>
+      </>
+    ),
+  };
+  const told = { hear: `Al-Fatihah, ${RECITERS[PLACES.hall.by!].name}`, word: `Al-Fatihah 1:${a + 1}`, mean: "Al-Isra 17:1", go: "Pages, and a tab for each juz" };
 
   return (
-    <section ref={root} className="scene scene-parts" data-place="hall" data-track data-state={state} data-inside={inside || undefined} data-open={lies || undefined}>
+    <section ref={root} className="scene scene-parts" data-place="hall" data-track data-state={state} data-inside={inside || undefined} data-open={lies || undefined} data-out={state === "flat" || open > 0 || undefined}>
       <div className="scene-view">
         {/* By day and by night. The one that the theme hides is never loaded. */}
         {["day", "night"].map((t) => <Image key={t} src={`/landing/hall/${t}.webp`} alt="" fill sizes="(min-width: 1024px) 60vw, 100vw" loading={near ? "eager" : "lazy"} className={`front-still by-${t}`} draggable={false} />)}
@@ -138,14 +178,19 @@ export default function Parts({ beside, full, shown }: { beside: string; full: b
 
         {/* It is shown here, and used in the mushaf. */}
         <div ref={book} className="parts-page" data-shows={kind} inert>
-          <LivePages first={ready || first} ready={ready > 0} left={kind === "mean"} ayah={ayah} word={word} />
+          <LivePages first={laid || first} ready={laid > 0} left={kind === "mean"} ayah={ayah} word={word} />
           {word && <span ref={tip} className="page-tip"><b key={`${a}:${w}`}>{FATIHAH[a][w]}</b></span>}
         </div>
-        <div aria-hidden className="page-dock">
-          <span className="page-dock-tools">
-            {SHOWS.map((s, i) => <i key={s.kind} data-on={i === step || undefined}><Qalam name={s.icon} size={20} /></i>)}
-          </span>
-          <span key={step} className="page-dock-told"><b>{SHOWS[step].name}</b><small>{told}</small></span>
+        {/* What it can do, on cards that float over it. The one that is shown stands before the others. */}
+        <div ref={feats} aria-hidden className="feats">
+          {SHOWS.map((s, i) => (
+            <span key={s.kind} className="feat" data-kind={s.kind} data-at={(i - step + SHOWS.length) % SHOWS.length}>
+              <span className="feat-in">
+                <span className="feat-head"><i><Qalam name={s.icon} size={20} /></i><span><b>{s.name}</b><small>{told[s.kind]}</small></span></span>
+                <span className="feat-show">{shows[s.kind]}</span>
+              </span>
+            </span>
+          ))}
         </div>
         <Say title={<>It stays <br />where you <br />learnt it.</>} href="/mushaf" go="Open the mushaf" inert={!inside}>
           Every line ends where it does in the Madinah mushaf, two pages at a time.

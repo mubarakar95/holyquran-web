@@ -1,12 +1,13 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import Qalam, { type QalamName } from "@/components/glass/Qalam";
 import { MANY } from "@/lib/languages";
 import { RECITERS } from "@/lib/types";
 import Download from "./Download";
-import { useNear } from "./palace/useScene";
+import type { Phones } from "./palace/phones";
+import { useNear, useScene } from "./palace/useScene";
 
 const THEMES = ["light", "creme", "dark"];
 /** What the phone in the middle shows, one after another, and what is said of it. */
@@ -19,18 +20,33 @@ const SCREENS: { of: string; icon: QalamName; name: string }[] = [
 const MORE: [QalamName, string][] = [["globe", `${MANY} languages`], ["download", "Recitations kept offline"]];
 const STAYS = 4200;
 
-/** The garden gate. The app stands in it, on three phones, to be taken along. */
+/** What the two beside it show. */
+const [LEFT, RIGHT] = ["/landing/app/plan", "/landing/app/path"];
+
+/** The garden gate. The app stands in it, on three phones, to be taken along: palace/phones.ts draws them. */
 export default function App({ full, shown }: { full: boolean; shown: boolean }) {
   const root = useRef<HTMLElement>(null);
   const near = useNear(root);
   const [at, setAt] = useState(0);
-  const [inside, setInside] = useState(false);
+  const canvas = useRef<HTMLDivElement>(null);
+  const place = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    const here = new IntersectionObserver(([e]) => setInside(e.isIntersecting), { rootMargin: "-30%" });
-    here.observe(root.current!);
-    return () => here.disconnect();
+  const make = useCallback(async (view: HTMLCanvasElement, scene: HTMLElement): Promise<Phones> => {
+    const { phones } = await import("./palace/phones");
+    return phones(view, {
+      mid: SCREENS.map((s) => s.of),
+      left: LEFT,
+      right: RIGHT,
+      face: getComputedStyle(scene).fontFamily,
+      seat: () => {
+        const el = place.current!;
+        const [all, it] = [view.getBoundingClientRect(), el.getBoundingClientRect()];
+        return { x: (it.left + it.width / 2 - all.left) / all.width, y: (it.top + it.height / 2 - all.top) / all.height, high: el.offsetHeight / all.height };
+      },
+    });
   }, []);
+  const { state, inside, live } = useScene({ scene: root, canvas, full, wanted: shown, make, half: 0.05 });
+  useEffect(() => live.current?.show(at), [at, live, state]);
   useEffect(() => {
     if (!inside || !full || !shown) return;
     const next = setInterval(() => document.hidden || setAt((n) => (n + 1) % SCREENS.length), STAYS);
@@ -52,17 +68,21 @@ export default function App({ full, shown }: { full: boolean; shown: boolean }) 
   );
 
   return (
-    <section ref={root} className="scene scene-app" data-place="garden" data-track>
+    <section ref={root} className="scene scene-app" data-place="garden" data-track data-state={state}>
       <div className="scene-view">
         <div className="app-ground">
           {["day", "night"].map((t) => <Image key={t} src={`/landing/garden-${t}.webp`} alt="" fill sizes="(min-width: 1024px) 130vw, 180vh" loading={near ? "eager" : "lazy"} className={`by-${t}`} draggable={false} />)}
         </div>
         {full && <div aria-hidden className="app-petals">{Array.from({ length: 12 }, (_, i) => <i key={i} style={{ "--i": i, left: `${(i * 37) % 100}%` } as CSSProperties} />)}</div>}
 
-        <div aria-hidden className="app-phones">
-          {phone("app-left", ["/landing/app/plan"])}
-          {phone("app-right", ["/landing/app/path"])}
-          {phone("app-mid", SCREENS.map((s) => s.of), at)}
+        <div ref={canvas} aria-hidden className="front-live" />
+        <div ref={place} aria-hidden className="app-phones">
+          {/* Where there is no 3D, they are drawn by the page. */}
+          {state === "flat" && <>
+            {phone("app-left", [LEFT])}
+            {phone("app-right", [RIGHT])}
+            {phone("app-mid", SCREENS.map((s) => s.of), at)}
+          </>}
           <span key={at} className="app-tag"><i><Qalam name={SCREENS[at].icon} size={20} /></i>{SCREENS[at].name}</span>
           {MORE.map(([icon, name], i) => <span key={name} className={`app-tag app-tag-${i}`}><i><Qalam name={icon} size={20} /></i>{name}</span>)}
         </div>

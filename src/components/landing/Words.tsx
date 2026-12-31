@@ -29,7 +29,7 @@ const STAYS = 2600;
 /** How far along the recitation each word of the ayah begins. */
 const SAID = [0, 0.32, 0.46, 0.72];
 
-/** The open terrace. What the words of an ayah mean floats over the Earth in many languages, and goes on with the voice. */
+/** The open terrace. An ayah goes round the Earth, and what each of its words means floats over it in many languages. */
 export default function Words({ words, full, shown }: { words: { arabic: string; ml: string | null }[]; full: boolean; shown: boolean }) {
   const root = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLDivElement>(null);
@@ -40,6 +40,9 @@ export default function Words({ words, full, shown }: { words: { arabic: string;
     const { globe } = await import("./palace/globe");
     const font = getComputedStyle(scene).fontFamily;
     return globe(view, {
+      ayah: words.map((w, i) => ({ says: w.arabic, means: MEANINGS.en[i] })),
+      family: getComputedStyle(scene.querySelector(".said .arabic")!).fontFamily,
+      face: font,
       tongues: TONGUES.map((t) => ({ name: NAMES[t], says: t === "ml" ? words.map((w) => w.ml ?? "") : MEANINGS[t], rtl: RTL.includes(t), font })),
       loud: () => sound.level(),
     });
@@ -76,9 +79,8 @@ export default function Words({ words, full, shown }: { words: { arabic: string;
         <div className="words-first">
           <h2>Know what each word says.</h2>
         </div>
-        {/* The ayah, word by word as the site shows it. */}
+        {/* The ayah, word by word. It is drawn on the band round the Earth, and this is for where there is none. */}
         <div className="said" style={{ "--at": at, "--many": words.length } as CSSProperties}>
-          <span className="said-name">Ash-Sharh 94:5</span>
           <ol dir="rtl">
             <i aria-hidden />
             {words.map((w, i) => (
@@ -86,6 +88,7 @@ export default function Words({ words, full, shown }: { words: { arabic: string;
             ))}
           </ol>
         </div>
+        <span className="said-name">Ash-Sharh 94:5</span>
         <Say title={<>In your <br />own <br />language.</>} href={surahHref(94)} go="Read in your language" inert={!inside}>
           The Quran in {MANY} languages, with a meaning for every word in {Object.keys(MEANINGS).length + 1} of them.
         </Say>

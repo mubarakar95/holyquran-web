@@ -544,7 +544,7 @@ html.dark .front-open::before {
 
 /* A round hall that the thirty parts of the mushaf turn in: palace/hall.ts draws it. */
 .scene-parts {
-  height: 380svh;
+  height: 420svh;
 }
 .scene-parts .scene-view {
   isolation: isolate;
@@ -608,6 +608,10 @@ html.dark .front-open::before {
 :is(.parts-page, .hifz-page) .book {
   --stack: 52px;
 }
+/* As far as the leaves of the book in volume.ts fan out. */
+.parts-page .book {
+  --stack: 44px;
+}
 /* ------------------------------------------------------------- what is said */
 
 /* Beside what a scene shows, in few words, with one way on. */
@@ -629,6 +633,9 @@ html.dark .front-open::before {
   inset: -34% -34% -34% -46%;
   z-index: -1;
   background: radial-gradient(closest-side, #04211feb 30%, #04211f99 62%, #04211f00);
+}
+.scene-parts .say {
+  --on: clamp(0, calc((var(--p, 0) - 0.3) * 9), 1);
 }
 .landing .say > h2 {
   margin: 0;
@@ -687,10 +694,16 @@ html.dark .front-open::before {
   line-height: 1.5;
   color: inherit;
 }
-/* First the page is here, and then what the app does. */
+/* First the page is here. Then it goes up, and what the app does comes after it, as fast as the page is moved. */
+.scene-hifz {
+  --turn: clamp(0, (var(--p, 0) - 0.42) * 6.2, 1);
+}
 .hifz-tell,
 .hifz-page {
-  --on: clamp(0, min((var(--p, 0) - 0.09) * 12, (0.46 - var(--p, 0)) * 16), 1);
+  --on: clamp(0, (var(--p, 0) - 0.09) * 12, 1);
+}
+.scene-hifz .hifz-tell {
+  top: calc(53.5% - var(--turn) * 100svh);
 }
 .scene-hifz .say::before {
   background: radial-gradient(closest-side, color-mix(in srgb, var(--ink) 88%, transparent) 30%, color-mix(in srgb, var(--ink) 58%, transparent) 62%, transparent);
@@ -707,7 +720,7 @@ html.dark .front-open::before {
 .hifz-page {
   position: absolute;
   opacity: var(--on);
-  translate: -50% calc(-50% + (1 - var(--on)) * var(--k) * 60px);
+  translate: -50% calc(-50% + (1 - var(--on)) * var(--k) * 60px - var(--turn) * 100svh);
   scale: calc(0.94 + var(--on) * 0.06);
 }
 /* Two pages of the mushaf, open, with their edges. */
@@ -717,6 +730,9 @@ html.dark .front-open::before {
   left: 66%;
   width: min(calc(var(--h) * 1.2734 + 114px), 100vw);
   height: var(--h);
+}
+.parts-page {
+  top: 46%;
 }
 .hifz-page {
   --h: min(78svh, (63vw - 110px) / 1.2734);
@@ -752,37 +768,9 @@ html.dark .front-open::before {
 .leaf-left > div::after {
   background: linear-gradient(to left, #1a0a2a4d, #1a0a2a14 5%, transparent 13%);
 }
-.leaf-left {
-  transform-origin: 100% 50%;
-  transform-style: preserve-3d;
-}
 .leaf-left > * {
   position: absolute;
   inset: 0;
-  backface-visibility: hidden;
-}
-/* The other side of it, while it is turned. */
-.leaf-left > i {
-  background: linear-gradient(to left, #e9dfcb, #fffdf9 14%);
-  transform: rotateY(180deg);
-}
-html.dark .leaf-left > i {
-  background: linear-gradient(to left, #05080d, #0f141c 14%);
-}
-/* The part opens at its right page, and then the leaf over it goes to the left. */
-.parts-page .leaf-left {
-  transform: rotateY(180deg);
-}
-.parts-page .edge.ahead {
-  opacity: 0;
-}
-[data-open] .parts-page .leaf-left {
-  transform: none;
-  transition: transform calc(var(--k) * 1.1s) 0.45s cubic-bezier(0.4, 0, 0.2, 1) !important;
-}
-[data-open] .parts-page .edge.ahead {
-  opacity: 1;
-  transition: opacity 0.4s 1.2s;
 }
 /* What a word means, over it. */
 .page-tip {
@@ -817,70 +805,230 @@ html.dark .leaf-left > i {
 [data-motion="full"] .parts-page[data-shows="go"] .thumb {
   animation: tab-lit 2.4s ease-in-out infinite;
 }
-/* The tools of the mushaf under it, with what each does. */
-.page-dock {
+/* What the mushaf can do, on cards bound as its cover is. They float over it, and go round like a ring. */
+.feats {
+  --card: clamp(250px, 23vw, 360px);
+  --lie: 0;
   position: absolute;
-  top: calc(48% + min(74svh, (63vw - 110px) / 1.2734) / 2 + 12px);
+  top: calc(46% + min(74svh, (63vw - 110px) / 1.2734) / 2);
   left: 66%;
   z-index: 2;
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  width: max-content;
-  max-width: min(58vw, 760px);
-  min-height: 74px;
-  padding: 9px 28px 9px 11px;
-  border-radius: 38px;
-  color: #2a0f33;
-  background: linear-gradient(#fffaf5f2, #ffe6dceb);
-  box-shadow: 0 22px 44px -16px #04110f, inset 0 0 0 1px #fff;
-  opacity: 0;
-  translate: -50% 20px;
-  transition: opacity 0.5s, translate 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  width: 0;
+  height: 0;
+  perspective: 1100px;
+  transform-style: preserve-3d;
   pointer-events: none;
 }
-[data-inside][data-open] .page-dock {
-  opacity: 1;
-  translate: -50% 0;
-  transition-delay: 0.9s;
+.feat {
+  --side: 0;
+  --back: 0;
+  position: absolute;
+  left: calc(var(--card) / -2);
+  width: var(--card);
+  height: calc(var(--card) * 0.56);
+  top: calc(var(--card) * -0.33);
+  opacity: 0;
+  transform: translate3d(calc(var(--side) * 78%), 46%, -420px) rotateX(78deg);
+  transition: transform 1.1s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.6s;
 }
-html.dark .page-dock {
-  color: #fff6ea;
-  background: linear-gradient(#33203cf2, #21122beb);
-  box-shadow: 0 22px 44px -16px #000, inset 0 0 0 1px #ffffff2e;
+[data-inside][data-out] .feat {
+  opacity: calc(1 - var(--back));
+  transform: translate3d(calc(var(--side) * 99%), calc(var(--side) * var(--side) * 9% + var(--back) * 10%), calc(var(--side) * var(--side) * -170px - var(--back) * 340px + 60px)) rotateY(calc(var(--side) * -34deg)) rotateX(6deg);
 }
-.page-dock-tools {
+.feat[data-at="1"] {
+  --side: 1;
+}
+.feat[data-at="3"] {
+  --side: -1;
+}
+.feat[data-at="2"] {
+  --back: 1;
+}
+.feat[data-at="0"] {
+  z-index: 1;
+}
+/* What it keeps from the page under it. */
+.feat::before {
+  content: "";
+  position: absolute;
+  inset: 34% 2% -24%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #12041ab3, transparent);
+}
+.feat-in {
+  position: absolute;
+  inset: 0;
   display: flex;
-  gap: 2px;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: calc(var(--card) * 0.058) calc(var(--card) * 0.066);
+  overflow: hidden;
+  border-radius: calc(var(--card) * 0.075);
+  color: #fff3e2;
+  background:
+    radial-gradient(ellipse 70% 90% at 88% 108%, #f0713cd9, #a3264f8c 46%, transparent 74%),
+    radial-gradient(ellipse 60% 70% at 0 0, #8a1f55, transparent),
+    linear-gradient(150deg, #56133f, #260a33 62%, #1a0a35);
+  box-shadow: inset 0 1px 0 #ffe9c280, inset 0 -14px 30px -16px #0007, 0 1px 0 #150520, 0 5px 0 -1px #2b0b2c, 0 26px 40px -16px #0c0312cc;
+  transform: rotateY(calc(var(--x, 0) * 16deg)) rotateX(calc(var(--y, 0) * -14deg));
+  transition: transform 0.3s ease-out;
 }
-.page-dock-tools > i {
+/* A line of gold in the leather, with cusps at its corners. */
+.feat-in::before {
+  content: "";
+  position: absolute;
+  inset: calc(var(--card) * 0.022);
+  border: 1.5px solid #e9b96a;
+  border-radius: calc(var(--card) * 0.052);
+  opacity: 0.6;
+}
+/* The light that goes over it. */
+.feat-in::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 40%, #fff3d933 50%, transparent 60%);
+  translate: -100% 0;
+}
+[data-motion="full"] .feat[data-at="0"] > .feat-in::after {
+  animation: feat-shine 5.6s 0.6s ease-in-out infinite;
+}
+@keyframes feat-shine {
+  45%,
+  100% {
+    translate: 100% 0;
+  }
+}
+[data-motion="full"][data-shown] .feat[data-at="0"] > .feat-in {
+  animation: feat-floats 5s ease-in-out infinite alternate;
+}
+@keyframes feat-floats {
+  from {
+    translate: 0 -5px;
+  }
+  to {
+    translate: 0 6px;
+  }
+}
+.feat-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.feat-head > i {
+  flex: none;
   display: grid;
   place-items: center;
-  width: 46px;
-  height: 46px;
+  width: calc(var(--card) * 0.125);
+  height: calc(var(--card) * 0.125);
   border-radius: 50%;
-  transition: background 0.4s, color 0.4s;
+  color: #3a0c2c;
+  background: radial-gradient(circle at 34% 24%, #fff0c9, #eab55f 58%, #b9782f);
+  box-shadow: 0 6px 12px -5px #000;
 }
-.page-dock-tools > [data-on] {
-  color: #fff;
-  background: linear-gradient(120deg, #35093a, #c2461f);
-}
-.page-dock-told {
+.feat-head > span {
   display: grid;
-  gap: 2px;
-  animation: word-in 0.6s;
+  min-width: 0;
 }
-.page-dock-told > b {
-  font-size: 17px;
+.feat-head b {
+  font-size: calc(var(--card) * 0.05);
   font-weight: 650;
+  line-height: 1.2;
   letter-spacing: -0.02em;
+  white-space: nowrap;
 }
-.page-dock-told > small {
-  font-size: 14px;
-  line-height: 1.35;
+.feat-head small {
+  overflow: hidden;
+  color: #ffdcb4;
+  font-size: calc(var(--card) * 0.039);
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
-.hifz-page[data-gone] {
-  visibility: hidden;
+.feat-show {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: calc(var(--card) * 0.27);
+  color: #ffe3ab;
+}
+.feat-ring {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: calc(var(--card) * 0.21);
+  height: calc(var(--card) * 0.21);
+  font-size: calc(var(--card) * 0.085);
+}
+.feat-ring > svg {
+  position: absolute;
+  inset: 0;
+  rotate: -90deg;
+}
+.feat-ring circle {
+  fill: none;
+  stroke: #ffe3ab33;
+  stroke-width: 3.5;
+}
+.feat-ring circle + circle {
+  stroke: #ffcf7a;
+  stroke-linecap: round;
+  stroke-dasharray: var(--far) 1;
+  transition: stroke-dasharray 0.6s;
+}
+.feat .hifz-wave {
+  flex: 1;
+  justify-content: space-between;
+}
+.feat .hifz-wave > i {
+  background: linear-gradient(#ffe3ab, #ff8a4c);
+}
+.feat .arabic {
+  font-size: calc(var(--card) * 0.135);
+  line-height: 1.7;
+  white-space: nowrap;
+  animation: word-in 0.5s;
+}
+.feat-means {
+  color: #fff3e2;
+  font-size: calc(var(--card) * 0.06);
+  font-weight: 650;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  animation: word-in 0.5s;
+}
+.feat-text {
+  display: -webkit-box;
+  overflow: hidden;
+  color: #fff3e2;
+  font-size: calc(var(--card) * 0.049);
+  line-height: 1.38;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+.feat-tabs {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 4px;
+}
+.feat-tabs > i {
+  height: calc(var(--card) * 0.043);
+  border-radius: 3px;
+  background: #ffe3ab;
+  opacity: 0.35;
+}
+[data-motion="full"] .feat[data-at="0"] .feat-tabs > i {
+  animation: feat-tab 3s calc(var(--i) * 0.1s) ease-in-out infinite;
+}
+@keyframes feat-tab {
+  12% {
+    opacity: 1;
+    background: #ff9a55;
+  }
+  30% {
+    opacity: 0.35;
+  }
 }
 .hifz-page {
   z-index: 1;
@@ -954,9 +1102,8 @@ html.dark .hifz-page [data-now] {
     scale: 1 0.95;
   }
 }
-/* What one keeps: a row of cards, each a room of the palace with a piece of the app in it. */
+/* What one keeps: a row of cards, each a niche of the palace with a piece of the app in it. */
 .keep {
-  --own: clamp(0, calc((var(--p, 0) - 0.46) * 12), 1);
   --gap: clamp(14px, 1.5vw, 24px);
   position: absolute;
   inset: max(92px, 11svh) 0 max(24px, 3.4svh);
@@ -964,8 +1111,9 @@ html.dark .hifz-page [data-now] {
   grid-template-rows: auto minmax(0, 1fr);
   gap: clamp(18px, 3svh, 34px);
   isolation: isolate;
+  z-index: 2;
   color: #fff6ea;
-  opacity: var(--own);
+  translate: 0 calc((1 - var(--turn)) * 100svh);
   visibility: hidden;
   pointer-events: none;
 }
@@ -981,9 +1129,9 @@ html.dark .hifz-page [data-now] {
 .keep::before {
   content: "";
   position: absolute;
-  inset: -30svh 0;
+  inset: -50svh 0 -30svh;
   z-index: -1;
-  background: linear-gradient(color-mix(in srgb, var(--ink) 80%, transparent), color-mix(in srgb, var(--ink) 58%, transparent) 60%, color-mix(in srgb, var(--ink) 78%, transparent));
+  background: linear-gradient(transparent, color-mix(in srgb, var(--ink) 78%, transparent) 34svh, color-mix(in srgb, var(--ink) 58%, transparent) 110svh, color-mix(in srgb, var(--ink) 78%, transparent));
 }
 .keep-say {
   display: grid;
@@ -1015,7 +1163,7 @@ html.dark .hifz-page [data-now] {
   padding: 6px max(28px, 5vw) 22px;
   scrollbar-width: none;
   overscroll-behavior-x: contain;
-  translate: calc((1 - var(--own)) * var(--k) * 34vw) 0;
+  translate: calc((1 - var(--turn)) * var(--k) * 26vw) 0;
 }
 .keep-rail::-webkit-scrollbar {
   display: none;
@@ -1039,41 +1187,151 @@ html.dark .hifz-page [data-now] {
   overflow: hidden;
   border-radius: 34px;
   color: #fff6ea;
-  background: #2a0f33;
-  box-shadow: inset 0 0 0 1px #ffe3b83d, 0 26px 50px -22px #000c;
+  background: linear-gradient(var(--high), var(--deep) 74%);
+  box-shadow: 0 26px 50px -22px #000c;
+  transform: perspective(1400px) translateZ(calc(var(--d, 0) * var(--d, 0) * var(--k) * -110px)) rotateY(calc(var(--d, 0) * var(--k) * -20deg));
 }
-.keep-card > img {
-  z-index: -2;
-  object-fit: cover;
-  object-position: var(--at);
-  scale: 1.5;
-  transform-origin: var(--at);
+.keep-card {
+  --high: #b5452f;
+  --deep: #3a0d26;
+  --light: #ffb06a;
 }
-html.dark .keep-card > .by-day,
-html:not(.dark) .keep-card > .by-night {
-  display: none;
+.keep-card[data-tone="plum"] {
+  --high: #8f2a69;
+  --deep: #270a33;
+  --light: #ff9ab0;
 }
-.keep-card::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: linear-gradient(#2a0f3338, #2a0f3300 30%, #2a0f33c2 62%, #1e0a26 88%);
+.keep-card[data-tone="teal"] {
+  --high: #167067;
+  --deep: #06272c;
+  --light: #ffd58c;
 }
+.keep-card[data-tone="dusk"] {
+  --high: #5a3f94;
+  --deep: #1c1040;
+  --light: #ffb38a;
+}
+.keep-card[data-tone="rose"] {
+  --high: #c2496a;
+  --deep: #41102f;
+  --light: #ffd0a0;
+}
+.keep-card[data-tone="night"] {
+  --high: #27488f;
+  --deep: #0b1238;
+  --light: #ffcf8a;
+}
+html.dark .keep-card {
+  --high: color-mix(in srgb, var(--deep) 45%, #000);
+}
+/* The edge of the card, in gold. */
 .keep-card::after {
   content: "";
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  box-shadow: inset 0 0 0 1px #ffe3b83d, inset 0 1px 0 #fff6;
+  box-shadow: inset 0 0 0 1.5px #f3c67c8c, inset 0 1px 0 #fff6;
   pointer-events: none;
+}
+.niche-shapes {
+  position: absolute;
+}
+/* The light in the niche, which comes and goes like that of a lamp. */
+.niche {
+  position: absolute;
+  inset: 0 0 27%;
+  z-index: -1;
+  background: radial-gradient(ellipse 62% 56% at 50% 52%, color-mix(in srgb, var(--light) 88%, transparent), color-mix(in srgb, var(--light) 34%, transparent) 52%, transparent 78%);
+  -webkit-mask: linear-gradient(#000 76%, transparent);
+  mask: linear-gradient(#000 76%, transparent);
+}
+.niche > svg {
+  position: absolute;
+}
+.niche > .niche-wall {
+  inset: 0 0 auto -48px;
+  width: calc(100% + 96px);
+  height: 100%;
+  opacity: 0.3;
+}
+.niche > .niche-sun {
+  top: 50%;
+  left: 50%;
+  width: 128%;
+  aspect-ratio: 1;
+  margin: -64% 0 0 -64%;
+  overflow: visible;
+  fill: none;
+  stroke: #ffe3ab;
+  stroke-width: 0.7;
+  opacity: 0.55;
+}
+.niche > .niche-arch {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.niche-arch > path {
+  fill: none;
+  stroke: #f3c67c;
+  stroke-width: 2.2px;
+  vector-effect: non-scaling-stroke;
+}
+.niche-arch > path:last-child {
+  stroke-width: 1px;
+  opacity: 0.6;
+  transform: translate(3.5%, 3.4%) scale(0.93, 1);
+}
+.niche-arch > .niche-front {
+  fill: var(--deep);
+  fill-opacity: 0.82;
+  stroke: none;
+}
+.niche-lights > i {
+  position: absolute;
+  bottom: 8%;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: radial-gradient(#fff6d8, #ffcf7a 40%, transparent 72%);
+  opacity: 0;
+}
+[data-motion="full"] .niche-wall {
+  animation: niche-goes 16s linear infinite;
+}
+[data-motion="full"] .niche-sun {
+  animation: niche-turns 90s linear infinite;
+}
+[data-motion="full"] .keep-card:nth-child(even) .niche-sun {
+  animation-direction: reverse;
+}
+[data-motion="full"] .niche-lights > i {
+  animation: niche-rises calc(5s + var(--i) * 0.6s) calc(var(--i) * -1.3s) linear infinite;
+}
+@keyframes niche-goes {
+  to {
+    transform: translateX(48px);
+  }
+}
+@keyframes niche-turns {
+  to {
+    rotate: 360deg;
+  }
+}
+@keyframes niche-rises {
+  20%,
+  70% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    translate: 14px calc(var(--tall) * -0.62);
+  }
 }
 .keep-told {
   position: relative;
   z-index: 1;
-  margin-top: -56px;
-  padding: 60px 26px 26px;
-  background: linear-gradient(#1e0a2600, #1e0a26e6 58px, #1e0a26);
+  padding: 0 26px 26px;
 }
 .landing .keep-told > h3 {
   margin: 0;
@@ -1175,7 +1433,7 @@ html:not(.dark) .keep-card > .by-night {
   height: 34px;
 }
 .keep-phone {
-  --wide: calc(var(--tall) * 0.44);
+  --wide: calc(var(--tall) * 0.41);
   align-self: start;
   width: var(--wide);
   margin-top: 30px;
@@ -1632,7 +1890,13 @@ html.dark .words-first {
   letter-spacing: -0.052em;
   color: inherit;
 }
-/* The ayah as the site lays it out word by word, on a pane under the Earth. */
+/* The ayah word by word, on a pane under the Earth. Where that is drawn, it has the ayah on it. */
+[data-state="live"] .said {
+  opacity: 0;
+}
+[data-state="flat"] .said {
+  margin-bottom: 34px;
+}
 .said {
   position: absolute;
   bottom: max(22px, 3.2svh);
@@ -1652,14 +1916,9 @@ html.dark .words-first {
   padding: 7px;
   list-style: none;
   border-radius: 34px;
-  color: #35093a;
-  background: linear-gradient(#fffaf5eb, #ffe6dce0);
-  box-shadow: 0 26px 50px -20px #2a0b33cc, inset 0 0 0 1px #fff;
-}
-html.dark .said > ol {
-  color: #fff6ea;
-  background: linear-gradient(#33203ceb, #21122be0);
-  box-shadow: 0 26px 50px -20px #000, inset 0 0 0 1px #ffffff2e;
+  color: #ffe3ab;
+  background: linear-gradient(#6a1a50, #2c0a35);
+  box-shadow: 0 26px 50px -20px #2a0b33cc, inset 0 0 0 1.5px #f3c67c;
 }
 .said li {
   gap: 9px;
@@ -1693,15 +1952,24 @@ html.dark .said > ol {
 .said [data-on] {
   color: #fff;
 }
+/* Which ayah it is, on the stone under it. */
 .said-name {
-  padding: 6px 15px;
-  border-radius: 100px;
-  color: #fff6ea;
-  font-size: 14px;
+  position: absolute;
+  bottom: max(18px, 2.6svh);
+  left: 50%;
+  color: #4a1240;
+  font-size: 16px;
   font-weight: 650;
-  background: #35093ad9;
+  letter-spacing: -0.01em;
+  opacity: clamp(0, var(--p, 0) * 12 - 1, 1);
+  translate: -50% 0;
+  pointer-events: none;
+}
+html.dark .said-name {
+  color: #ffdca0;
 }
 @media (min-width: 1024px) {
+  .said-name,
   .said {
     left: calc(50% + clamp(0, var(--p, 0) * 3.2, 1) * 4.6vw);
   }
@@ -1830,14 +2098,14 @@ html.dark .app-tag {
   background: linear-gradient(120deg, #35093a, #c2461f);
 }
 .app-tag-0 {
-  top: 15%;
+  top: -4%;
   bottom: auto;
-  left: -46%;
+  left: -62%;
 }
 .app-tag-1 {
-  top: 62%;
+  top: 95%;
   bottom: auto;
-  left: 148%;
+  left: 156%;
 }
 .app-say::before {
   background: radial-gradient(closest-side, #2a0f33e6 30%, #2a0f3399 62%, #2a0f3300);
@@ -2251,6 +2519,7 @@ body:has(.site-player) .landing-foot {
 /* The row of cards needs its way on every screen. */
 @media (max-width: 1023px), (max-height: 619px) {
   .landing .scene.scene-hifz {
+    --turn: clamp(0, (var(--p, 0) - 0.42) * 5.4, 1);
     height: 640svh;
   }
 }
@@ -2285,19 +2554,14 @@ body:has(.site-player) .landing-foot {
     left: 50%;
     width: 100vw;
   }
-  .page-dock {
-    top: calc(92px + 25svh + min(50svh, (100vw - 6px) / 1.456) / 2 + 12px);
+  .feats {
+    --card: min(66vw, 320px);
+    top: calc(92px + 25svh + min(50svh, (100vw - 6px) / 1.456) / 2 + 26px);
     left: 50%;
-    gap: 12px;
-    max-width: calc(100vw - 24px);
-    padding-right: 22px;
   }
-  .page-dock-tools > i {
-    width: 40px;
-    height: 40px;
-  }
-  .page-dock-tools > :not([data-on]) {
-    display: none;
+  .landing .scene-hifz .hifz-tell {
+    top: auto;
+    bottom: calc(26px + env(safe-area-inset-bottom, 0px) + var(--turn) * 100svh);
   }
   .hifz-count {
     justify-content: center;
@@ -2330,6 +2594,9 @@ body:has(.site-player) .landing-foot {
     display: none;
   }
   /* The ayah stands over what is said. */
+  .said-name {
+    display: none;
+  }
   .said {
     translate: -50% calc(clamp(0, var(--p, 0) * 3.2, 1) * -230px);
   }
@@ -2358,7 +2625,8 @@ body:has(.site-player) .landing-foot {
     translate: -50% 0;
   }
   .scene-hifz .say::before {
-    background: linear-gradient(transparent, color-mix(in srgb, var(--ink) 85%, transparent) 38%, color-mix(in srgb, var(--ink) 92%, transparent));
+    inset: -90px -40vw -36svh;
+    background: linear-gradient(transparent, color-mix(in srgb, var(--ink) 85%, transparent) 28%, color-mix(in srgb, var(--ink) 88%, transparent) 60%, transparent);
   }
   [data-state="flat"] .faces {
     top: 104px;

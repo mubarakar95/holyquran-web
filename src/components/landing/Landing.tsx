@@ -110,7 +110,7 @@ export default function Landing({ words, easy, pair, pairs, cover, heard, said, 
         <main>
           <Front full={full} shown={film !== "on"} />
 
-          <Parts beside={heard["17:1"].en} full={full} shown={film !== "on"} />
+          <Parts beside={heard["17:1"]} fatihah={opening[0].ayahs} full={full} shown={film !== "on"} />
 
           <Hifz said={said} word={{ arabic: words[1].arabic, means: "with" }} full={full} shown={film !== "on"} />
 

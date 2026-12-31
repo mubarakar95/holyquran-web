@@ -5,9 +5,10 @@ import { MOST, clear, depths, drawn, GRID, picture, VERTEX, view, WIDE, type Dra
 
 /*
  * The open terrace of the palace, with the Earth on its stand: seas of the
- * site's own evening glass, and land of gold points. What the words of an ayah
- * mean floats over it on panes, one for each language, which turn with it. The
- * word on all of them is the one that is said.
+ * site's own evening glass, and land of gold points. The ayah goes round it on a
+ * band of enamel, as the horizon does on an old globe, and the word that is said
+ * is lit on it. What that word means floats over the Earth on plates of gold,
+ * one for each language, which turn with it.
  */
 
 /** Where the pictures were taken from: tools/palace/terrace.ts. */
@@ -22,7 +23,11 @@ const SEAT = STAND + 0.5;
 /** How far over the Earth the panes float, and how wide and high they are. */
 const [OVER, WIDTH, HEIGHT] = [1.2, 1.9, 0.676];
 /** The panes, in rows round it: how far north each row is, how many are in it, and where the first of them is. */
-const PANES = [[36, 6, 0], [2, 7, 24], [-32, 6, 34]] as const;
+const PANES = [[47, 6, 0], [9, 7, 24]] as const;
+/** The band: how far from the middle it goes round, how high it is, how far under the middle, and how it leans. */
+const [BAND, BROAD, UNDER, LEANS] = [2.86, 1.14, 1.0, 0.2];
+/** How much of its round the ayah takes, in degrees. */
+const ARC = 140;
 /** The picture of what is on them: a column for each word, and a row for each language. */
 const [CELL_W, CELL_H] = [540, 192];
 
@@ -73,7 +78,40 @@ void main() {
   gl_FragColor = vec4(c.rgb / max(c.a, 0.001) * (1.0 + voice * 0.06), a);
 }`;
 
+const BAND_V = `varying vec2 v; varying vec3 n, e; void main() { v = uv; vec4 p = modelViewMatrix * vec4(position, 1.0); n = normalize(normalMatrix * normal); e = normalize(-p.xyz); gl_Position = projectionMatrix * p; }`;
+/** Enamel with gold in it. The light in it goes from word to word. */
+const ENAMEL = `varying vec2 v; varying vec3 n, e; uniform sampler2D map, tiles; uniform vec3 deep, high, gold; uniform float at, wide, on, voice, time;
+void main() {
+  float face = dot(normalize(n), normalize(e));
+  bool inner = !gl_FrontFacing;
+  face = abs(face);
+  float turn = (v.x - 0.5) * 360.0;
+  float y = v.y;
+  vec3 c = mix(deep, high, smoothstep(0.0, 1.0, y) * 0.8 + 0.1);
+  c = mix(c, gold, texture2D(tiles, vec2(v.x * 40.0, y * 2.0)).r * 0.2);
+  float off = abs(turn - at) / wide;
+  float lit = (1.0 - smoothstep(0.62, 1.0, off)) * on;
+  float halo = exp(-off * off * 1.1) * on;
+  vec3 fire = mix(vec3(0.64, 0.13, 0.3), vec3(0.98, 0.5, 0.24), smoothstep(-0.1, 1.1, y + (turn - at) / wide * -0.3));
+  c = mix(c, fire, lit * 0.94) + fire * halo * (0.22 + voice * 0.35);
+  vec4 text = texture2D(map, vec2(turn / ${ARC}.0 + 0.5, y));
+  if (abs(turn) < ${ARC}.0 * 0.5) c = mix(c, mix(text.rgb, vec3(1.0, 0.97, 0.9), lit), text.a);
+  float edge = min(y, 1.0 - y);
+  float line = smoothstep(0.012, 0.0, abs(edge - 0.045)) + smoothstep(0.006, 0.0, abs(edge - 0.068)) * 0.7;
+  c = mix(c, gold, clamp(line, 0.0, 1.0) * 0.9);
+  // It is round, so the light slides off its sides, and a gleam goes along it.
+  c *= mix(0.42, 1.06, smoothstep(0.05, 0.85, face));
+  c += gold * 0.22 * exp(-pow((turn - (mod(time * 26.0, 420.0) - 210.0)) / 12.0, 2.0));
+  if (inner) c = mix(deep, high, 0.35) * 0.62;
+  gl_FragColor = vec4(c, 1.0);
+}`;
+
 export interface GlobeCast {
+  /** The words of the ayah, what each means in English, its lettering, and the lettering of the page. */
+  ayah: { says: string; means: string }[];
+  family: string;
+  face: string;
+
   /** Each language: its name, what each word of the ayah means in it, which way it is written, and its lettering. */
   tongues: { name: string; says: string[]; rtl: boolean; font: string }[];
   /** How loud the voice is, from 0 to 1. */
@@ -90,38 +128,87 @@ const written = (tongues: GlobeCast["tongues"]) => {
       let size = 66;
       const face = () => `650 ${size}px ${font}`;
       pen.font = face();
-      while (pen.measureText(text).width > CELL_W - 110 && size > 30) {
+      while (pen.measureText(text).width > CELL_W - 140 && size > 30) {
         size -= 2;
         pen.font = face();
       }
-      const w = Math.max(210, pen.measureText(text).width + 84);
+      const w = Math.max(230, pen.measureText(text).width + 116);
       const [left, top, high] = [x - w / 2, y - 78, 150];
-      const glass = pen.createLinearGradient(0, top, 0, top + high);
-      glass.addColorStop(0, "#fffaf5");
-      glass.addColorStop(1, "#ffe2d6");
+      // A plate with a cusp at each end, as over the opening of a surah.
+      const plate = (by: number) => {
+        const [l, r, t, b] = [left + by, left + w - by, top + by, top + high - by];
+        const [m, c] = [(t + b) / 2, 30];
+        pen.beginPath();
+        pen.moveTo(l + c * 1.5, t);
+        pen.lineTo(r - c * 1.5, t);
+        pen.quadraticCurveTo(r - c * 1.3, t + c, r - c * 0.45, t + c * 1.1);
+        pen.quadraticCurveTo(r - c * 0.4, m - c * 0.4, r, m);
+        pen.quadraticCurveTo(r - c * 0.4, m + c * 0.4, r - c * 0.45, b - c * 1.1);
+        pen.quadraticCurveTo(r - c * 1.3, b - c, r - c * 1.5, b);
+        pen.lineTo(l + c * 1.5, b);
+        pen.quadraticCurveTo(l + c * 1.3, b - c, l + c * 0.45, b - c * 1.1);
+        pen.quadraticCurveTo(l + c * 0.4, m + c * 0.4, l, m);
+        pen.quadraticCurveTo(l + c * 0.4, m - c * 0.4, l + c * 0.45, t + c * 1.1);
+        pen.quadraticCurveTo(l + c * 1.3, t + c, l + c * 1.5, t);
+        pen.closePath();
+      };
+      const gold = pen.createLinearGradient(left, top, left + w * 0.6, top + high);
+      ["#fff0c8", "#f0c479", "#ffe6b0", "#d99a4e"].forEach((c, i) => gold.addColorStop(i / 3, c));
       pen.save();
-      pen.shadowColor = "#2a0b3399";
+      pen.shadowColor = "#1c0626b3";
       pen.shadowBlur = 14;
       pen.shadowOffsetY = 6;
-      pen.fillStyle = glass;
-      pen.beginPath();
-      pen.roundRect(left, top, w, high, 54);
+      pen.fillStyle = gold;
+      plate(0);
       pen.fill();
       pen.restore();
-      pen.strokeStyle = "#e9b56d";
-      pen.lineWidth = 3;
+      pen.strokeStyle = "#8a4a22";
+      pen.lineWidth = 2.5;
+      plate(9);
       pen.stroke();
       pen.direction = "ltr";
-      pen.fillStyle = "#b0480f";
-      pen.font = `650 25px ${font}`;
-      pen.fillText(name, x, top + 34);
+      pen.fillStyle = "#8c3512";
+      pen.font = `650 24px ${font}`;
+      pen.fillText(name, x, top + 37);
       pen.direction = rtl ? "rtl" : "ltr";
       pen.fillStyle = "#35093a";
       pen.font = face();
-      pen.fillText(text, x, top + 92);
+      pen.fillText(text, x, top + 90);
     }));
   });
   map.anisotropy = 8;
+  return map;
+};
+
+/** The middle of a word on the band, in degrees from the front. The first is on the right, and after the last comes the number of the ayah. */
+const middle = (i: number, many: number) => ARC * (0.5 - (i + 0.5) / (many + 0.5));
+/** The ayah in gold, as it goes round the band. */
+const banner = ({ ayah, family, face }: GlobeCast) => {
+  const [w, h] = [2560, Math.round((2560 * BROAD) / (BAND * ARC * (Math.PI / 180)))];
+  const map = drawn(w, h, (pen) => {
+    pen.textAlign = "center";
+    const x = (i: number) => (middle(i, ayah.length) / ARC + 0.5) * w;
+    const cell = (w / (ayah.length + 0.5)) * 0.9;
+    const gold = pen.createLinearGradient(0, h * 0.15, 0, h * 0.7);
+    ["#fff1cb", "#eebd6b", "#ffe2a2"].forEach((c, i) => gold.addColorStop(i / 2, c));
+    ayah.forEach(({ says, means }, i) => {
+      pen.direction = "rtl";
+      pen.fillStyle = gold;
+      let size = h * 0.4;
+      pen.font = `${size}px ${family}`;
+      size *= Math.min(1, cell / pen.measureText(says).width);
+      pen.font = `${size}px ${family}`;
+      pen.fillText(says, x(i), h * 0.5);
+      pen.direction = "ltr";
+      pen.fillStyle = "#ffe8d2";
+      size = h * 0.15;
+      pen.font = `600 ${size}px ${face}`;
+      size *= Math.min(1, cell / pen.measureText(means).width);
+      pen.font = `600 ${size}px ${face}`;
+      pen.fillText(means, x(i), h * 0.86);
+    });
+  });
+  map.anisotropy = 16;
   return map;
 };
 
@@ -140,6 +227,7 @@ export async function globe(canvas: HTMLCanvasElement, cast: GlobeCast) {
       if (!r.ok) throw new Error("No land");
       return new Int16Array(await r.arrayBuffer());
     }),
+    document.fonts.load(`60px ${cast.family}`, cast.ayah.map((w) => w.says).join(" ")).catch(() => []),
   ]);
 
   const scene = new THREE.Scene();
@@ -257,6 +345,30 @@ export async function globe(canvas: HTMLCanvasElement, cast: GlobeCast) {
     return { group, line, way: on(lat, from + (i * 360) / count), i: nth };
   }));
 
+  // The band that the ayah is on, between two rims of brass.
+  const horizon = new THREE.Group();
+  whole.add(horizon);
+  const tiles = drawn(64, 64, (pen) => {
+    pen.fillStyle = "#000";
+    pen.fillRect(0, 0, 64, 64);
+    pen.strokeStyle = "#fff";
+    pen.lineWidth = 2.5;
+    pen.strokeRect(16, 16, 32, 32);
+    pen.translate(32, 32);
+    pen.rotate(Math.PI / 4);
+    pen.strokeRect(-16, -16, 32, 32);
+  });
+  tiles.wrapS = tiles.wrapT = THREE.RepeatWrapping;
+  tiles.anisotropy = 8;
+  const enamel = new THREE.ShaderMaterial({
+    transparent: true, side: THREE.DoubleSide, vertexShader: BAND_V, fragmentShader: ENAMEL,
+    uniforms: { map: { value: banner(cast) }, tiles: { value: tiles }, deep: { value: new THREE.Color() }, high: { value: new THREE.Color() }, gold: { value: new THREE.Color("#f3c67c").convertLinearToSRGB() }, at: { value: middle(0, cast.ayah.length) }, wide: { value: ARC / (cast.ayah.length + 0.5) / 2 }, on: { value: 0 }, voice: voice_, time: shared.time },
+  });
+  put(new THREE.CylinderGeometry(BAND, BAND * 0.965, BROAD, 160, 1, true, -Math.PI), enamel, horizon, 3.4);
+  for (const way of [-1, 1]) put(new THREE.TorusGeometry(way > 0 ? BAND : BAND * 0.965, 0.036, 10, 160).rotateX(Math.PI / 2), brass, horizon, 3.45).position.y = (way * BROAD) / 2;
+  const ember = light(3.2, 2.6, 3.9);
+  ember.material.color.set("#ff9a5c");
+
   const sun = new THREE.DirectionalLight("#ffd9ae", 2.4);
   sun.position.set(-7, 6, 8);
   const sky = new THREE.HemisphereLight("#fff1e2", "#d9a58d", 1.2);
@@ -308,6 +420,8 @@ export async function globe(canvas: HTMLCanvasElement, cast: GlobeCast) {
       paint(rim, dark ? "#ff9a7a" : "#ffc59a");
       paint(land.material.uniforms.low, dark ? "#e9a858" : "#ffd08a");
       paint(land.material.uniforms.high, dark ? "#ffe6b4" : "#fff4d8");
+      paint(enamel.uniforms.deep, dark ? "#1a0730" : "#2c0a35");
+      paint(enamel.uniforms.high, dark ? "#47124a" : "#6a1a50");
       pool.material.opacity = dark ? 0.6 : 0.3;
       heart.material.opacity = dark ? 0.42 : 0.2;
     },
@@ -353,6 +467,18 @@ export async function globe(canvas: HTMLCanvasElement, cast: GlobeCast) {
         line.scale.z = long;
         line.position.z = -long / 2 - 0.02;
       }
+      const { at, on: lit } = enamel.uniforms;
+      const to = middle(step.y, cast.ayah.length);
+      at.value = calm ? to : lerp(at.value, to, 1 - Math.exp(-past * 6));
+      lit.value = calm ? 1 : ease(0.02, 0.2, p);
+      horizon.position.y = -UNDER + (calm ? 0 : Math.sin(now * 0.6) * 0.025);
+      horizon.rotation.set(LEANS, (calm ? 0 : Math.sin(now * 0.35) * 0.035) + sway.x * 0.1 - at.value * RAD * 0.72, calm ? 0 : Math.sin(now * 0.42) * 0.012);
+      // It turns so that the word comes to the front, and its light is on the air before it.
+      const a = at.value * RAD;
+      ember.position.set(Math.sin(a) * BAND * 1.02, 0, Math.cos(a) * BAND * 1.02).applyEuler(horizon.rotation).add(horizon.position).multiplyScalar(large).add(whole.position);
+      ember.quaternion.copy(camera.quaternion);
+      ember.scale.setScalar(large);
+      ember.material.opacity = lit.value * (0.2 + voice * 0.3) * (shared.night.value ? 1 : 0.7);
       heart.position.set(0, whole.position.y, -0.8);
       heart.quaternion.copy(camera.quaternion);
       heart.scale.setScalar(1.1 + voice * 0.35);
@@ -372,7 +498,7 @@ export async function globe(canvas: HTMLCanvasElement, cast: GlobeCast) {
     dispose() {
       asked = -1;
       kept.forEach((x) => x.dispose());
-      pane.uniforms.map.value.dispose();
+      for (const t of [pane.uniforms.map, enamel.uniforms.map, enamel.uniforms.tiles]) t.value.dispose();
       clear(scene);
       masks.dispose();
       room.dispose();

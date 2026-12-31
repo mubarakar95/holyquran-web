@@ -269,7 +269,10 @@ export async function lamps(canvas: HTMLCanvasElement, loud: () => number) {
       const go = ease(0.04, 0.95, p);
       camera.fov = (Math.atan(TAN * Math.min(1, WIDE / camera.aspect) * (0.96 - go * 0.1)) * 360) / Math.PI;
       camera.position.set(sway.x * 0.26, EYE.y - sway.y * 0.12, EYE.z + (1 - come) * 0.5 - go * 0.55);
-      camera.lookAt(LOOK.x + sway.x * 0.2, LOOK.y, LOOK.z);
+      // It goes down a little as the page goes on to the cards.
+      const down = ease(0.4, 0.6, p);
+      camera.position.y -= down * 0.3;
+      camera.lookAt(LOOK.x + sway.x * 0.2, LOOK.y - down * 0.62, LOOK.z);
       camera.updateProjectionMatrix();
 
       // One is lit to begin with, a few while it is recited, and then all of them.

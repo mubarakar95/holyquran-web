@@ -36,7 +36,7 @@ export function useScene<T extends Drawn>({ scene, canvas, full, wanted, make, h
   useEffect(() => {
     // It is let go of a little farther off than it is made, so it does not come and go at one place.
     const near = new IntersectionObserver(([e]) => e.isIntersecting && setClose(true), { rootMargin: "45% 0px" });
-    const far = new IntersectionObserver(([e]) => e.isIntersecting || setClose(false), { rootMargin: "95% 0px" });
+    const far = new IntersectionObserver(([e]) => e.isIntersecting || setClose(false), { rootMargin: "70% 0px" });
     for (const o of [near, far]) o.observe(scene.current!);
     return () => [near, far].forEach((o) => o.disconnect());
   }, [scene]);

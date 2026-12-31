@@ -25,7 +25,7 @@ const LEAVES = 7;
 const MANY = 26;
 
 /** A page whose lettering is as wide by the spine as at its edge, though its points are closer there. */
-function leaf(right: boolean, bend: number) {
+export function leaf(right: boolean, bend: number) {
   const page = new Page(MANY);
   const uv = page.geometry.attributes.uv;
   for (let i = 0; i < uv.count; i++) {
@@ -50,17 +50,23 @@ function tooled(w: number, h: number, draw: (pen: CanvasRenderingContext2D) => v
   const art = drawn(w, h, draw);
   const colour = (art.image as HTMLCanvasElement).getContext("2d")!.getImageData(0, 0, w, h);
   const [how, high] = [new ImageData(w, h), new ImageData(w, h)];
-  for (let i = 0; i < colour.data.length; i += 4) {
-    const [r, g, b] = colour.data.subarray(i, i + 3);
+  const [seen, rough_, tall] = [colour.data, how.data, high.data];
+  // There are more than a million of these, so nothing is made anew for each.
+  for (let i = 0; i < seen.length; i += 4) {
+    const r = seen[i];
+    const g = seen[i + 1];
+    const b = seen[i + 2];
     // Gold is the only thing on it that is bright and yellow. The stones are red and blue.
     const gold = clamp((Math.min(r, g * 1.45) - b - 34) / 60) * clamp((g - 62) / 50);
     const bright = (r + g + b) / 3;
-    how.data[i + 1] = lerp(150, 82, gold);
-    how.data[i + 2] = gold * 235;
-    high.data[i] = high.data[i + 1] = high.data[i + 2] = lerp(bright * 0.9, 120 + bright * 0.5, gold);
+    rough_[i + 1] = lerp(150, 82, gold);
+    rough_[i + 2] = gold * 235;
+    tall[i] = tall[i + 1] = tall[i + 2] = lerp(bright * 0.9, 120 + bright * 0.5, gold);
     // It takes the light of the room, so its own picture of the light is lifted.
-    for (let c = 0; c < 3; c++) colour.data[i + c] = Math.min(255, colour.data[i + c] * lerp(1.12, [1.16, 1.3, 1.12][c], gold));
-    how.data[i + 3] = high.data[i + 3] = 255;
+    seen[i] = Math.min(255, r * lerp(1.12, 1.16, gold));
+    seen[i + 1] = Math.min(255, g * lerp(1.12, 1.3, gold));
+    seen[i + 2] = Math.min(255, b * 1.12);
+    rough_[i + 3] = tall[i + 3] = 255;
   }
   art.dispose();
   const of = (data: ImageData, seen: boolean) => {
@@ -73,10 +79,11 @@ function tooled(w: number, h: number, draw: (pen: CanvasRenderingContext2D) => v
   return new THREE.MeshPhysicalMaterial({ map: of(colour, true), roughnessMap: rough, metalnessMap: rough, bumpMap: of(high, false), bumpScale: 1.5, metalness: 1, roughness: 1, clearcoat: 0.25, clearcoatRoughness: 0.45, envMapIntensity: 1.4 });
 }
 
-/** The cover of a mushaf that is learned from, with its name in the medallion, and the spine. */
-async function binding(family: string, name: string[], ayahs: string[]) {
+/** The cover of a mushaf that is learned from, with its name in the medallion if it has one, and the spine. `fine` is how sharp it is made. */
+export async function binding(family: string, name: string[], ayahs: string[], fine = 1) {
   const [front, side] = await Promise.all(["cover", "spine"].map((n) => load(`/landing/book/${n}.webp`)));
-  const cover = tooled(ART, HIGH, (pen) => {
+  const cover = tooled(Math.round(ART * fine), Math.round(HIGH * fine), (pen) => {
+    pen.scale(fine, fine);
     pen.drawImage(front, 0, 0, ART, HIGH);
     pen.direction = "rtl";
     pen.textAlign = "center";
@@ -101,7 +108,7 @@ async function binding(family: string, name: string[], ayahs: string[]) {
     name.forEach((word, i) => write(word, 477, i ? 794 : 676, 204, 104));
     ayahs.forEach((text, i) => write(text, 477, i ? 1151 : 310, 214, 50));
   });
-  const spine = tooled(206, HIGH, (pen) => pen.drawImage(side, 0, 0, 206, HIGH));
+  const spine = tooled(Math.round(206 * fine), Math.round(HIGH * fine), (pen) => pen.drawImage(side, 0, 0, 206 * fine, HIGH * fine));
   return { cover, spine };
 }
 
