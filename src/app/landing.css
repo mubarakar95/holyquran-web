@@ -86,7 +86,7 @@ html.creme .landing .by-day {
   --on: clamp(0, calc((var(--in, 1) - 0.55) * 2.6), 1);
 }
 .lead,
-.landing .scene-near :is(.pool-words, .orange-words, .doors-words) > p {
+.landing .scene-near :is(.orange-words, .doors-words) > p {
   margin-top: 16px;
   max-width: 44ch;
   font-size: clamp(15px, 1.15vw, 18px);
@@ -589,142 +589,258 @@ html.dark .front-open::before {
   line-height: 1.4;
 }
 
-/* -------------------------------------------------------------- afternoon */
+/* -------------------------------------------------------------- the voices */
 
-/* Seen from over the pool, which turns a little as you go by. */
-.scene-pool {
-  --w: max(148vw, 212svh);
-  --at: 70vw;
+/* A court with a pool, where each voice is a lantern: palace/court.ts draws it. */
+.scene-voices {
+  height: 380svh;
 }
-.scene-pool .scene-far {
-  top: 50svh;
-  left: var(--at);
-  width: var(--w);
-  translate: -50% -49%;
-  transform-origin: 50% 49%;
-  transform: rotate(calc((0.5 - var(--p, 0.5)) * var(--k) * 9deg)) scale(calc(1.14 - var(--in, 1) * var(--k) * 0.12));
+.scene-voices .scene-view {
+  isolation: isolate;
 }
-.ripples {
+.scene-voices .front-live {
+  touch-action: pan-y;
+}
+.scene-voices .front-live[data-over] {
+  cursor: pointer;
+}
+/* The words lie on the near water, which is dark by day as well. */
+.voices-first {
+  --gone: clamp(0, calc((var(--p, 0) - 0.06) * 8), 1);
   position: absolute;
-  top: 49%;
-  left: 50%;
-  width: 35.5%;
-  aspect-ratio: 1;
-  overflow: hidden;
-  border-radius: 50%;
-  translate: -50% -50%;
-}
-.ripples i {
-  position: absolute;
-  inset: 0;
-  border: 3px solid #ffffffb3;
-  border-radius: 50%;
-  box-shadow: 0 0 18px #ffffff66, inset 0 0 22px #ffffff59;
-  opacity: 0;
-  scale: 0.1;
-}
-.ripples[data-on] i {
-  animation: ripple 5.2s linear infinite;
-}
-.ripples i:nth-child(2) {
-  animation-delay: 1.3s !important;
-}
-.ripples i:nth-child(3) {
-  animation-delay: 2.6s !important;
-}
-.ripples i:nth-child(4) {
-  animation-delay: 3.9s !important;
-}
-@keyframes ripple {
-  0% {
-    opacity: 0;
-    scale: 0.12;
-  }
-  18% {
-    opacity: 0.9;
-  }
-  100% {
-    opacity: 0;
-    scale: 1.02;
-  }
-}
-.spring {
-  position: absolute;
-  top: 50%;
-  left: var(--at);
+  inset: auto 0 0;
   display: grid;
   justify-items: center;
-  gap: 14px;
-  color: var(--foreground);
-  cursor: pointer;
-  translate: -50% -50px;
+  padding: 90px 24px max(44px, 7svh);
+  text-align: center;
+  color: #fff6ea;
+  background: radial-gradient(ellipse 58% 74% at 50% 66%, #04211fb8, #04211f73 50%, transparent 78%);
+  opacity: calc(1 - var(--gone));
+  translate: 0 calc(var(--gone) * var(--k) * 70px);
+  pointer-events: none;
 }
-.spring-play {
-  display: grid;
-  place-items: center;
-  width: 100px;
-  height: 100px;
-  border-radius: 50%;
-  transition: scale 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+.landing .voices-first > h2 {
+  margin: 0;
+  font: 700 min(6.4vw, 10.5svh) / 0.98 var(--font-sans, system-ui), sans-serif;
+  letter-spacing: -0.052em;
+  color: inherit;
 }
-.spring:hover .spring-play {
-  scale: 1.07;
+.landing .voices-first > h2 > br {
+  display: none;
 }
-.spring:active .spring-play {
-  scale: 0.95;
+.landing .voices-first > p {
+  max-width: 34em;
+  margin: 16px 0 0;
+  font-size: clamp(16px, 1.25vw, 20px);
+  line-height: 1.5;
+  color: #fff6ea;
 }
-.spring-says {
-  padding: 8px 20px;
+/* The water between the cards is there to be touched. */
+.voices-second {
+  --on: clamp(0, calc((var(--p, 0) - 0.27) * 8), 1);
+  --foot: 0px;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+body:has(.site-player) .voices-second {
+  --foot: 76px;
+}
+.voices-second:not([inert]) :is(.voices-now, .voices-all, .voices-name) {
+  pointer-events: auto;
+}
+.voices-name {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: var(--on);
+  translate: var(--at, 50vw 78svh);
+}
+.landing .voices-name > button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 20px 0 14px;
   border-radius: 100px;
-  font-size: 17px;
+  font-size: 15px;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+  translate: -50% 0;
+}
+.landing .voices-name[data-other] > button {
+  padding-inline: 18px;
+  pointer-events: none;
+  translate: -50% -100%;
+}
+[data-state="flat"] .voices-name {
+  translate: 50vw 78svh;
+}
+.voices-now,
+.voices-all {
+  position: absolute;
+  top: calc((100svh + 72px - var(--foot)) / 2);
+  max-height: calc(100svh - 72px - 32px - var(--foot));
+  padding: 22px;
+  opacity: var(--on);
+  transition: top 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.voices-now {
+  left: max(24px, calc(25vw - 300px));
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: min(400px, 31vw);
+  translate: calc((1 - var(--on)) * var(--k) * -70px) -50%;
+}
+.voices-now > * {
+  flex: none;
+}
+.voices-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.voices-head > .play-btn {
+  width: 58px;
+  height: 58px;
+}
+.voices-head > span {
+  flex: 1;
+  min-width: 0;
+}
+.voices-head > span > :is(b, small) {
+  display: block;
+  line-height: 1.4;
+}
+.voices-head > span > b {
+  overflow: hidden;
+  font-size: 20px;
+  letter-spacing: -0.02em;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
-.spring-says small {
+.landing .voices-again {
+  min-height: 44px;
+}
+.voices-again > b {
+  font: inherit;
+}
+.voices-ayah {
+  display: grid;
+  flex: 0 1 auto;
+  align-content: start;
+  gap: 8px;
+  min-height: 118px;
+  max-height: 250px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.voices-ayah > .arabic {
+  font-size: 28px;
+  line-height: 2;
+  text-align: right;
+}
+.landing .voices-ayah > small {
+  font-size: 14.5px;
+  line-height: 1.5;
+}
+.voices-count {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  color: var(--muted);
   font-size: 13px;
 }
-.pool-words {
-  position: absolute;
-  top: calc(50% + 34px);
-  left: max(24px, 4vw);
-  width: min(36vw, 560px);
-  translate: 0 -50%;
-  transform: translate3d(0, calc((1 - var(--in, 1)) * var(--k) * 14svh), 0);
-}
-.landing :is(.pool-words, .orange-words, .doors-words) > p {
-  color: var(--lead);
-}
-.pool-words::before {
-  content: "";
-  position: absolute;
-  inset: -14% -8% -8% -16%;
-  z-index: -1;
-  background: radial-gradient(closest-side, #ffeee3eb 40%, #ffeee300);
-}
-html.creme .pool-words::before {
-  background: radial-gradient(closest-side, #f9ead2eb 40%, #f9ead200);
-}
-html.dark .pool-words::before {
-  background: radial-gradient(closest-side, #120d38e0 40%, #120d3800);
-}
-.voices {
+.voices-count > span {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 20px;
+  gap: 5px;
 }
-.voices .chip {
-  min-height: 42px;
+.voices-count i {
+  width: 11px;
+  height: 11px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  opacity: 0.5;
+  transition: background 0.4s, border-color 0.4s, opacity 0.4s;
 }
-.landing .voices .chip:not([aria-pressed="true"]) {
-  background: color-mix(in srgb, var(--surface) 72%, transparent);
+.voices-count i[data-on] {
+  border-color: #d9983a;
+  background: #f0bd62;
+  opacity: 1;
 }
-.landing .pool-listen {
-  margin-top: 20px;
-  background: linear-gradient(145deg, color-mix(in srgb, var(--surface) 90%, transparent), color-mix(in srgb, var(--surface) 72%, transparent));
+.voices-surahs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.voices-surahs > button,
+.voices-all button {
+  min-height: 44px;
+  border-radius: 14px;
+  font-size: 13.5px;
+  font-weight: 600;
+  background: var(--track);
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+:is(.voices-surahs, .voices-all) button:hover {
+  background: color-mix(in srgb, var(--track), currentColor 12%);
+}
+:is(.voices-surahs, .voices-all) [aria-pressed="true"] {
+  color: var(--on-pill);
+  background: var(--pill);
+}
+.voices-all {
+  right: max(24px, calc(25vw - 270px));
+  display: flex;
+  flex-direction: column;
+  width: min(300px, 25vw);
+  translate: calc((1 - var(--on)) * var(--k) * 70px) -50%;
+}
+.voices-all > b {
+  padding: 0 4px 12px;
+  font-size: 17px;
+  letter-spacing: -0.02em;
+}
+.voices-all > div {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.voices-all button {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 6px 14px;
+  line-height: 1.25;
+  text-align: left;
+}
+/* The flame of its lantern. */
+.voices-all i {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: color-mix(in srgb, currentColor 30%, transparent);
+}
+.voices-all [aria-pressed="true"] i {
+  background: #ffc665;
+  box-shadow: 0 0 10px 2px #ffb03fb0;
 }
 
 /* ---------------------------------------------------------------- evening */
 
+.landing :is(.orange-words, .doors-words) > p {
+  color: var(--lead);
+}
 .scene-orange .scene-far {
   top: auto;
   bottom: -4svh;
@@ -1138,31 +1254,12 @@ body:has(.site-player) .landing-foot {
   .landing .scene-near > * {
     flex: none;
   }
-  .landing :is(.pool-words, .twins) {
+  .landing .twins {
     position: relative;
     inset: auto;
     width: 100%;
     max-width: 560px;
     translate: none;
-  }
-
-  .landing .scene-pool {
-    --w: max(230vw, 100svh);
-    --at: 50vw;
-  }
-  .landing .scene-pool .scene-far {
-    top: calc(var(--w) * 0.24);
-    transform: rotate(calc((0.5 - var(--in, 0.5)) * var(--k) * 10deg)) scale(1.02);
-  }
-  .landing .spring {
-    position: relative;
-    inset: auto;
-    margin-top: calc(var(--w) * 0.24 - 122px);
-    translate: none;
-  }
-  .landing .pool-words {
-    margin-top: calc(var(--w) * 0.16);
-    transform: none;
   }
 
   .landing .scene-orange .scene-far {
@@ -1261,13 +1358,6 @@ body:has(.site-player) .landing-foot {
     display: grid;
     grid-template-columns: repeat(2, auto);
   }
-  .landing .voices {
-    flex-wrap: nowrap;
-    margin-inline: -20px;
-    padding-inline: 20px;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
   .landing .night-start {
     padding: 14px 15px 16px;
   }
@@ -1275,13 +1365,6 @@ body:has(.site-player) .landing-foot {
 @media (max-width: 379px) {
   .landing-open > span {
     display: none;
-  }
-}
-@media (max-width: 1023px), (max-height: 619px) {
-  /* The stone runs out into the light of the page. */
-  .landing .scene-pool .scene-far {
-    -webkit-mask-image: linear-gradient(#000 70%, transparent 96%);
-    mask-image: linear-gradient(#000 70%, transparent 96%);
   }
 }
 @media (max-width: 639px) {
@@ -1295,25 +1378,14 @@ body:has(.site-player) .landing-foot {
   font-family: inherit;
   letter-spacing: -0.03em;
 }
-/* Where there is less height, the voices are one line that slides. */
-@media (min-width: 1024px) and (min-height: 620px) and (max-height: 820px) {
-  .landing .voices {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent);
-    mask-image: linear-gradient(90deg, #000 88%, transparent);
-  }
-}
-
 /* ------------------------------------------- the first scene, where it is small */
 
 /* It is a journey on every screen, so it keeps its height and holds the window. */
 @media (max-width: 1023px), (max-height: 619px) {
-  .landing .scene:is(.scene-front, .scene-parts) {
+  .landing .scene:is(.scene-front, .scene-parts, .scene-voices) {
     height: 340svh;
   }
-  .landing :is(.scene-front, .scene-parts) > .scene-view {
+  .landing :is(.scene-front, .scene-parts, .scene-voices) > .scene-view {
     position: sticky;
     height: 100svh;
   }
@@ -1457,6 +1529,105 @@ body:has(.site-player) .landing-foot {
     font-size: min(15.4vw, 112px);
   }
   .landing .parts-first > h2 > br {
+    display: inline;
+  }
+}
+
+/* ------------------------------------------------- the voices, on less room */
+
+@media (max-width: 1240px) {
+  .landing .voices-again > b {
+    display: none;
+  }
+  .landing .voices-again {
+    width: 44px;
+    padding: 0;
+  }
+  .voices-surahs {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-height: 760px) {
+  .voices-ayah {
+    max-height: 26svh;
+    min-height: 90px;
+  }
+  .voices-ayah > .arabic {
+    font-size: 24px;
+  }
+}
+/* One card at the foot of the window: what is heard, the surahs, and the voices under them. */
+@media (max-width: 1023px) {
+  .voices-second {
+    --edge: calc(12px + var(--foot) + env(safe-area-inset-bottom, 0px));
+  }
+  body:has(.site-player) .voices-second {
+    --foot: 74px;
+  }
+  .landing :is(.voices-now, .voices-all) {
+    top: auto;
+    left: 50%;
+    width: min(560px, 100vw - 24px);
+    max-height: none;
+    translate: -50% calc((1 - var(--on)) * var(--k) * 60px);
+    transition: bottom 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .landing .voices-now {
+    bottom: calc(var(--edge) + 62px);
+    gap: 10px;
+    padding: 14px 14px 12px;
+    border-radius: 30px 30px 0 0;
+    box-shadow: none;
+  }
+  .landing .voices-all {
+    bottom: var(--edge);
+    height: 63px;
+    padding: 4px 0 14px;
+    border-radius: 0 0 30px 30px;
+  }
+  .landing :is(.voices-now, .voices-all) {
+    background: color-mix(in srgb, var(--surface) 92%, transparent);
+  }
+  .landing :is(.voices-all > b, .voices-name) {
+    display: none;
+  }
+  .voices-head > .play-btn {
+    width: 50px;
+    height: 50px;
+  }
+  .voices-ayah {
+    min-height: 0;
+    height: 94px;
+  }
+  .voices-ayah > .arabic {
+    font-size: 23px;
+    line-height: 1.9;
+  }
+  /* Each is one row, that slides. */
+  .landing :is(.voices-surahs, .voices-all > div) {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .landing .voices-surahs {
+    margin-inline: -14px;
+    padding-inline: 14px;
+  }
+  .landing .voices-all > div {
+    padding-inline: 14px;
+  }
+  .landing :is(.voices-surahs, .voices-all) button {
+    flex: none;
+    padding-inline: 15px;
+    white-space: nowrap;
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  .landing .voices-first > h2 {
+    font-size: min(15.4vw, 112px);
+  }
+  .landing .voices-first > h2 > br {
     display: inline;
   }
 }

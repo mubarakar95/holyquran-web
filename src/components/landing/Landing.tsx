@@ -10,9 +10,7 @@ import Journey from "@/components/journey/Journey";
 import { Pair } from "@/components/journey/Words";
 import ContinueReading from "@/components/site/ContinueReading";
 import HomeFigures from "@/components/site/HomeFigures";
-import Listen from "@/components/site/Listen";
 import Logo from "@/components/site/Logo";
-import { usePlayer } from "@/components/site/Player";
 import { usePlaces } from "@/components/site/SiteNav";
 import { auraStyle, type AuraName } from "@/lib/aura";
 import { ambient } from "@/lib/light";
@@ -20,11 +18,11 @@ import { surahHref } from "@/lib/search";
 import { HOME } from "@/lib/site";
 import { SURAHS } from "@/lib/surahs";
 import { EDITIONS } from "@/lib/translations";
-import { RECITERS } from "@/lib/types";
 import Front from "./Front";
 import Letters from "./Letters";
 import { useMotion, useTracks } from "./motion";
 import Parts from "./Parts";
+import Voices, { type Texts } from "./Voices";
 
 const STARTS: { icon: QalamName; aura: AuraName; name: string; note: string; href: string }[] = [
   { icon: "star", aura: "clay", name: "Juz 30", note: "Short surahs, a good place to start memorising", href: "/juz/30" },
@@ -56,10 +54,12 @@ interface Props {
   pairs: number;
   cover: string;
   opening: { name: string; ayahs: string[] }[];
+  /** What is heard at first. */
+  heard: Texts;
 }
 
 /** The first page: the film, and then one palace garden from dawn to night, with a part of the site in each hour of it. */
-export default function Landing({ words, ayah, easy, pair, pairs, cover, opening }: Props) {
+export default function Landing({ words, ayah, easy, pair, pairs, cover, opening, heard }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const [full, setFull] = useMotion();
   const [film, setFilm] = useState<"on" | "parting" | "off">("on");
@@ -130,15 +130,7 @@ export default function Landing({ words, ayah, easy, pair, pairs, cover, opening
 
           <Parts full={full} shown={film !== "on"} />
 
-          <Scene name="pool" under={<Ripples />}>
-            <Spring />
-            <div className="pool-words">
-              <Pair first="Hear it until" then="it stays." />
-              <p>Choose a voice and press the water. Repeat an ayah as often as you need, slow it down, or let the surah go on.</p>
-              <Voices />
-              <Listen className="pool-listen" />
-            </div>
-          </Scene>
+          <Voices full={full} shown={film !== "on"} texts={heard} />
 
           <Scene name="orange">
             <div className="orange-words">
@@ -205,7 +197,7 @@ function Picture({ name, sizes = "(max-aspect-ratio: 16/9) 178vh, 100vw", classN
 }
 
 /** A place that holds the window while you are in it, and that the next one then comes up over. */
-function Scene({ name, under, over, children }: { name: string; under?: ReactNode; over?: ReactNode; children: ReactNode }) {
+function Scene({ name, children }: { name: string; children: ReactNode }) {
   return (
     <section className={`scene scene-${name}`} data-track>
       <div className="scene-view">
@@ -217,40 +209,10 @@ function Scene({ name, under, over, children }: { name: string; under?: ReactNod
               <Picture name={`${name}-night`} className="by-night" />
             </>
           )}
-          {under}
         </div>
         <div className="scene-near">{children}</div>
-        {over}
       </div>
     </section>
-  );
-}
-
-/** The voices there are, and which is heard. */
-function Voices() {
-  const { reciter, setReciter } = usePlayer();
-  return (
-    <div role="group" aria-label="Reciter" className="voices">
-      {RECITERS.map((r) => <button key={r.id} type="button" className="chip" aria-pressed={r.id === reciter.id} onClick={() => setReciter(r.id)}>{r.name}</button>)}
-    </div>
-  );
-}
-
-/** The rings on the water, for as long as something is heard. */
-function Ripples() {
-  const { playing } = usePlayer();
-  return <span className="ripples" data-on={playing || undefined}><i /><i /><i /><i /></span>;
-}
-
-/** The middle of the pool, which plays. */
-function Spring() {
-  const { current, playing, toggle, playSurah } = usePlayer();
-  const surah = SURAHS[current ? +current.split(":")[0] - 1 : 0];
-  return (
-    <button type="button" className="spring" aria-label={playing ? "Pause" : `Play ${surah.name}`} onClick={() => (current ? toggle(current) : playSurah(1))}>
-      <span className="spring-play glass"><Qalam name={playing ? "pause" : "play"} size={40} nuqta="var(--mid)" /></span>
-      <span className="spring-says glass"><b>{surah.name}</b> <small className="tabular-nums">{current ? `Ayah ${current.split(":")[1]} of ${surah.ayahs}` : `${surah.ayahs} ayahs`}</small></span>
-    </button>
   );
 }
 

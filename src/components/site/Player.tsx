@@ -26,6 +26,12 @@ interface Player {
   playSurah: (surah: number) => void;
   reciter: Reciter;
   setReciter: (id: string) => void;
+  /** Whether the ayah is heard again and again, and how often it has been so far. */
+  repeat: boolean;
+  setRepeat: (on: boolean) => void;
+  heard: number;
+  /** What is playing, for those who draw it. */
+  audio: () => HTMLAudioElement | null;
   close: () => void;
 }
 
@@ -37,7 +43,7 @@ export function usePlayer(): Player {
   return player;
 }
 
-function urlOf(key: string, reciter: Reciter) {
+export function urlOf(key: string, reciter: Reciter) {
   const [s, a] = key.split(":").map(Number);
   return getAudioUrl(reciter, s, a, globalAyah(s, a));
 }
@@ -51,6 +57,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const [playing, setPlaying] = useState(false);
   const [failed, setFailed] = useState(false);
   const [repeat, setRepeat] = useState(false);
+  const [heard, setHeard] = useState(0);
   const [speed, setSpeed] = useState(1);
   const [time, setTime] = useState({ at: 0, of: 0 });
   const [reciter, setReciterNow] = useState(RECITERS[0]);
@@ -69,6 +76,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     if (!el) return;
     setFailed(false);
     setTime({ at: 0, of: 0 });
+    setHeard(0);
     setCurrent(key);
     keepLastRead(key);
     el.src = urlOf(key, by);
@@ -162,13 +170,15 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     };
   }, [current, previous, next, load, reciter]);
 
+  const source = useCallback(() => audio.current, []);
   const shared = useMemo(
-    () => ({ current, playing, toggle, playSurah, reciter, setReciter, close }),
-    [current, playing, toggle, playSurah, reciter, setReciter, close],
+    () => ({ current, playing, toggle, playSurah, reciter, setReciter, repeat, setRepeat, heard, audio: source, close }),
+    [current, playing, toggle, playSurah, reciter, setReciter, repeat, heard, source, close],
   );
 
   const ended = () => {
     if (current) markRead([current]);
+    setHeard((n) => n + 1);
     if (repeat && audio.current) {
       audio.current.currentTime = 0;
       audio.current.play().catch(() => {});
