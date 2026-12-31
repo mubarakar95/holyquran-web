@@ -13,19 +13,17 @@ import HomeFigures from "@/components/site/HomeFigures";
 import Listen from "@/components/site/Listen";
 import Logo from "@/components/site/Logo";
 import { usePlayer } from "@/components/site/Player";
-import SearchBox from "@/components/site/SearchBox";
 import { usePlaces } from "@/components/site/SiteNav";
 import { auraStyle, type AuraName } from "@/lib/aura";
 import { ambient } from "@/lib/light";
-import { useLastRead } from "@/lib/reading";
-import { inSurahHref, surahHref } from "@/lib/search";
+import { surahHref } from "@/lib/search";
 import { HOME } from "@/lib/site";
 import { SURAHS } from "@/lib/surahs";
 import { EDITIONS } from "@/lib/translations";
 import { RECITERS } from "@/lib/types";
+import Front from "./Front";
 import Letters from "./Letters";
 import LivePage from "./LivePage";
-import Phone from "./Phone";
 import { useMotion, useTracks } from "./motion";
 
 const STARTS: { icon: QalamName; aura: AuraName; name: string; note: string; href: string }[] = [
@@ -67,7 +65,6 @@ export default function Landing({ words, ayah, first, easy, pair, pairs, cover, 
   const [full, setFull] = useMotion();
   const [film, setFilm] = useState<"on" | "parting" | "off">("on");
   useTracks(root, full);
-  const last = useLastRead();
   // All but the bookmarks, which a newcomer has none of.
   const places = usePlaces().slice(0, 4);
 
@@ -130,17 +127,7 @@ export default function Landing({ words, ayah, first, easy, pair, pairs, cover, 
         </header>
 
         <main>
-          <Scene name="gate">
-            <div className="gate-words">
-              <Pair as="h1" first="The Quran," then="made easy." />
-              <p>Read an ayah with its meaning, hear it recited, learn its words, and keep it by heart.</p>
-              <div className="gate-go glass">
-                <SearchBox large />
-                <Link href={last ? inSurahHref(last) : surahHref(1)} className="lit-btn springy"><span>{last ? `Continue at ${SURAHS[+last.split(":")[0] - 1].name}` : "Start reading"}</span><Bead icon="arrowRight" /></Link>
-              </div>
-            </div>
-            <Phone moves={full && film === "off"} />
-          </Scene>
+          <Front moves={full && film === "off"} />
 
           <Scene name="garden" over={<span aria-hidden className="arch"><Picture name="arch" sizes="(max-aspect-ratio: 1/1) 220vw, 100vw" /></span>}>
             <div className="garden-words glass-card">
