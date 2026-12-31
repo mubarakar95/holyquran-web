@@ -19,7 +19,7 @@ interface Props {
 /** The hall of many arches. Two ayahs that are nearly the same are laid over one another, and what sets them apart is left. */
 export default function Twins({ pair, pairs, full, shown }: Props) {
   const root = useRef<HTMLElement>(null);
-  const canvas = useRef<HTMLCanvasElement>(null);
+  const canvas = useRef<HTMLDivElement>(null);
   const near = useNear(root);
   const make = useCallback(async (view: HTMLCanvasElement, scene: HTMLElement): Promise<Drawn> => {
     const { panes } = await import("./palace/panes");
@@ -28,14 +28,14 @@ export default function Twins({ pair, pairs, full, shown }: Props) {
       pair: pair.map((p) => ({ name: `${SURAHS[p.surah - 1].name} ${p.surah}:${p.ayah}`, words: p.words })),
     });
   }, [pair]);
-  const { state, inside } = useScene({ scene: root, canvas, full, wanted: shown && near, make, half: 0.22 });
+  const { state, inside } = useScene({ scene: root, canvas, full, wanted: shown, make, half: 0.22 });
 
   return (
     <section ref={root} className="scene scene-twins" data-place="arches" data-track data-state={state}>
       <div className="scene-view">
         {/* By day and by night. The one that the theme hides is never loaded. */}
-        {["day", "night"].map((t) => <Image key={t} src={`/landing/arches/${t}.webp`} alt="" fill sizes="100vw" loading={near ? "eager" : "lazy"} className={`front-still by-${t}`} draggable={false} />)}
-        <canvas ref={canvas} aria-hidden className="front-live" />
+        {["day", "night"].map((t) => <Image key={t} src={`/landing/arches/${t}.webp`} alt="" fill sizes="(min-width: 1024px) 60vw, 100vw" loading={near ? "eager" : "lazy"} className={`front-still by-${t}`} draggable={false} />)}
+        <div ref={canvas} aria-hidden className="front-live" />
         <div className="twins-first">
           <h2>Two ayahs, <br />one word apart.</h2>
         </div>

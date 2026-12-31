@@ -1,14 +1,13 @@
 import * as THREE from "three";
 import { studio } from "@/components/journey/film/kit";
-import { clamp, ease, lerp, some } from "@/components/journey/film/time";
-import { solid } from "./gold";
-import { clear, depths, drawn, GRID, picture, VERTEX, view, WIDE, type Drawn } from "./view";
+import { ease, lerp, some } from "@/components/journey/film/time";
+import { MOST, clear, depths, drawn, GRID, picture, VERTEX, view, WIDE, type Drawn } from "./view";
 
 /*
  * The open terrace of the palace, with the Earth on its stand: seas of dark
- * glass, and land of gold points. A word of the Quran stands over it. As it
- * comes, light goes out from Makkah over the world, and each language that it
- * reaches answers with what the word means.
+ * glass, and land of gold points. What an ayah means is written round it, in a
+ * line for each language, and turns with it. The word that is said is lit in
+ * all of them at once.
  */
 
 /** Where the pictures were taken from: tools/palace/terrace.ts. */
@@ -17,12 +16,12 @@ const LOOK = new THREE.Vector3(0, 3.5, 0);
 const FOV = 50;
 const { tan: TAN, sheet } = view(EYE, LOOK, FOV);
 /** The top of the stand, the middle of the Earth, and how large it is. */
-const [STAND, HEART, R] = [1.02, 3.5, 1.8];
-const MAKKAH = [21.42, 39.83] as const;
+const [STAND, HEART, R] = [1.02, 3.86, 2.1];
 /** Where the arm rests on its foot. */
 const SEAT = STAND + 0.5;
-/** How far round the Earth its light goes in a second. */
-const SPREAD = 1.05;
+/** The latitudes that are written on, and how many languages there is room for between them. */
+const [TOP, ROWS] = [57, 9];
+const HIGH = (TOP * 2) / ROWS;
 
 const FAR = `varying vec2 v; uniform sampler2D map; uniform float time, night;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -34,19 +33,17 @@ void main() {
 const STONE = `varying vec2 v; uniform sampler2D map, masks; void main() { gl_FragColor = vec4(texture2D(map, v).rgb, texture2D(masks, v).r); }`;
 
 const ROUND_V = `varying vec3 n, e, at; void main() { vec4 p = modelViewMatrix * vec4(position, 1.0); at = normalize(position); n = normalize(normalMatrix * normal); e = normalize(-p.xyz); gl_Position = projectionMatrix * p; }`;
-/** The seas: dark glass that is lit at its edge, with the lines of a chart on it, and the light as it goes over them. */
-const SEA = `varying vec3 n, e, at; uniform vec3 deep, shallow, rim, makkah; uniform float wave, fades, voice;
+/** The seas: dark glass that is lit at its edge, with the lines of a chart on it. */
+const SEA = `varying vec3 n, e, at; uniform vec3 deep, shallow, rim; uniform float voice;
 float line(float x) { float f = abs(fract(x) - 0.5); return 1.0 - smoothstep(0.0, fwidth(x) * 1.4, 0.5 - f); }
 void main() {
   float face = max(dot(normalize(n), normalize(e)), 0.0);
   float lit = 0.5 + 0.5 * dot(normalize(n), normalize(vec3(-0.5, 0.72, 0.5)));
   vec3 c = mix(deep, shallow, lit * lit);
-  float lat = asin(clamp(at.y, -1.0, 1.0)), lon = atan(at.x, at.z);
-  c += rim * 0.1 * max(line(lat / 0.2618), line(lon / 0.2618) * step(abs(lat), 1.31)) * face;
-  float d = acos(clamp(dot(normalize(at), makkah), -1.0, 1.0)) - wave;
-  c += vec3(1.0, 0.62, 0.26) * exp(-d * d * 90.0) * 0.5 * fades;
+  float lon = atan(at.x, at.z);
+  c += rim * 0.08 * line(lon / 0.2618) * step(abs(at.y), 0.97) * face;
   c += rim * pow(1.0 - face, 3.2) * (0.9 + voice * 0.5);
-  c += vec3(1.0, 0.94, 0.84) * pow(max(dot(reflect(-normalize(e), normalize(n)), normalize(vec3(-0.5, 0.66, 0.56))), 0.0), 70.0) * 0.55;
+  c += vec3(1.0, 0.94, 0.84) * pow(max(dot(reflect(-normalize(e), normalize(n)), normalize(vec3(-0.5, 0.66, 0.56))), 0.0), 70.0) * 0.4;
   gl_FragColor = vec4(c, 1.0);
 }`;
 /** The air round it. */
@@ -54,34 +51,87 @@ const AIR = `varying vec3 n, e, at; uniform vec3 rim; uniform float voice; void 
   float k = clamp(-dot(normalize(n), normalize(e)), 0.0, 1.0);
   gl_FragColor = vec4(rim * pow(k * 1.45, 3.4) * (0.75 + voice * 0.9), 1.0);
 }`;
-const LAND_V = `attribute float from, own; uniform float wave, fades, time, size; varying float lit, gleam;
+const LAND_V = `attribute float own; uniform float time, size; varying float gleam;
 void main() {
-  float d = from - wave;
-  lit = exp(-d * d * 60.0) * fades + smoothstep(0.0, -0.9, d) * 0.16 * fades;
   gleam = 0.5 + 0.5 * sin(time * (0.6 + own) + own * 50.0);
-  vec4 p = modelViewMatrix * instanceMatrix * vec4(position * size * (0.86 + own * 0.2 + lit * 0.75), 1.0);
-  gl_Position = projectionMatrix * p;
+  gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position * size * (0.86 + own * 0.2), 1.0);
 }`;
-const LAND = `uniform vec3 low, high; varying float lit, gleam; void main() { gl_FragColor = vec4(mix(low, high, gleam * 0.45) + vec3(1.0, 0.72, 0.4) * lit, 1.0); }`;
-/** A way of light from Makkah to where a language is spoken. */
-const WAY_V = `varying vec2 v; void main() { v = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
-const WAY = `varying vec2 v; uniform float wave, fades, reach; void main() {
-  float head = wave / reach;
-  float is = smoothstep(head, head - 0.02, v.x) * (0.3 + 0.7 * exp(-max(head - v.x, 0.0) * 3.0)) * fades;
-  gl_FragColor = vec4(mix(vec3(1.0, 0.55, 0.2), vec3(1.0, 0.95, 0.8), exp(-abs(head - v.x) * 14.0)), is * 0.6);
+const LAND = `uniform vec3 low, high; varying float gleam; void main() { gl_FragColor = vec4(mix(low, high, gleam * 0.45), 0.62); }`;
+/** What is written on it. In the picture red is the lettering, and green tells which word of the ayah it is, from a quarter up. What has none is the name of the language. */
+const SAID_V = `varying vec2 v; varying vec3 n, e; void main() { v = uv; vec4 p = modelViewMatrix * vec4(position, 1.0); n = normalize(normalMatrix * normal); e = normalize(-p.xyz); gl_Position = projectionMatrix * p; }`;
+const SAID = `varying vec2 v; varying vec3 n, e; uniform sampler2D map; uniform vec4 lit; uniform float voice, on;
+void main() {
+  vec4 t = texture2D(map, v);
+  float word = t.g / max(t.r, 0.02) * 5.0;
+  float is = word < 0.5 ? 0.0 : word < 1.5 ? lit.x : word < 2.5 ? lit.y : word < 3.5 ? lit.z : lit.w;
+  float name = 1.0 - step(0.5, word);
+  // The land grows dim behind the letters, and they shine when they are said.
+  float dim = smoothstep(0.02, 0.3, texture2D(map, v, 3.2).r), near = texture2D(map, v, 2.2).r;
+  vec3 c = mix(vec3(0.95, 0.97, 1.0), vec3(1.0, 0.68, 0.36), name);
+  c = mix(c, vec3(1.0, 0.84, 0.36), is);
+  float face = smoothstep(0.08, 0.45, dot(normalize(n), normalize(e)));
+  float ink = t.r * mix(0.92, 1.0, is);
+  float glow = near * is * (0.55 + voice * 0.6);
+  vec3 all = mix(vec3(0.02, 0.05, 0.16), vec3(1.0, 0.55, 0.16), clamp(glow, 0.0, 1.0));
+  float back = max(dim * 0.78, glow);
+  gl_FragColor = vec4(mix(all, c, ink), max(back, ink) * face * on);
 }`;
 
 export interface GlobeCast {
-  /** The site's Arabic lettering. */
-  family: string;
-  words: string[];
-  /** Where each language is at home, as a latitude and a longitude, and at which side of the Earth what it says floats, in degrees from the top. Not all say something. */
-  tongues: { home: [number, number]; side?: number }[];
-  /** Told where what it says floats in the window, where its home is, how much of it is there, and how much of the light has reached it. */
-  tell: (tongue: number, x: number, y: number, homeX: number, homeY: number, on: number, lit: number) => void;
+  /** Each language: its name, what each word of the ayah means in it, which way it is written, and its lettering. */
+  tongues: { name: string; says: string[]; rtl: boolean; font: string }[];
   /** How loud the voice is, from 0 to 1. */
   loud: () => number;
 }
+
+/** A line for each language, one under another, as they go round the Earth. */
+const written = (tongues: GlobeCast["tongues"], w: number) => {
+  // As wide as the Earth is round, and as high as the part of it that is written on.
+  const h = Math.round((w * TOP * 2) / 360);
+  const map = drawn(w, h, (pen) => {
+    pen.fillStyle = "#000";
+    pen.fillRect(0, 0, w, h);
+    pen.textBaseline = "middle";
+    pen.textAlign = "left";
+    const row = h / ROWS;
+    tongues.forEach(({ name, says, rtl, font }, i) => {
+      const lat = (TOP - (i + 0.5) * HIGH) * RAD;
+      // Round the Earth it is shorter up there, so the letters are made wider here by as much.
+      const wide = 1 / Math.cos(lat);
+      const size = row * 0.66;
+      const parts = [{ text: name, n: 0 }, ...says.map((text, k) => ({ text, n: k + 1 }))];
+      const face = (n: number) => `${n ? 650 : 600} ${n ? size : size * 0.62}px ${font}`;
+      const long = parts.map(({ text, n }) => ((pen.font = face(n)), pen.measureText(text).width));
+      const need = (long.reduce((a, b) => a + b, 0) + parts.length * size * 0.8) * wide;
+      // As often as there is room for, with the same space everywhere.
+      const times = Math.max(1, Math.floor(w / need));
+      const [squeeze, space] = [Math.min(1, w / need), Math.max(0, w / times - need) / parts.length];
+      pen.direction = rtl ? "rtl" : "ltr";
+      for (let k = 0; k < times; k++) {
+        // Each line begins somewhere else, so a word that is lit can be seen from every side.
+        let x = ((k + ((i * 0.41) % 1)) / times) * w;
+        (rtl ? parts.map((_, p) => parts.length - 1 - p) : parts.map((_, p) => p)).forEach((p) => {
+          const { text, n } = parts[p];
+          const room = (long[p] + size * 0.8) * wide * squeeze + space;
+          pen.font = face(n);
+          pen.fillStyle = `rgb(255 ${n * 51} 0)`;
+          // What goes over the edge comes in at the other.
+          for (const round of [0, -w]) {
+            pen.save();
+            pen.translate(x + round + (room - long[p] * wide * squeeze) / 2, (i + 0.5) * row);
+            pen.scale(wide * squeeze, 1);
+            pen.fillText(text, 0, 0);
+            pen.restore();
+          }
+          x += room;
+        });
+      }
+    });
+  });
+  map.anisotropy = 8;
+  map.wrapS = THREE.RepeatWrapping;
+  return map;
+};
 
 const RAD = Math.PI / 180;
 const on = (lat: number, lon: number, r = 1) => new THREE.Vector3(Math.cos(lat * RAD) * Math.sin(lon * RAD) * r, Math.sin(lat * RAD) * r, Math.cos(lat * RAD) * Math.cos(lon * RAD) * r);
@@ -98,7 +148,6 @@ export async function globe(canvas: HTMLCanvasElement, cast: GlobeCast) {
       if (!r.ok) throw new Error("No land");
       return new Int16Array(await r.arrayBuffer());
     }),
-    document.fonts.load(`100px ${cast.family}`, cast.words.join(" ")).catch(() => []),
   ]);
 
   const scene = new THREE.Scene();
@@ -133,7 +182,6 @@ export async function globe(canvas: HTMLCanvasElement, cast: GlobeCast) {
   pool.rotation.x = -Math.PI / 2;
   pool.position.y = 0.05;
   const heart = light(9.5, 9.5);
-  const crown = light(5, 3);
 
   // Whatever is not see-through is drawn before all that is, and the terrace would then lie over it.
   const brass = new THREE.MeshStandardMaterial({ color: "#ecc88c", roughness: 0.24, metalness: 0.92, transparent: true });
@@ -169,54 +217,36 @@ export async function globe(canvas: HTMLCanvasElement, cast: GlobeCast) {
 
   const earth = new THREE.Group();
   arm.add(earth);
-  const makkah = on(...MAKKAH);
-  const waves = { wave: { value: 0 }, fades: { value: 0 }, voice: { value: 0 }, time: shared.time };
+  const voice_ = { value: 0 };
   const rim = { value: new THREE.Color() };
-  const sea = new THREE.ShaderMaterial({ transparent: true, vertexShader: ROUND_V, fragmentShader: SEA, uniforms: { ...waves, rim, deep: { value: new THREE.Color() }, shallow: { value: new THREE.Color() }, makkah: { value: makkah } } });
+  const sea = new THREE.ShaderMaterial({ transparent: true, vertexShader: ROUND_V, fragmentShader: SEA, uniforms: { voice: voice_, rim, deep: { value: new THREE.Color() }, shallow: { value: new THREE.Color() } } });
   put(new THREE.SphereGeometry(R, 72, 48), sea, earth, 3.1);
-  const air = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.BackSide, blending: THREE.AdditiveBlending, vertexShader: ROUND_V, fragmentShader: AIR, uniforms: { rim, voice: waves.voice } });
+  const air = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.BackSide, blending: THREE.AdditiveBlending, vertexShader: ROUND_V, fragmentShader: AIR, uniforms: { rim, voice: voice_ } });
   put(new THREE.SphereGeometry(R * 1.16, 48, 32), air, whole, 2.9);
 
   const many = points.length / 2;
   const dot = new THREE.CircleGeometry(1, 6);
-  const [from, own] = [new Float32Array(many), new Float32Array(many)];
-  const land = new THREE.InstancedMesh(dot, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: LAND_V, fragmentShader: LAND, uniforms: { ...waves, size: { value: 0.0205 }, low: { value: new THREE.Color() }, high: { value: new THREE.Color() } } }), many);
+  const own = new Float32Array(many);
+  const land = new THREE.InstancedMesh(dot, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: LAND_V, fragmentShader: LAND, uniforms: { time: shared.time, size: { value: 0.0225 }, low: { value: new THREE.Color() }, high: { value: new THREE.Color() } } }), many);
   land.renderOrder = 3.2;
   land.frustumCulled = false;
   earth.add(land);
   const one = new THREE.Object3D();
   for (let i = 0; i < many; i++) {
     const at = on(points[i * 2] / 100, points[i * 2 + 1] / 100);
-    from[i] = at.angleTo(makkah);
     own[i] = some(i * 1.37);
     one.position.copy(at).multiplyScalar(R * 1.004);
     one.lookAt(at.multiplyScalar(R * 3));
     one.updateMatrix();
     land.setMatrixAt(i, one.matrix);
   }
-  dot.setAttribute("from", new THREE.InstancedBufferAttribute(from, 1));
   dot.setAttribute("own", new THREE.InstancedBufferAttribute(own, 1));
 
-  // From Makkah to each language, over the seas.
-  const pin = put(new THREE.SphereGeometry(0.038, 14, 10), new THREE.MeshBasicMaterial({ color: "#fff3d6", transparent: true, toneMapped: false }), earth, 3.6);
-  pin.position.copy(makkah).multiplyScalar(R * 1.012);
-  const tongues = cast.tongues.map(({ home, side }) => {
-    const to = on(...home);
-    const reach = Math.max(0.05, to.angleTo(makkah));
-    const curve = new THREE.CatmullRomCurve3(Array.from({ length: 15 }, (_, i) => {
-      const k = i / 14;
-      return makkah.clone().lerp(to, k).normalize().multiplyScalar(R * (1.006 + Math.sin(k * Math.PI) * Math.min(0.3, reach * 0.24)));
-    }));
-    const way = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: WAY_V, fragmentShader: WAY, uniforms: { ...waves, reach: { value: reach } } });
-    put(new THREE.TubeGeometry(curve, 36, side === undefined ? 0.006 : 0.009, 5), way, earth, 3.5);
-    return { reach, side, at: to.multiplyScalar(R * 1.01) };
-  });
-
-  const words = cast.words.map((w) => {
-    const made = solid(w, cast.family, (wide, high) => Math.min(3.1 / wide, 1.5 / high), 0.17);
-    scene.add(made.group);
-    return made;
-  });
+  // The lines of the languages, over the land and the seas.
+  const lines = new THREE.SphereGeometry(R * 1.014, 96, 48, 0, Math.PI * 2, (90 - TOP) * RAD, TOP * 2 * RAD);
+  const lit = new THREE.Vector4(1, 0, 0, 0);
+  const said = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: SAID_V, fragmentShader: SAID, uniforms: { map: { value: written(cast.tongues, small ? 3072 : 4096) }, lit: { value: lit }, voice: voice_, on: { value: 0 } } });
+  put(lines, said, earth, 3.4);
 
   const sun = new THREE.DirectionalLight("#ffd9ae", 2.4);
   sun.position.set(-7, 6, 8);
@@ -235,18 +265,15 @@ export async function globe(canvas: HTMLCanvasElement, cast: GlobeCast) {
   scene.add(sparks);
 
   let kept: THREE.Texture[] = [];
-  let [asked, tall, sel, since, turn] = [0, false, 0, 0, 0];
-  const shown: number[] = words.map((_, i) => (i ? 0 : 1));
+  let [asked, tall, sel, turn] = [0, false, 0, 0];
   const sway = { x: 0, y: 0 };
-  const [spot, middle, eye, ray] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
 
   const it = {
-    /** Which word stands over the Earth. Its light sets out from Makkah. */
+    /** Which word of the ayah is lit. */
     say(i: number) {
-      if (i !== sel) since = 0;
       sel = i;
     },
-    busy: () => shown.some((k, i) => k !== +(i === sel)),
+    busy: () => lit.getComponent(sel) < 1,
 
     async theme() {
       const mine = ++asked;
@@ -272,11 +299,10 @@ export async function globe(canvas: HTMLCanvasElement, cast: GlobeCast) {
       paint(land.material.uniforms.high, dark ? "#ffdca0" : "#fff0cc");
       pool.material.opacity = dark ? 0.6 : 0.3;
       heart.material.opacity = dark ? 0.5 : 0.42;
-      crown.material.opacity = dark ? 0.45 : 0.3;
     },
 
     size(w: number, h: number) {
-      renderer.setPixelRatio(Math.min(ratio, 2600 / w));
+      renderer.setPixelRatio(Math.min(ratio, Math.sqrt(MOST / (w * h))));
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
       tall = camera.aspect < 1;
@@ -293,65 +319,27 @@ export async function globe(canvas: HTMLCanvasElement, cast: GlobeCast) {
       // It comes nearer, and leaves room for what is said beside it, or under it on a phone.
       camera.position.set(sway.x * 0.45, EYE.y - sway.y * 0.16 + go * 0.3, EYE.z + (1 - come) * 0.4 - go * (tall ? 0.3 : 1.6));
       const aside = tall || camera.aspect < 1.2 ? 0 : -0.85 * go;
-      camera.lookAt(LOOK.x + sway.x * 0.2 + aside, LOOK.y + (tall ? -0.55 * go : go * 0.28), LOOK.z);
+      camera.lookAt(LOOK.x + sway.x * 0.2 + aside, LOOK.y + (tall ? -0.62 * go : go * 0.12), LOOK.z);
       camera.updateProjectionMatrix();
-      camera.updateMatrixWorld();
 
-      // It shows the lands from Europe to the islands of the east, and never the empty sea.
-      turn = calm ? 58 : 58 + Math.sin(now * 0.17) * 24 + sway.x * 8;
-      const large = (tall ? 0.8 : 1) * lerp(0.92, 1, come);
+      // It never stops turning, and grows as the page comes to it.
+      turn = calm ? 58 : (turn + past * (4.5 + (1 - come) * 60)) % 360;
+      const large = (tall ? 0.74 : 1) * lerp(0.8, 1, go) * lerp(0.92, 1, come);
       whole.scale.setScalar(large);
       // It stays on its foot, however large it is.
       whole.position.y = SEAT + (HEART - SEAT) * large;
-      whole.rotation.x = 0.3 - go * 0.04 + (calm ? 0 : sway.y * 0.06);
-      earth.rotation.y = -turn * RAD + (1 - come) * 1.4;
-      since += calm ? 0 : past;
-      const wave = calm ? 1.7 : since * SPREAD;
-      waves.wave.value = wave;
-      waves.fades.value = calm ? 1 : Math.min(1, since * 4) * (1 - ease(2.7, 3.5, since));
-      waves.voice.value = voice;
-      pin.scale.setScalar(1 + (calm ? 0 : 0.35 * Math.sin(now * 3) ** 2) + voice);
-      earth.updateWorldMatrix(true, false);
-      whole.getWorldPosition(middle);
-      eye.copy(camera.position).sub(middle).normalize();
-      const [w, h] = [canvas.clientWidth, canvas.clientHeight];
-      const pixel = (v: THREE.Vector3) => (v.project(camera), [((v.x + 1) / 2) * w, ((1 - v.y) / 2) * h] as const);
-      tongues.forEach(({ at, reach, side }, i) => {
-        if (side === undefined) return;
-        spot.copy(at).applyMatrix4(earth.matrixWorld);
-        const face = eye.dot(ray.copy(spot).sub(middle).normalize());
-        const [hx, hy] = pixel(spot);
-        const a = side * RAD;
-        const out = calm ? 0 : Math.sin(now * 0.5 + i * 2.1) * 0.05;
-        spot.set(middle.x + Math.sin(a) * R * (tall ? 1.1 : 1.66 + out), middle.y + Math.cos(a) * R * (tall ? 1 : 1.34) + out, middle.z);
-        const [fx, fy] = pixel(spot);
-        const lit = calm ? 1 : clamp(Math.exp(-Math.max(0, wave - reach) * 0.8) * +(wave > reach) * waves.fades.value);
-        cast.tell(i, fx, fy, hx, hy, ease(-0.25, 0.12, face) * ease(0.04, 0.2, p), lit);
-      });
-
-      words.forEach(({ group, skins }, i) => {
+      whole.rotation.x = 0.16 + (calm ? 0 : sway.y * 0.06);
+      earth.rotation.y = -turn * RAD - sway.x * 0.12;
+      voice_.value = voice;
+      said.uniforms.on.value = calm ? 1 : ease(0.02, 0.2, p) * 0.75 + 0.25 * come;
+      for (let i = 0; i < 4; i++) {
         const to = +(i === sel);
-        const gone = shown.some((s, j) => j !== sel && s > 0.45);
-        shown[i] = calm ? to : to ? (gone ? shown[i] : Math.min(1, shown[i] + past * 1.5)) : Math.max(0, shown[i] - past * 1.9);
-        // The title stands there first.
-        const is = ease(0, 1, shown[i]) * ease(0.04, 0.16, p);
-        group.visible = is > 0.01;
-        if (!group.visible) return;
-        // Each turns in from one side, and out to the other.
-        group.rotation.y = Math.atan2(camera.position.x, camera.position.z) * 0.8 + (1 - is) * (to ? -1.1 : 1.1) + (calm ? 0 : Math.sin(now * 0.5) * 0.16);
-        group.position.set(0, HEART + (tall ? 2.55 : 3.0) + (calm ? 0 : Math.sin(now * 0.8) * 0.05), 0.2);
-        group.scale.setScalar(lerp(0.8, 1, is) * (tall ? 0.8 : 0.92) * (1 + voice * 0.05));
-        for (const s of skins) {
-          s.uniforms.on.value = is;
-          s.uniforms.time.value = now;
-        }
-      });
-
-      for (const [mesh, high] of [[heart, HEART], [crown, HEART + (tall ? 2.55 : 3)]] as const) {
-        mesh.position.set(0, high, -0.8);
-        mesh.quaternion.copy(camera.quaternion);
-        mesh.scale.setScalar((1 + voice * 0.35) * (mesh === crown ? ease(0.04, 0.16, p) : 1));
+        const was = lit.getComponent(i);
+        lit.setComponent(i, calm ? to : was + (to - was) * Math.min(1, past * 5));
       }
+      heart.position.set(0, whole.position.y, -0.8);
+      heart.quaternion.copy(camera.quaternion);
+      heart.scale.setScalar(1.1 + voice * 0.35);
       pool.scale.setScalar(1 + (calm ? 0 : Math.sin(now * 0.9) * 0.03) + voice * 0.12);
       const place = specks.attributes.position;
       for (let i = 0; i < bits; i++) {
@@ -368,7 +356,7 @@ export async function globe(canvas: HTMLCanvasElement, cast: GlobeCast) {
     dispose() {
       asked = -1;
       kept.forEach((x) => x.dispose());
-      for (const { skins } of words) skins[0].uniforms.map.value.dispose();
+      said.uniforms.map.value.dispose();
       clear(scene);
       masks.dispose();
       room.dispose();

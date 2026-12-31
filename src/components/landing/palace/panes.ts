@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { star, studio } from "@/components/journey/film/kit";
 import { ease, lerp, some } from "@/components/journey/film/time";
 import { EM, solid } from "./gold";
-import { clear, depths, drawn, GRID, picture, VERTEX, view, WIDE, type Drawn } from "./view";
+import { MOST, clear, depths, drawn, GRID, picture, VERTEX, view, WIDE, type Drawn } from "./view";
 
 /*
  * The hall of many arches. Two ayahs that are nearly the same stand in it, each
@@ -302,7 +302,7 @@ export async function panes(canvas: HTMLCanvasElement, cast: PanesCast) {
     },
 
     size(w: number, h: number) {
-      renderer.setPixelRatio(Math.min(ratio, 2600 / w));
+      renderer.setPixelRatio(Math.min(ratio, Math.sqrt(MOST / (w * h))));
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
       tall = camera.aspect < 1;

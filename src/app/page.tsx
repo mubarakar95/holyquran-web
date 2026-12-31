@@ -55,7 +55,6 @@ export default async function FirstPage() {
         pair={pair}
         pairs={PAIRS}
         cover={arabicOf(56, 77)}
-        strands={[arabicOf(78, 1), arabicOf(112, 1), arabicOf(1, 2)]}
         blessings={arabicOf(55, 13)}
         opening={[fatihah, baqarah].map((ayahs, i) => ({ name: SURAHS[i].arabic, ayahs: ayahs.map((a) => a.arabic) }))}
       />

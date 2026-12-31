@@ -27,7 +27,7 @@ interface Props {
 /** The first screen: a palace over the clouds, which the page goes into until it stands before an open mushaf. */
 export default function Front({ full, shown }: Props) {
   const root = useRef<HTMLElement>(null);
-  const canvas = useRef<HTMLCanvasElement>(null);
+  const canvas = useRef<HTMLDivElement>(null);
   const make = useCallback(async (view: HTMLCanvasElement, scene: HTMLElement) => {
     const { palace } = await import("./palace/scene");
     const letters = (of: string) => getComputedStyle(scene.querySelector(of)!).fontFamily;
@@ -48,8 +48,8 @@ export default function Front({ full, shown }: Props) {
     <section ref={root} className="scene scene-front" data-place="palace" data-track data-state={state} data-inside={inside || undefined}>
       <div className="scene-view">
         {/* By day and by night. The one that the theme hides is never loaded. */}
-        {["day", "night"].map((t) => <Image key={t} src={`/landing/palace/${t}-front.webp`} alt="" fill sizes="100vw" className={`front-still by-${t}`} draggable={false} />)}
-        <canvas ref={canvas} aria-hidden className="front-live" />
+        {["day", "night"].map((t) => <Image key={t} src={`/landing/palace/${t}-front.webp`} alt="" fill sizes="(min-width: 1024px) 60vw, 100vw" className={`front-still by-${t}`} draggable={false} />)}
+        <div ref={canvas} aria-hidden className="front-live" />
         {/* The scene asks this for the lettering of the mushaf. */}
         <span aria-hidden lang="ar" className="arabic" />
 

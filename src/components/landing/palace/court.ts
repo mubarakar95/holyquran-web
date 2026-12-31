@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { drawing, star, studio } from "@/components/journey/film/kit";
 import { ease, lerp, some } from "@/components/journey/film/time";
-import { clear, depths, drawn, GRID, picture, VERTEX, view, WIDE, type Drawn } from "./view";
+import { MOST, clear, depths, drawn, GRID, picture, VERTEX, view, WIDE, type Drawn } from "./view";
 
 /*
  * The water court of the palace. Each voice is a lantern on the pool, and the
@@ -158,52 +158,11 @@ const glazed = () =>
 export interface CourtCast {
   /** How many voices there are. The first is chosen. */
   many: number;
-  /** The site's Arabic lettering, and what goes round the chosen lantern: the ayah, and what is said of it. */
-  family: string;
-  ayah: string;
-  said: string[];
   /** Told where the face of each voice floats in the window, how large it is and how much of it is there. */
   face: (voice: number, x: number, y: number, size: number, on: number, turn: number) => void;
   /** The same for what plays it. */
   orb: (x: number, y: number, size: number, on: number) => void;
 }
-
-/** Lettering that goes round, `times` times, with a star between. */
-const round = (text: string[], font: (size: number) => string, w: number, h: number, times: number, rtl: boolean) => {
-  const map = drawn(w, h, (pen) => {
-    const all = Array.from({ length: times }, () => text).flat();
-    const room = w / all.length;
-    pen.textAlign = "center";
-    pen.textBaseline = "middle";
-    pen.direction = rtl ? "rtl" : "ltr";
-    pen.lineJoin = "round";
-    all.forEach((t, i) => {
-      let size = h * (rtl ? 0.62 : 0.72);
-      pen.font = font(size);
-      size *= Math.min(1, (room - h) / pen.measureText(t).width);
-      pen.font = font(size);
-      const x = (i + 0.5) * room;
-      const gold = pen.createLinearGradient(0, h * 0.15, 0, h * 0.85);
-      gold.addColorStop(0, "#fff6dc");
-      gold.addColorStop(0.55, "#ffd98f");
-      gold.addColorStop(1, "#f0a848");
-      pen.strokeStyle = "rgba(30,10,24,.8)";
-      pen.lineWidth = h * 0.09;
-      pen.strokeText(t, x, h * 0.52);
-      pen.fillStyle = gold;
-      pen.fillText(t, x, h * 0.52);
-      for (const edge of i ? [i * room] : [0, w]) {
-        star(pen, edge, h / 2, h * 0.17);
-        pen.stroke();
-        pen.fill();
-      }
-    });
-  });
-  map.colorSpace = THREE.SRGBColorSpace;
-  map.wrapS = THREE.RepeatWrapping;
-  map.anisotropy = 8;
-  return map;
-};
 
 export async function court(canvas: HTMLCanvasElement, cast: CourtCast) {
   const small = Math.min(window.innerWidth, window.innerHeight) < 700;
@@ -211,7 +170,7 @@ export async function court(canvas: HTMLCanvasElement, cast: CourtCast) {
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.autoClear = true;
   const ratio = Math.min(window.devicePixelRatio || 1, small ? 2 : 1.5);
-  const [masks, depth] = await Promise.all([picture("court/masks"), depths("court"), document.fonts.load(`100px ${cast.family}`, cast.ayah).catch(() => [])]);
+  const [masks, depth] = await Promise.all([picture("court/masks"), depths("court")]);
 
   const scene = new THREE.Scene();
   const [camera, below] = [new THREE.PerspectiveCamera(FOV, WIDE, 0.1, 400), new THREE.PerspectiveCamera(FOV, WIDE, 0.1, 400)];
@@ -296,29 +255,6 @@ export async function court(canvas: HTMLCanvasElement, cast: CourtCast) {
     group.add(halo);
     scene.add(group);
     return { group, light, halo, at: new THREE.Vector3(), lit: 0 };
-  });
-
-  // What is said goes round the lantern that is heard: before it, and dimmer behind it.
-  const [long, tallness] = small ? [2048, 104] : [4096, 208];
-  const halos = new THREE.Group();
-  scene.add(halos);
-  const bands = [
-    { map: round([cast.ayah], (s) => `${s}px ${cast.family}`, long, tallness, 2, true), r: 1.0, y: 1.02, high: 0.31, speed: 0.16, lean: 0.16 },
-    { map: round(cast.said, (s) => `700 ${s}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`, long, tallness, 2, false), r: 1.2, y: 0.4, high: 0.32, speed: -0.22, lean: -0.1 },
-  ].map(({ map, r, y, high: tall, speed, lean }) => {
-    const [tilt, spin] = [new THREE.Group(), new THREE.Group()];
-    tilt.position.y = y;
-    tilt.rotation.set(0.1, 0, lean);
-    halos.add(tilt.add(spin));
-    const skin = new THREE.CylinderGeometry(r, r, tall, 96, 1, true);
-    const skins = [THREE.FrontSide, THREE.BackSide].map((side) => {
-      const m = new THREE.MeshBasicMaterial({ map, side, transparent: true, depthWrite: false, toneMapped: false });
-      const mesh = new THREE.Mesh(skin, m);
-      mesh.renderOrder = side === THREE.BackSide ? 3.5 : 6;
-      spin.add(mesh);
-      return m;
-    });
-    return { spin, skins, speed, map };
   });
 
   // A few petals from the roses.
@@ -413,7 +349,7 @@ export async function court(canvas: HTMLCanvasElement, cast: CourtCast) {
 
     size(w: number, h: number) {
       [wide, high] = [w, h];
-      renderer.setPixelRatio(Math.min(ratio, 2600 / w));
+      renderer.setPixelRatio(Math.min(ratio, Math.sqrt(MOST / (w * h))));
       renderer.setSize(w, h, false);
       renderer.getDrawingBufferSize(wet.size.value);
       mirror.setSize(Math.round(wet.size.value.x / 2), Math.round(wet.size.value.y / 2));
@@ -494,14 +430,6 @@ export async function court(canvas: HTMLCanvasElement, cast: CourtCast) {
       }
       petals.instanceMatrix.needsUpdate = true;
 
-      halos.position.copy(lamps[sel].group.position);
-      halos.scale.setScalar(lerp(0.8, tall ? 0.82 : 1.06, go) * (1 + level * 0.04));
-      halos.visible = go > 0.02;
-      for (const { spin: s, skins, speed } of bands) {
-        s.rotation.y = calm ? 0.4 : now * speed;
-        skins[0].opacity = ease(0.3, 1, go);
-        skins[1].opacity = ease(0.3, 1, go) * 0.34;
-      }
 
       // First what is over the water, as it is seen from under it.
       below.copy(camera, false);
@@ -542,7 +470,7 @@ export async function court(canvas: HTMLCanvasElement, cast: CourtCast) {
       asked = -1;
       kept.forEach((x) => x.dispose());
       clear(scene);
-      for (const o of [...bands.map((b) => b.map), masks, glow, panes, glaze, brass, room, mirror, now_, next_, moves, whole.geometry, renderer]) o.dispose();
+      for (const o of [masks, glow, panes, glaze, brass, room, mirror, now_, next_, moves, whole.geometry, renderer]) o.dispose();
       lamps.forEach((l) => l.halo.material.dispose());
     },
   } satisfies Drawn & Record<string, unknown>;

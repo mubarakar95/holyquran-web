@@ -3,7 +3,8 @@ import type { Drawn } from "./view";
 
 interface Options<T extends Drawn> {
   scene: RefObject<HTMLElement | null>;
-  canvas: RefObject<HTMLCanvasElement | null>;
+  /** What the canvas is put in. */
+  canvas: RefObject<HTMLDivElement | null>;
   /** Whether the page moves. */
   full: boolean;
   /** Whether it is wanted yet. */
@@ -14,12 +15,31 @@ interface Options<T extends Drawn> {
   half: number;
 }
 
-/** Draws a scene of the palace while it can be seen, and tells how it stands. */
+/** One scene is made at a time. Many at once would hold the page up. */
+let line: Promise<unknown> = Promise.resolve();
+
+/** Lets go of all that a canvas holds. The browser would keep it for long after otherwise. */
+function drop(view: HTMLCanvasElement) {
+  view.getContext("webgl2")?.getExtension("WEBGL_lose_context")?.loseContext();
+  view.width = view.height = 1;
+  view.remove();
+}
+
+/** Draws a scene of the palace while it can be seen, and tells how it stands. It is made as the page comes near it, and let go of when the page has left it. */
 export function useScene<T extends Drawn>({ scene, canvas, full, wanted, make, half }: Options<T>) {
   const moves = useRef(full);
   const live = useRef<T | null>(null);
   const [state, setState] = useState<"waits" | "live" | "flat">("waits");
   const [inside, setInside] = useState(false);
+  const [close, setClose] = useState(false);
+
+  useEffect(() => {
+    // It is let go of a little farther off than it is made, so it does not come and go at one place.
+    const near = new IntersectionObserver(([e]) => e.isIntersecting && setClose(true), { rootMargin: "45% 0px" });
+    const far = new IntersectionObserver(([e]) => e.isIntersecting || setClose(false), { rootMargin: "95% 0px" });
+    for (const o of [near, far]) o.observe(scene.current!);
+    return () => [near, far].forEach((o) => o.disconnect());
+  }, [scene]);
 
   useEffect(() => {
     moves.current = full;
@@ -34,8 +54,10 @@ export function useScene<T extends Drawn>({ scene, canvas, full, wanted, make, h
   }, [scene, half]);
 
   useEffect(() => {
-    if (!wanted) return;
-    const [el, view] = [scene.current!, canvas.current!];
+    if (!wanted || !close) return;
+    const [el, holds] = [scene.current!, canvas.current!];
+    const view = document.createElement("canvas");
+    holds.append(view);
     let it: T | undefined;
     let [gone, frame, seen, was, begun, p, wasFull] = [false, 0, false, 0, 0, -1, true];
     const hand = { x: 0, y: 0 };
@@ -77,9 +99,16 @@ export function useScene<T extends Drawn>({ scene, canvas, full, wanted, make, h
       e.preventDefault();
       setState("flat");
     };
-    make(view, el)
+    const made = line.then(() => (gone ? null : make(view, el)));
+    line = made.catch(() => {});
+    made
       .then((made) => {
-        if (gone) return made.dispose();
+        if (!made) return;
+        if (gone) {
+          made.dispose();
+          drop(view);
+          return;
+        }
         live.current = it = made;
         eye.observe(el);
         box.observe(view);
@@ -98,8 +127,11 @@ export function useScene<T extends Drawn>({ scene, canvas, full, wanted, make, h
       window.removeEventListener("pointermove", point);
       view.removeEventListener("webglcontextlost", lost);
       it?.dispose();
+      if (it) drop(view);
+      else view.remove();
+      setState("waits");
     };
-  }, [wanted, make, scene, canvas]);
+  }, [wanted, close, make, scene, canvas]);
 
   return { state, inside, live };
 }

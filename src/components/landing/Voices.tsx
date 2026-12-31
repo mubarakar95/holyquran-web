@@ -12,7 +12,6 @@ import { faceOf, sound, TIMES, useSound } from "./sound";
 
 /** How long an ayah lasts on the water while nothing is heard, in seconds. */
 const LASTS = 3.2;
-const SAID = ["Once more", "And again"];
 
 /** How loud a voice is as it goes along an ayah: a few phrases, and a breath at the end. */
 const voice = (at: number) => {
@@ -21,10 +20,10 @@ const voice = (at: number) => {
   return Math.sin((t / 0.8) * Math.PI) ** 0.5 * (0.55 + 0.3 * Math.sin(at * 9.1) + 0.15 * Math.sin(at * 23));
 };
 
-/** The water court. Every voice is a lantern on the pool, with the face of its reciter over it. The one that is chosen comes near, and what it says goes round it. */
+/** The water court. Every voice is a lantern on the pool, with the face of its reciter over it. The one that is chosen comes near. */
 export default function Voices({ ayah, full, shown }: { ayah: string; full: boolean; shown: boolean }) {
   const root = useRef<HTMLElement>(null);
-  const canvas = useRef<HTMLCanvasElement>(null);
+  const canvas = useRef<HTMLDivElement>(null);
   const faces = useRef<(HTMLButtonElement | null)[]>([]);
   const orb = useRef<HTMLButtonElement>(null);
   const near = useNear(root);
@@ -36,7 +35,7 @@ export default function Voices({ ayah, full, shown }: { ayah: string; full: bool
   const chosen = own ? real.voice : turn.chosen;
   const heard = real.on ? real.heard : turn.heard;
 
-  const make = useCallback(async (view: HTMLCanvasElement, scene: HTMLElement): Promise<Court> => {
+  const make = useCallback(async (view: HTMLCanvasElement): Promise<Court> => {
     const { court } = await import("./palace/court");
     const lay = (el: HTMLElement | null | undefined, x: number, y: number, size: number, on: number, side = 0) => {
       if (!el) return;
@@ -49,14 +48,11 @@ export default function Voices({ ayah, full, shown }: { ayah: string; full: bool
     };
     return court(view, {
       many: RECITERS.length,
-      family: getComputedStyle(scene.querySelector(".voices-ayah")!).fontFamily,
-      ayah,
-      said: SAID,
       face: (i, x, y, size, on, side) => lay(faces.current[i], x, y, size, on, side),
       orb: (x, y, size, on) => lay(orb.current, x, y, size, on, 0.18),
     });
-  }, [ayah]);
-  const { state, inside, live } = useScene({ scene: root, canvas, full, wanted: shown && near, make, half: 0.26 });
+  }, []);
+  const { state, inside, live } = useScene({ scene: root, canvas, full, wanted: shown, make, half: 0.26 });
 
   useEffect(() => live.current?.choose(chosen), [chosen, live, state]);
   // A page that keeps still shows an ayah that has been heard a few times.
@@ -96,8 +92,8 @@ export default function Voices({ ayah, full, shown }: { ayah: string; full: bool
     <section ref={root} className="scene scene-voices" data-place="court" data-track data-state={state}>
       <div className="scene-view" onPointerMove={move}>
         {/* By day and by night. The one that the theme hides is never loaded. */}
-        {["day", "night"].map((t) => <Image key={t} src={`/landing/court/${t}.webp`} alt="" fill sizes="100vw" loading={near ? "eager" : "lazy"} className={`front-still by-${t}`} draggable={false} />)}
-        <canvas ref={canvas} aria-hidden className="front-live" />
+        {["day", "night"].map((t) => <Image key={t} src={`/landing/court/${t}.webp`} alt="" fill sizes="(min-width: 1024px) 60vw, 100vw" loading={near ? "eager" : "lazy"} className={`front-still by-${t}`} draggable={false} />)}
+        <div ref={canvas} aria-hidden className="front-live" />
         <div className="voices-first">
           <h2>Hear it until <br />it stays.</h2>
           <p>Ten recitations of the whole Quran, each a lantern on the water.</p>

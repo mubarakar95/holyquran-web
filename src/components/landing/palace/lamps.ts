@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { studio } from "@/components/journey/film/kit";
 import { clamp, ease, lerp, some } from "@/components/journey/film/time";
-import { clear, depths, drawn, GRID, picture, VERTEX, view, WIDE, type Drawn } from "./view";
+import { MOST, clear, depths, drawn, GRID, picture, VERTEX, view, WIDE, type Drawn } from "./view";
 
 /*
  * The school where the Quran is learned by heart. A lamp hangs in it for each
@@ -94,13 +94,6 @@ void main() {
   gl_FragColor = vec4(c * pow(s, 2.2) * folds * (0.42 + 0.75 * h + voice * 0.5) * is, 1.0);
 }`;
 
-export interface Kept {
-  /** Told where each strand hangs in the window, how large a unit is there, and how much of it is there. */
-  strand: (i: number, x: number, y: number, unit: number, on: number) => void;
-  /** How loud the voice is, from 0 to 1. */
-  loud: () => number;
-}
-
 const lathe = (points: [number, number][], round = 16) => new THREE.LatheGeometry(points.map(([x, y]) => new THREE.Vector2(x, y)), round);
 
 /** The metal of a lamp, all in one. */
@@ -131,7 +124,7 @@ function brasswork() {
   return all;
 }
 
-export async function lamps(canvas: HTMLCanvasElement, { strand, loud }: Kept) {
+export async function lamps(canvas: HTMLCanvasElement, loud: () => number) {
   const small = Math.min(window.innerWidth, window.innerHeight) < 700;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   renderer.toneMapping = THREE.NeutralToneMapping;
@@ -262,7 +255,7 @@ export async function lamps(canvas: HTMLCanvasElement, { strand, loud }: Kept) {
     },
 
     size(w: number, h: number) {
-      renderer.setPixelRatio(Math.min(ratio, 2600 / w));
+      renderer.setPixelRatio(Math.min(ratio, Math.sqrt(MOST / (w * h))));
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
       tall = camera.aspect < 1;
@@ -359,17 +352,6 @@ export async function lamps(canvas: HTMLCanvasElement, { strand, loud }: Kept) {
         stars.setMatrixAt(i, one.matrix);
         stars.setColorAt(i, tint.copy(FIRE).multiplyScalar(on));
       });
-      camera.updateMatrixWorld();
-      const [w, h] = [canvas.clientWidth, canvas.clientHeight];
-      (tall ? [[-1, 2.95], [0, 3.05], [1, 3.15]] : [[-0.42, 1.72], [1.88, 1.92], [4.18, 2.12]]).forEach(([x, y], i) => {
-        // Where the window is narrower they are smaller, and nearer to each other.
-        const room = tall ? 1 : Math.min(1, Math.max(0.62, (camera.aspect - 0.32) / 1.35));
-        spot.set(tall ? x : -0.42 + (x + 0.42) * room, y + (calm ? 0 : Math.sin(now * 0.6 + i * 1.7) * 0.05), 4.4);
-        const unit = (room * h) / 2 / (Math.tan((camera.fov * Math.PI) / 360) * spot.distanceTo(camera.position));
-        spot.project(camera);
-        strand(i, ((spot.x + 1) / 2) * w, ((1 - spot.y) / 2) * h, unit, ease(0.55 + i * 0.03, 0.66 + i * 0.03, p));
-      });
-
       for (const m of [brass, glass, halos, bloom, pools, sparks, stars]) {
         m.instanceMatrix.needsUpdate = true;
         if (m.instanceColor) m.instanceColor.needsUpdate = true;

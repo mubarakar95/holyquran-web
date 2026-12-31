@@ -7,13 +7,16 @@ import { echo, nature, type Kind } from "./nature";
 
 /*
  * What is heard on the first page. Every section is a place with sounds of its
- * own and an ayah that is recited in it, and the place answers the voice as a
- * hall or a garden would. Nature grows quiet while the Quran is recited.
+ * own, and with a passage and a reciter of its own. How loud each is follows
+ * where the page stands: one voice has gone before the next one comes, so two
+ * are never heard at once. Nature grows quiet while the Quran is recited.
  */
 
 export type Place = "palace" | "hall" | "school" | "court" | "terrace" | "arches" | "lake";
 
 interface Heard {
+  /** Who recites here, of RECITERS. In the court it is the one that was chosen. */
+  by: number | null;
   /** The ayahs, one after another. */
   ayahs: string[];
   /** How loud each sound is by day and by night. */
@@ -23,22 +26,24 @@ interface Heard {
   echo: [long: number, bright: number, much: number];
 }
 
+const run = (surah: number, from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => `${surah}:${from + i}`);
 export const PLACES: Record<Place, Heard> = {
-  // We have made the Quran easy to remember.
-  palace: { ayahs: ["54:17"], day: { wind: 0.4, fountain: 0.34, birds: 0.42 }, night: { wind: 0.42, fountain: 0.3, crickets: 0.22 }, echo: [1.3, 0.5, 0.14] },
-  // And recite the Quran in measure.
-  hall: { ayahs: ["73:4"], day: { room: 0.42, fountain: 0.2, birds: 0.1 }, night: { room: 0.42, fountain: 0.2 }, echo: [3, 0.42, 0.24] },
-  // It is clear signs in the hearts of those given knowledge.
-  school: { ayahs: ["29:49"], day: { room: 0.36, wind: 0.2, birds: 0.14 }, night: { room: 0.36, wind: 0.2, crickets: 0.22 }, echo: [2.6, 0.4, 0.22] },
-  // Which of your Lord's blessings will you deny? It is asked again and again in its surah.
-  court: { ayahs: ["55:13"], day: { lapping: 0.5, fountain: 0.3, birds: 0.3 }, night: { lapping: 0.55, fountain: 0.26, crickets: 0.22 }, echo: [1.8, 0.5, 0.17] },
-  // With hardship goes ease.
-  terrace: { ayahs: ["94:5"], day: { wind: 0.55, birds: 0.42 }, night: { wind: 0.5, crickets: 0.3 }, echo: [0.9, 0.5, 0.1] },
+  // "We have made the Quran easy to remember", which is what the first screen says.
+  palace: { by: 4, ayahs: ["54:17"], day: { wind: 0.4, fountain: 0.34, birds: 0.42 }, night: { wind: 0.42, fountain: 0.3, crickets: 0.22 }, echo: [1.3, 0.5, 0.14] },
+  // The first page of the mushaf, which lies open there.
+  hall: { by: 3, ayahs: run(1, 1, 7), day: { room: 0.42, fountain: 0.2, birds: 0.1 }, night: { room: 0.42, fountain: 0.2 }, echo: [3, 0.42, 0.24] },
+  // The page that is said from memory. Its words come back as they are recited.
+  school: { by: 6, ayahs: [...run(112, 1, 4), ...run(113, 1, 5), ...run(114, 1, 6)], day: { room: 0.36, wind: 0.2, birds: 0.14 }, night: { room: 0.36, wind: 0.2, crickets: 0.22 }, echo: [2.6, 0.4, 0.22] },
+  // The ayah that is asked again and again in its surah.
+  court: { by: null, ayahs: ["55:13"], day: { lapping: 0.5, fountain: 0.3, birds: 0.3 }, night: { lapping: 0.55, fountain: 0.26, crickets: 0.22 }, echo: [1.8, 0.5, 0.17] },
+  // The words that are on the Earth.
+  terrace: { by: 9, ayahs: ["94:5"], day: { wind: 0.55, birds: 0.42 }, night: { wind: 0.5, crickets: 0.3 }, echo: [0.9, 0.5, 0.1] },
   // The two that are nearly the same.
-  arches: { ayahs: ["12:22", "28:14"], day: { room: 0.4, fountain: 0.22, birds: 0.12 }, night: { room: 0.4, fountain: 0.2, crickets: 0.12 }, echo: [2.8, 0.42, 0.22] },
-  // Peace it is, until the break of dawn.
-  lake: { ayahs: ["97:5"], day: { lapping: 0.6, crickets: 0.32, wind: 0.25 }, night: { lapping: 0.6, crickets: 0.32, wind: 0.25 }, echo: [1.7, 0.45, 0.16] },
+  arches: { by: 8, ayahs: ["12:22", "28:14"], day: { room: 0.4, fountain: 0.22, birds: 0.12 }, night: { room: 0.4, fountain: 0.2, crickets: 0.12 }, echo: [2.8, 0.42, 0.22] },
+  // The night, until the break of dawn.
+  lake: { by: 1, ayahs: run(97, 1, 5), day: { lapping: 0.6, crickets: 0.32, wind: 0.25 }, night: { lapping: 0.6, crickets: 0.32, wind: 0.25 }, echo: [1.7, 0.45, 0.16] },
 };
+const ORDER = Object.keys(PLACES) as Place[];
 
 /** Where each voice is kept with leave for a page to listen to it, in the order of RECITERS, and whose face there is a picture of. */
 const VOICES: [base: string, face: string | null][] = [
@@ -60,92 +65,220 @@ const wish = kept<"on" | "off" | null>("landing-sound", null);
 /** How many times an ayah is heard in the court before it rests. */
 export const TIMES = 5;
 /** How loud the voice is, how loud nature is beside it, and how much of nature is left while it recites. */
-const [VOICE, NATURE, UNDER] = [0.8, 0.5, 0.4];
+const [VOICE, NATURE, UNDER] = [0.85, 0.5, 0.36];
+/** The breath between two ayahs, and between two times that a passage is heard, in seconds. */
+const [BREATH, REST] = [0.45, 3.5];
+/** How long one has to stay in a place before its voice begins. One who only passes hears nothing of it. */
+const STAYS = 0.3;
 
 interface Now {
   /** Whether anything is heard. */
   on: boolean;
-  /** Whether the voice is reciting. */
+  /** Whether a voice is reciting. */
   reciting: boolean;
   /** Whether the voice was asked to be still. */
   held: boolean;
   /** Whether the voice could not be fetched. */
   failed: boolean;
   key: string;
-  /** Which of RECITERS it is. */
+  /** Which of RECITERS was chosen in the court. */
   voice: number;
+  /** Which of them is heard here. */
+  by: number;
   /** How many times the ayah has been heard here. */
   heard: number;
 }
-const START: Now = { on: false, reciting: false, held: false, failed: false, key: PLACES.palace.ayahs[0], voice: 0, heard: 0 };
+const START: Now = { on: false, reciting: false, held: false, failed: false, key: PLACES.palace.ayahs[0], voice: 0, by: PLACES.palace.by!, heard: 0 };
 
 let now = START;
 const listeners = new Set<() => void>();
 const tell = (change: Partial<Now>) => {
+  if (Object.entries(change).every(([k, v]) => now[k as keyof Now] === v)) return;
   now = { ...now, ...change };
   listeners.forEach((f) => f());
 };
 
+/** The voice of one place. */
+interface Channel {
+  /** Follows how much of the place is seen. */
+  gain: GainNode;
+  /** What is heard of it now. */
+  source: AudioBufferSourceNode | null;
+  /** Lets it begin and end without a click. */
+  edge: GainNode | null;
+  /** Which ayah it is at, when that began, and how long it is, by the clock of the sound. */
+  at: number;
+  begun: number;
+  long: number;
+  /** Not before this is it heard again. */
+  after: number;
+  /** Since when the page has stood here. */
+  since: number;
+  /** Whether it waits for its ayah. */
+  waits: boolean;
+  share: number;
+}
 interface Engine {
   ctx: AudioContext;
   all: GainNode;
-  /** All of nature, which goes down while the voice recites. */
+  /** All of nature, which goes down while a voice recites. */
   garden: GainNode;
-  voice: GainNode;
-  wet: GainNode;
-  room: ConvolverNode;
   ear: AnalyserNode;
   data: Float32Array<ArrayBuffer>;
   kinds: Map<Kind, GainNode>;
-  echoes: Map<Place, AudioBuffer>;
-  audio: HTMLAudioElement;
+  voices: Map<Place, Channel>;
+  /** Every ayah that was fetched, for the places that are near. */
+  ayahs: Map<string, Promise<AudioBuffer>>;
 }
 let engine: Engine | null = null;
 let place: Place = "palace";
-let [turn, timer, at] = [0, 0, 0];
+/** Where the page stands: how much of the voice and of the sounds of each place is heard. */
+let shares: { voice: number; nature: number }[] = ORDER.map((_, i) => ({ voice: +!i, nature: +!i }));
 let loud = 0;
+/** What was last made ready. */
+let ready = "";
 
 const night = () => document.documentElement.classList.contains("dark");
+/** Goes to a value in about `over` seconds. */
+const goals = new WeakMap<AudioParam, number>();
 const to = (gain: AudioParam, value: number, over: number) => {
-  const t = engine!.ctx.currentTime;
-  gain.cancelScheduledValues(t);
-  gain.setTargetAtTime(value, t, over / 3);
+  if (goals.get(gain) === value) return;
+  goals.set(gain, value);
+  gain.setTargetAtTime(value, engine!.ctx.currentTime, over / 3);
 };
+const reciter = (of: Place) => PLACES[of].by ?? now.voice;
 
 function build(): Engine {
   const ctx = new AudioContext();
-  const gain = (value: number, into: AudioNode) => {
-    const g = ctx.createGain();
-    g.gain.value = value;
-    g.connect(into);
-    return g;
-  };
-  const all = gain(0, ctx.destination);
-  const [garden, voice] = [gain(NATURE, all), gain(0, all)];
-  const room = ctx.createConvolver();
-  room.connect(all);
-  const wet = gain(0, room);
-  voice.connect(wet);
-  const audio = new Audio();
-  audio.crossOrigin = "anonymous";
-  audio.preload = "auto";
-  const source = ctx.createMediaElementSource(audio);
-  source.connect(voice);
+  const all = ctx.createGain();
+  all.gain.value = 0;
+  all.connect(ctx.destination);
+  const garden = ctx.createGain();
+  garden.gain.value = NATURE;
+  garden.connect(all);
   const ear = ctx.createAnalyser();
   ear.fftSize = 1024;
-  source.connect(ear);
-  audio.addEventListener("playing", () => tell({ reciting: true, failed: false }));
-  audio.addEventListener("pause", () => tell({ reciting: false }));
-  audio.addEventListener("ended", ended);
-  audio.addEventListener("error", () => tell({ reciting: false, failed: true }));
-  return { ctx, all, garden, voice, wet, room, ear, data: new Float32Array(ear.fftSize), kinds: new Map(), echoes: new Map(), audio };
+  return { ctx, all, garden, ear, data: new Float32Array(ear.fftSize), kinds: new Map(), voices: new Map(), ayahs: new Map() };
 }
 
-/** Sets the sounds of the place, each fading into what it is to be. */
-function setGarden() {
-  const { ctx, kinds, garden } = engine!;
-  const wanted = PLACES[place][night() ? "night" : "day"];
-  for (const kind of Object.keys(wanted) as Kind[]) {
+function channel(of: Place): Channel {
+  const { ctx, all, ear, voices } = engine!;
+  const got = voices.get(of);
+  if (got) return got;
+  const [gain, wet, room] = [ctx.createGain(), ctx.createGain(), ctx.createConvolver()];
+  const [long, bright, much] = PLACES[of].echo;
+  gain.gain.value = 0;
+  wet.gain.value = much * 3;
+  room.buffer = echo(ctx, long, bright);
+  gain.connect(all);
+  gain.connect(ear);
+  gain.connect(wet).connect(room).connect(all);
+  const made: Channel = { gain, source: null, edge: null, at: 0, begun: 0, long: 0, after: 0, since: 0, waits: false, share: 0 };
+  voices.set(of, made);
+  return made;
+}
+
+const urlOf = (of: Place, i: number) => {
+  const [s, a] = PLACES[of].ayahs[i].split(":").map((n) => n.padStart(3, "0"));
+  return `${VOICES[reciter(of)][0]}/${s}${a}.mp3`;
+};
+/** Has an ayah ready before it is wanted. */
+function bring(url: string) {
+  const { ctx, ayahs } = engine!;
+  let got = ayahs.get(url);
+  if (!got) {
+    got = fetch(url).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(url)))).then((b) => ctx.decodeAudioData(b));
+    got.catch(() => ayahs.delete(url));
+    ayahs.set(url, got);
+  }
+  return got;
+}
+
+/** Lets a voice go. */
+function still(of: Channel, over = 0.25) {
+  const { source, edge } = of;
+  of.source = of.edge = null;
+  if (!source || !edge) return;
+  source.onended = null;
+  to(edge.gain, 0, over);
+  source.stop(engine!.ctx.currentTime + over * 1.6);
+}
+
+async function recite(of: Place) {
+  const mine = engine!;
+  const c = channel(of);
+  const { ayahs } = PLACES[of];
+  const [i, url] = [c.at, urlOf(of, c.at)];
+  c.waits = true;
+  try {
+    const buffer = await bring(url);
+    // The page may have gone on, or another may have been chosen.
+    if (engine !== mine || c.source || c.at !== i || url !== urlOf(of, i) || !c.share || !now.on || now.held) return;
+    const { ctx } = mine;
+    const [source, edge] = [ctx.createBufferSource(), ctx.createGain()];
+    source.buffer = buffer;
+    edge.gain.value = 0;
+    edge.gain.setTargetAtTime(1, ctx.currentTime, 0.03);
+    source.connect(edge).connect(c.gain);
+    Object.assign(c, { source, edge, begun: ctx.currentTime, long: buffer.duration });
+    source.onended = () => {
+      if (c.source !== source) return;
+      c.source = c.edge = null;
+      c.at = (c.at + 1) % ayahs.length;
+      const whole = c.at === 0;
+      if (whole && place === of) tell({ heard: now.heard >= TIMES ? 1 : now.heard + 1 });
+      // In the court it is heard again and again, and then rests.
+      c.after = ctx.currentTime + (!whole ? BREATH : of === "court" && now.heard < TIMES ? 1.1 : REST);
+      mix();
+    };
+    source.start();
+    tell({ failed: false });
+    void bring(urlOf(of, (i + 1) % ayahs.length)).catch(() => {});
+  } catch {
+    if (engine !== mine) return;
+    c.after = mine.ctx.currentTime + 6;
+    if (place === of) tell({ failed: true });
+  } finally {
+    c.waits = false;
+  }
+}
+
+/** Sets everything by where the page stands. */
+function mix() {
+  if (!engine || !now.on) return;
+  const { ctx, kinds, garden, voices, ayahs } = engine;
+  const t = ctx.currentTime;
+  let voice = 0;
+  ORDER.forEach((of, i) => {
+    const share = shares[i].voice;
+    if (!share && !voices.has(of)) return;
+    const c = channel(of);
+    if (!c.share) c.since = t;
+    if (c.share !== share) {
+      c.share = share;
+      to(c.gain.gain, share * VOICE, 0.22);
+    }
+    if (!share) {
+      // Once it has faded, it is let go of, and begins from its beginning another time.
+      if (c.source) still(c, 0.4);
+      c.at = 0;
+      c.after = 0;
+      return;
+    }
+    if (c.source) voice = Math.max(voice, share);
+    else if (share > 0.2 && !now.held && !c.waits && t >= c.after && t - c.since > STAYS) void recite(of);
+  });
+  const here = engine.voices.get(place);
+  tell({ reciting: !!here?.source, key: PLACES[place].ayahs[here?.at ?? 0], by: reciter(place) });
+
+  // The sounds of two places run into each other between them.
+  const mode = night() ? "night" : "day";
+  const wanted = new Map<Kind, number>();
+  ORDER.forEach((of, i) => {
+    if (!shares[i].nature) return;
+    for (const [kind, k] of Object.entries(PLACES[of][mode]) as [Kind, number][]) wanted.set(kind, (wanted.get(kind) ?? 0) + k * shares[i].nature);
+  });
+  for (const kind of wanted.keys()) {
     if (kinds.has(kind)) continue;
     const [gain, loop] = [ctx.createGain(), ctx.createBufferSource()];
     gain.gain.value = 0;
@@ -156,55 +289,17 @@ function setGarden() {
     loop.start();
     kinds.set(kind, gain);
   }
-  for (const [kind, gain] of kinds) to(gain.gain, wanted[kind] ?? 0, 2.6);
-}
+  for (const [kind, gain] of kinds) to(gain.gain, wanted.get(kind) ?? 0, 0.6);
+  to(garden.gain, NATURE * (1 - (1 - UNDER) * voice), 1);
 
-function recite() {
-  clearTimeout(timer);
-  if (!engine || !now.on || now.held || document.hidden) return;
-  const { audio, ctx, echoes, room, voice, wet, garden } = engine;
-  const { ayahs, echo: [long, bright, much] } = PLACES[place];
-  if (!echoes.has(place)) echoes.set(place, echo(ctx, long, bright));
-  if (room.buffer !== echoes.get(place)) room.buffer = echoes.get(place)!;
-  const key = ayahs[at % ayahs.length];
-  const [s, a] = key.split(":").map((n) => n.padStart(3, "0"));
-  const src = `${VOICES[now.voice][0]}/${s}${a}.mp3`;
-  tell({ key });
-  if (audio.src !== src) audio.src = src;
-  audio.currentTime = 0;
-  to(voice.gain, VOICE, 0.3);
-  to(wet.gain, much * 3, 0.3);
-  to(garden.gain, NATURE * UNDER, 1.4);
-  audio.play().catch(() => {});
-}
-
-function ended() {
-  at++;
-  const done = place === "court" ? now.heard + 1 >= TIMES : at % PLACES[place].ayahs.length === 0;
-  tell({ reciting: false, heard: Math.min(TIMES, now.heard + 1) });
-  const rests = done ? 9000 : 1100;
-  if (done && engine) to(engine.garden.gain, NATURE, 3);
-  clearTimeout(timer);
-  timer = window.setTimeout(() => {
-    if (done) tell({ heard: 0 });
-    recite();
-  }, rests);
-}
-
-/** Lets the voice go down, and then does `next`. */
-function hush(next?: () => void) {
-  clearTimeout(timer);
-  const mine = ++turn;
-  if (!engine) return next?.();
-  const { audio, voice, garden } = engine;
-  const was = !audio.paused;
-  to(voice.gain, 0, 0.5);
-  to(garden.gain, NATURE, 2);
-  timer = window.setTimeout(() => {
-    if (mine !== turn) return;
-    audio.pause();
-    next?.();
-  }, was ? 520 : 0);
+  // What comes next is made ready, and what is far off is not kept.
+  if (ready === `${place} ${now.voice}`) return;
+  ready = `${place} ${now.voice}`;
+  const at = ORDER.indexOf(place);
+  const near = ORDER.filter((_, i) => Math.abs(i - at) < 2);
+  for (const of of near) void bring(urlOf(of, 0)).catch(() => {});
+  const keep = new Set(near.flatMap((of) => PLACES[of].ayahs.map((_, i) => urlOf(of, i))));
+  for (const url of ayahs.keys()) if (!keep.has(url)) ayahs.delete(url);
 }
 
 export const sound = {
@@ -222,7 +317,8 @@ export const sound = {
       tell({ on: false, reciting: false });
       if (!engine) return;
       to(engine.all.gain, 0, 0.6);
-      hush(() => engine && !now.on && void engine.ctx.suspend());
+      const mine = engine;
+      setTimeout(() => engine === mine && !now.on && void mine.ctx.suspend(), 800);
       return;
     }
     try {
@@ -232,23 +328,17 @@ export const sound = {
     }
     void engine.ctx.resume();
     tell({ on: true, held: false });
-    to(engine.all.gain, 1, 2);
-    setGarden();
-    clearTimeout(timer);
-    ++turn;
-    timer = window.setTimeout(recite, 900);
+    to(engine.all.gain, 1, 1.4);
+    mix();
   },
-  /** Into another place. The voice of the last one is let go of gently. */
-  enter(next: Place) {
-    if (next === place) return;
-    place = next;
-    at = 0;
-    tell({ key: PLACES[next].ayahs[0], held: false, heard: 0 });
-    if (!now.on) return;
-    setGarden();
-    hush(() => {
-      timer = window.setTimeout(recite, 1300);
-    });
+  /** Where the page stands. */
+  stand(next: Place, by: typeof shares) {
+    shares = by;
+    if (next !== place) {
+      place = next;
+      tell({ heard: 0, held: false, failed: false });
+    }
+    mix();
   },
   /** Plays or stills the voice, and leaves nature as it is. It turns the sound on if it is off. */
   play() {
@@ -256,14 +346,15 @@ export const sound = {
       this.set(true);
       return;
     }
-    if (now.reciting) {
+    const c = engine!.voices.get(place);
+    if (now.reciting && c) {
       tell({ held: true });
-      hush();
-      return;
+      still(c);
+    } else {
+      tell({ held: false });
+      if (c) c.after = 0;
     }
-    tell({ held: false, heard: now.heard >= TIMES ? 0 : now.heard });
-    ++turn;
-    recite();
+    mix();
   },
   choose(voice: number) {
     if (voice === now.voice && now.reciting) return;
@@ -271,8 +362,16 @@ export const sound = {
     try {
       localStorage.setItem("quran-reciter", RECITERS[voice].id);
     } catch {}
-    if (!now.on) this.set(true);
-    else hush(recite);
+    if (!now.on) {
+      this.set(true);
+      return;
+    }
+    const c = engine!.voices.get("court");
+    if (c) {
+      still(c);
+      Object.assign(c, { at: 0, after: engine!.ctx.currentTime + 0.35, waits: false });
+    }
+    mix();
   },
   /** How loud the voice is at this moment, from 0 to 1. */
   level() {
@@ -280,26 +379,34 @@ export const sound = {
     engine.ear.getFloatTimeDomainData(engine.data);
     let sum = 0;
     for (const v of engine.data) sum += v * v;
-    const got = Math.min(1, Math.sqrt(sum / engine.data.length) * 5.5);
+    const got = Math.min(1, Math.sqrt(sum / engine.data.length) * 6.5);
     return (loud += (got - loud) * (got > loud ? 0.5 : 0.14));
   },
   /** How far along the ayah it is, from 0 to 1. */
   far() {
-    const a = engine?.audio;
-    return a && a.duration > 0 && now.reciting ? a.currentTime / a.duration : 0;
+    const c = engine?.voices.get(place);
+    return c?.source ? Math.min(1, (engine!.ctx.currentTime - c.begun) / c.long) : 0;
+  },
+  /** The page is not looked at, or is again. It goes on from where it was. */
+  rest(is: boolean) {
+    if (!engine || !now.on) return;
+    void (is ? engine.ctx.suspend() : engine.ctx.resume());
   },
   end() {
-    clearTimeout(timer);
-    ++turn;
-    engine?.audio.pause();
     void engine?.ctx.close();
     engine = null;
+    ready = "";
     place = "palace";
     now = { ...START, voice: now.voice };
   },
 };
 
 export const useSound = () => useSyncExternalStore((f) => (listeners.add(f), () => void listeners.delete(f)), () => now, () => START);
+
+const between = (from: number, to: number, x: number) => {
+  const k = Math.min(1, Math.max(0, (x - from) / (to - from)));
+  return k * k * (3 - 2 * k);
+};
 
 /** Hears each section as it comes, and gives the page the voice as --voice. `open` is whether the page is shown yet. */
 export function useHeard(root: RefObject<HTMLElement | null>, open: boolean): Place {
@@ -315,60 +422,60 @@ export function useHeard(root: RefObject<HTMLElement | null>, open: boolean): Pl
 
   useEffect(() => {
     if (!open) return;
-    const places = [...root.current!.querySelectorAll<HTMLElement>("[data-place]")];
-    let soon = 0;
+    const el = root.current!;
+    const places = ORDER.map((p) => el.querySelector<HTMLElement>(`[data-place="${p}"]`)!);
+    let [frame, last] = [0, 0];
     const look = () => {
-      const here = places.findLast((el) => el.getBoundingClientRect().top < window.innerHeight * 0.45) ?? places[0];
-      setHere(here.dataset.place as Place);
-      // One who only passes through hears nothing of it.
-      clearTimeout(soon);
-      soon = window.setTimeout(() => sound.enter(here.dataset.place as Place), 500);
+      // How far down the window each section has its top. It goes up over the one before it.
+      const tops = places.map((p) => p.getBoundingClientRect().top / window.innerHeight);
+      const at = Math.max(0, tops.findLastIndex((t) => t < 0.52));
+      setHere(ORDER[at]);
+      sound.stand(ORDER[at], tops.map((t, i) => {
+        const next = tops[i + 1] ?? 9;
+        const come = i ? 1 - between(0.2, 0.5, t) : 1;
+        return {
+          // The voice of the last one has gone when that of this one comes.
+          voice: come * between(0.54, 0.9, next),
+          nature: (i ? 1 - between(0.15, 0.9, t) : 1) * between(0.15, 0.9, next),
+        };
+      }));
     };
+    const scroll = () => sound.now.on || look();
     look();
-    window.addEventListener("scroll", look, { passive: true });
+    window.addEventListener("scroll", scroll, { passive: true });
+    const draw = (t: number) => {
+      frame = requestAnimationFrame(draw);
+      if (!sound.now.on) return;
+      el.style.setProperty("--voice", sound.level().toFixed(3));
+      el.style.setProperty("--far", sound.far().toFixed(4));
+      if (t - last < 60) return;
+      last = t;
+      look();
+    };
+    if (on) frame = requestAnimationFrame(draw);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", scroll);
+      el.style.setProperty("--voice", "0");
+    };
+  }, [root, open, on]);
+
+  useEffect(() => {
+    if (!open) return;
     // A browser lets a page be heard only once it has been pressed.
     // What turns the sound on and off itself is left to do so.
     const wake = (e?: Event) => (e?.target as Element | undefined)?.closest?.("[data-sound]") || sound.wake();
     // One who drew the circle in the film has done that already.
     if (navigator.userActivation?.hasBeenActive) wake();
-    const asks = ["click", "keyup"] as const;
+    const asks = ["pointerup", "click", "keyup"] as const;
     asks.forEach((e) => window.addEventListener(e, wake, { passive: true }));
-    const hide = () => {
-      if (!engine || !sound.now.on) return;
-      if (document.hidden) {
-        hush(() => void engine?.ctx.suspend());
-      } else {
-        void engine.ctx.resume();
-        recite();
-      }
-    };
+    const hide = () => sound.rest(document.hidden);
     document.addEventListener("visibilitychange", hide);
-    const theme = new MutationObserver(() => engine && now.on && setGarden());
-    theme.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
     return () => {
-      clearTimeout(soon);
-      window.removeEventListener("scroll", look);
       asks.forEach((e) => window.removeEventListener(e, wake));
       document.removeEventListener("visibilitychange", hide);
-      theme.disconnect();
     };
   }, [root, open]);
-
-  useEffect(() => {
-    if (!on) return;
-    const el = root.current!;
-    let frame = 0;
-    const draw = () => {
-      el.style.setProperty("--voice", sound.level().toFixed(3));
-      el.style.setProperty("--far", sound.far().toFixed(4));
-      frame = requestAnimationFrame(draw);
-    };
-    draw();
-    return () => {
-      cancelAnimationFrame(frame);
-      el.style.setProperty("--voice", "0");
-    };
-  }, [root, on]);
 
   return here;
 }

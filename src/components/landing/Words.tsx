@@ -7,7 +7,7 @@ import { surahHref } from "@/lib/search";
 import type { Globe } from "./palace/globe";
 import { useNear, useScene } from "./palace/useScene";
 import Say from "./Say";
-import { sound } from "./sound";
+import { sound, useSound } from "./sound";
 
 /** The words of 94:5 in each language that Quran.com has their meanings in. Those in Malayalam are the site's own. */
 const MEANINGS: Record<string, string[]> = {
@@ -20,57 +20,37 @@ const MEANINGS: Record<string, string[]> = {
   hi: ["पस यक़ीनन", "साथ", "तंगी के", "आसानी है"],
   ta: ["ஆகவே,நிச்சயமாக", "உடன்", "சிரமம்", "இலேசு"],
 };
-/** Where each language is at home. */
-const HOMES: Record<string, [lat: number, lon: number]> = {
-  en: [52, -1], tr: [39, 34], fa: [32, 54], ur: [31, 71], hi: [27, 80], bn: [24, 90], ta: [11, 78], ml: [10, 76], id: [-6, 107],
-  sq: [41, 20], bs: [44, 18], zh: [35, 108], nl: [52, 5], fr: [47, 2], de: [51, 11], ha: [11, 8], it: [42, 13], ms: [4, 102],
-  ps: [34, 66], pt: [39, -8], ru: [56, 44], so: [5, 46], es: [40, -4], sw: [-6, 36], uz: [41, 65],
-};
-/** At which side of the Earth what each says floats, in degrees from the top. */
-const SIDES: Record<string, number> = { en: 307, tr: 281, ml: 256, ta: 231, fa: 39, ur: 64, hi: 88, bn: 112, id: 138 };
+/** From the top of the Earth to its foot. Those with the shortest lines are where it is narrow. */
+const TONGUES = ["id", "tr", "fa", "en", "hi", "ur", "bn", "ml", "ta"];
+const RTL = ["ur", "fa"];
 const NAMES: Record<string, string> = { en: "English", ml: "മലയാളം", ...Object.fromEntries(LANGUAGES.map((l) => [l.code, l.name])) };
-const TONGUES = Object.keys(HOMES);
 /** How long each word has. */
-const STAYS = 4200;
+const STAYS = 2600;
+/** How far along the recitation each word of the ayah begins. */
+const SAID = [0, 0.32, 0.46, 0.72];
 
-/** The open terrace. The words of an ayah come one after another over the Earth, and what each means is said where its language is spoken. */
+/** The open terrace. What an ayah means is written round the Earth in many languages, and each word is lit in all of them as it is said. */
 export default function Words({ words, full, shown }: { words: { arabic: string; ml: string | null }[]; full: boolean; shown: boolean }) {
   const root = useRef<HTMLElement>(null);
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const tongues = useRef<(HTMLSpanElement | null)[]>([]);
-  const lines = useRef<(SVGPathElement | null)[]>([]);
+  const canvas = useRef<HTMLDivElement>(null);
   const near = useNear(root);
   const [at, setAt] = useState(0);
 
   const make = useCallback(async (view: HTMLCanvasElement, scene: HTMLElement): Promise<Globe> => {
     const { globe } = await import("./palace/globe");
+    const font = getComputedStyle(scene).fontFamily;
     return globe(view, {
-      family: getComputedStyle(scene.querySelector(".globe-ayah > .arabic")!).fontFamily,
-      words: words.map((w) => w.arabic),
-      tongues: TONGUES.map((t) => ({ home: HOMES[t], side: SIDES[t] })),
+      tongues: TONGUES.map((t) => ({ name: NAMES[t], says: t === "ml" ? words.map((w) => w.ml ?? "") : MEANINGS[t], rtl: RTL.includes(t), font })),
       loud: () => sound.level(),
-      tell: (i, x, y, homeX, homeY, on, lit) => {
-        const [el, line] = [tongues.current[i], lines.current[i]];
-        if (!el || !line) return;
-        // What is said stays within the window.
-        const half = el.offsetWidth / 2;
-        const at = Math.min(view.clientWidth - half - 8, Math.max(half + 8, x));
-        el.style.transform = `translate(${at.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%)`;
-        el.style.setProperty("--on", on.toFixed(3));
-        el.style.setProperty("--lit", lit.toFixed(3));
-        const from = at + (homeX > at ? half : -half);
-        line.setAttribute("d", `M${from.toFixed(1)} ${y.toFixed(1)} Q${((from + homeX) / 2).toFixed(1)} ${y.toFixed(1)} ${homeX.toFixed(1)} ${homeY.toFixed(1)}`);
-        line.style.opacity = (on * (0.28 + lit * 0.72)).toFixed(3);
-      },
     });
   }, [words]);
-  const { state, inside, live } = useScene({ scene: root, canvas, full, wanted: shown && near, make, half: 0.22 });
+  const { state, inside, live } = useScene({ scene: root, canvas, full, wanted: shown, make, half: 0.22 });
 
   useEffect(() => {
     let next = 0;
     const here = new IntersectionObserver(([e]) => {
       clearInterval(next);
-      if (e.isIntersecting && full) next = window.setInterval(() => document.hidden || setAt((n) => (n + 1) % words.length), STAYS);
+      if (e.isIntersecting && full) next = window.setInterval(() => document.hidden || sound.now.reciting || setAt((n) => (n + 1) % words.length), STAYS);
     }, { rootMargin: "-30%" });
     here.observe(root.current!);
     return () => {
@@ -78,23 +58,21 @@ export default function Words({ words, full, shown }: { words: { arabic: string;
       clearInterval(next);
     };
   }, [full, words]);
+  // While it is recited, the word that is lit is the one that is said.
+  const { reciting, key } = useSound();
+  useEffect(() => {
+    if (!reciting || key !== "94:5") return;
+    const follow = setInterval(() => setAt(SAID.findLastIndex((from) => sound.far() >= from)), 80);
+    return () => clearInterval(follow);
+  }, [reciting, key]);
   useEffect(() => live.current?.say(at), [at, live, state]);
 
   return (
     <section ref={root} className="scene scene-words" data-place="terrace" data-track data-state={state}>
       <div className="scene-view">
         {/* By day and by night. The one that the theme hides is never loaded. */}
-        {["day", "night"].map((t) => <Image key={t} src={`/landing/terrace/${t}.webp`} alt="" fill sizes="100vw" loading={near ? "eager" : "lazy"} className={`front-still by-${t}`} draggable={false} />)}
-        <canvas ref={canvas} aria-hidden className="front-live" />
-        <div aria-hidden className="tongues">
-          <svg className="tongue-lines">{TONGUES.map((t, i) => t in SIDES && <path key={t} ref={(el) => void (lines.current[i] = el)} />)}</svg>
-          {TONGUES.map((t, i) => t in SIDES && (
-            <span key={t} ref={(el) => void (tongues.current[i] = el)} className="tongue" lang={t}>
-              <b key={at} dir="auto">{t === "ml" ? words[at].ml : MEANINGS[t][at]}</b>
-              <small>{NAMES[t]}</small>
-            </span>
-          ))}
-        </div>
+        {["day", "night"].map((t) => <Image key={t} src={`/landing/terrace/${t}.webp`} alt="" fill sizes="(min-width: 1024px) 60vw, 100vw" loading={near ? "eager" : "lazy"} className={`front-still by-${t}`} draggable={false} />)}
+        <div ref={canvas} aria-hidden className="front-live" />
         <div className="words-first">
           <h2>Know what each word says.</h2>
         </div>

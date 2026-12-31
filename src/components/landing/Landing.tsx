@@ -44,14 +44,13 @@ interface Props {
   /** How many pairs of ayahs are easily mixed up. */
   pairs: number;
   cover: string;
-  /** An ayah for each strand of a day of hifz, and the one that is asked again and again in Ar-Rahman. */
-  strands: string[];
+  /** The ayah that is asked again and again in Ar-Rahman. */
   blessings: string;
   opening: { name: string; ayahs: string[] }[];
 }
 
 /** The first page: the film, and then one palace garden from dawn to night, with a part of the site in each hour of it. */
-export default function Landing({ words, easy, pair, pairs, cover, strands, blessings, opening }: Props) {
+export default function Landing({ words, easy, pair, pairs, cover, blessings, opening }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const [full, setFull] = useMotion();
   const [film, setFilm] = useState<"on" | "parting" | "off">("on");
@@ -110,7 +109,7 @@ export default function Landing({ words, easy, pair, pairs, cover, strands, bles
 
           <Parts full={full} shown={film !== "on"} />
 
-          <Hifz ayahs={strands} full={full} shown={film !== "on"} />
+          <Hifz full={full} shown={film !== "on"} />
 
           <Voices ayah={blessings} full={full} shown={film !== "on"} />
 

@@ -9,6 +9,8 @@ import { lerp } from "@/components/journey/film/time";
  */
 export const GRID = [192, 108] as const;
 export const WIDE = 16 / 9;
+/** The most points that a scene is drawn with, however large the window is. */
+export const MOST = 1.8e6;
 export const VERTEX = `varying vec2 v; void main() { v = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
 
 /** Where a picture was taken from. */
@@ -40,9 +42,19 @@ export function view(at: THREE.Vector3, to: THREE.Vector3, fov: number) {
   return { tan, up, behind, sheet, turn: eye.quaternion };
 }
 
-const loader = new THREE.TextureLoader();
+/** A picture, which is made ready away from the page, so the page does not stop for it. */
 export async function picture(path: string) {
-  const t = await loader.loadAsync(`/landing/${path}.webp`);
+  const got = await fetch(`/landing/${path}.webp`);
+  if (!got.ok) throw new Error(`No ${path}`);
+  const image = await createImageBitmap(await got.blob(), { imageOrientation: "flipY", premultiplyAlpha: "none", colorSpaceConversion: "none" });
+  const t = new THREE.Texture(image);
+  t.flipY = false;
+  t.needsUpdate = true;
+  // Once it is on the graphics card, it is not kept twice.
+  t.onUpdate = () => {
+    image.close();
+    t.onUpdate = null;
+  };
   t.anisotropy = 4;
   t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping;
   return t;

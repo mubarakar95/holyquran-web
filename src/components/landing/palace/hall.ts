@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { drawing, shamsa, star, studio } from "@/components/journey/film/kit";
 import { ease, lerp, some } from "@/components/journey/film/time";
-import { clear, depths, drawn, GRID, picture, VERTEX, view, WIDE, type Drawn } from "./view";
+import { MOST, clear, depths, drawn, GRID, picture, VERTEX, view, WIDE, type Drawn } from "./view";
 
 /*
  * The round hall within the palace. The thirty parts of the mushaf go round in
@@ -221,7 +221,7 @@ export async function hall(canvas: HTMLCanvasElement, cast: HallCast) {
     },
 
     size(w: number, h: number) {
-      renderer.setPixelRatio(Math.min(ratio, 2600 / w));
+      renderer.setPixelRatio(Math.min(ratio, Math.sqrt(MOST / (w * h))));
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
       tall = camera.aspect < 1;

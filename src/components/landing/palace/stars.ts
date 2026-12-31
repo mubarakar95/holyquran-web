@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { ease, lerp, some } from "@/components/journey/film/time";
-import { clear, depths, GRID, picture, VERTEX, view, WIDE, type Drawn } from "./view";
+import { MOST, clear, depths, GRID, picture, VERTEX, view, WIDE, type Drawn } from "./view";
 
 /*
  * The lake at the end of the day. Over it are 114 stars, one for each surah and
@@ -141,7 +141,7 @@ export async function stars(canvas: HTMLCanvasElement, { ayahs, walk, hold, spot
     async theme() {},
 
     size(w: number, h: number) {
-      renderer.setPixelRatio(Math.min(ratio, 2600 / w));
+      renderer.setPixelRatio(Math.min(ratio, Math.sqrt(MOST / (w * h))));
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
       tall = camera.aspect < 1;

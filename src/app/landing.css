@@ -382,6 +382,11 @@ html.dark .front-still.by-day,
 html:not(.dark) .front-still.by-night {
   display: none;
 }
+.front-live > canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
 .front-live {
   position: absolute;
   inset: 0;
@@ -392,6 +397,17 @@ html:not(.dark) .front-still.by-night {
 }
 [data-state="live"] .front-live {
   opacity: 1;
+}
+/* What is behind the scene, or far from the window, takes no memory. */
+.landing .front-still {
+  transition: visibility 0s;
+}
+[data-state="live"] .front-still {
+  visibility: hidden;
+  transition-delay: 1s;
+}
+.scene > .scene-view {
+  content-visibility: auto;
 }
 :is(.front-first, .front-second) {
   position: absolute;
@@ -806,74 +822,189 @@ html.dark .hifz-page [data-now] {
     scale: 1 0.95;
   }
 }
-/* What is learned today, lately and long ago. Each hangs from the thread of light that lamps.ts draws. */
-.strand {
-  --own: clamp(0, calc((var(--p, 0) - 0.55) * 10), 1);
-  --wide: calc(var(--unit, 130px) * 2.12);
+/* The app on a phone, with a body of its own, and the lessons of the day as they rise from its screen. */
+.keep {
+  --own: clamp(0, calc((var(--p, 0) - 0.53) * 9), 1);
+  --out: clamp(0, calc((var(--p, 0) - 0.585) * 9), 1);
+  --tall: min(76svh, 62vw);
+  --wide: calc(var(--tall) * 0.4621);
   position: absolute;
-  top: 0;
-  left: 0;
-  display: grid;
-  gap: calc(var(--wide) * 0.035);
+  top: calc(50svh + 26px);
+  left: 66%;
   width: var(--wide);
-  padding: calc(var(--wide) * 0.075) calc(var(--wide) * 0.09);
-  border-radius: calc(var(--wide) * 0.13);
-  color: #fff6ea;
-  background: linear-gradient(160deg, #ffe7c52e, #2a0f2ea8 42%, #1a0a26c7);
-  -webkit-backdrop-filter: blur(16px) saturate(1.4);
-  backdrop-filter: blur(16px) saturate(1.4);
-  box-shadow: inset 0 0 0 1px #ffe3b83d, inset 0 1.5px 0 #ffe9c8a6, 0 30px 50px -24px #000c;
-  opacity: var(--own);
-  transform: translate(var(--x, calc(46vw + var(--i) * 20vw)), var(--y, calc(56svh - var(--i) * 4svh))) translate(-50%, calc(-50% + (1 - var(--own)) * var(--k) * 60px)) perspective(900px) rotateY(calc((1 - var(--i)) * 7deg + (1 - var(--own)) * var(--k) * 40deg));
+  height: var(--tall);
+  translate: -50% -50%;
+  perspective: 1500px;
+  opacity: clamp(0, calc(var(--own) * 5), 1);
   pointer-events: none;
 }
-.strand-head {
+.keep-phone {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform: translateY(calc((1 - var(--own)) * var(--k) * 95svh)) rotateY(calc(-17deg - (1 - var(--own)) * var(--k) * 80deg)) rotateX(5deg) rotateZ(1.5deg);
+}
+[data-motion="full"] .keep-phone {
+  animation: keep-sways 11s ease-in-out infinite;
+}
+@keyframes keep-sways {
+  0%,
+  100% {
+    rotate: y -5deg;
+  }
+  50% {
+    rotate: y 7deg;
+  }
+}
+/* Its body: sheets of metal one behind another. */
+.keep-side {
+  position: absolute;
+  inset: calc(var(--tall) * -0.0125);
+  border-radius: calc(var(--wide) * 0.178);
+  background: linear-gradient(100deg, #6d5a55, #e9d3bd 9%, #a58b7c 22%, #57464a 60%, #d8bda6 93%, #7b655e);
+  transform: translateZ(calc(var(--n) * var(--tall) * -0.0052));
+}
+.keep-side:nth-child(1) {
+  background: #0c080d;
+  box-shadow: inset 0 0 0 2.5px #dfc7b1, inset 0 0 0 4px #6e5a54;
+}
+.keep-side:nth-child(7) {
+  box-shadow: 0 60px 90px -20px #000c, 0 0 120px 10px #ff9a3d3d;
+}
+.keep-screen {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  border-radius: calc(var(--wide) * 0.15);
+  transform: translateZ(1px);
+}
+.keep-screen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: inherit;
+  background: linear-gradient(112deg, #fff4 0, #ffffff1a 26%, transparent 26.4%);
+}
+/* A lesson, as the app draws it. It is over its place on the screen first, and then it comes out. */
+.lesson {
+  --tone: #ec3e9c;
+  --pale: #f7c6ea;
+  --to-x: 0;
+  --to-y: 0;
+  --to-z: 0;
+  position: absolute;
+  top: 38.6%;
+  left: 3.6%;
+  width: 92.8%;
+  transform: translate3d(calc(var(--out) * var(--to-x) * var(--wide)), calc(var(--out) * var(--to-y) * var(--tall)), calc(2px + var(--out) * var(--to-z) * var(--tall))) rotateY(calc(var(--out) * var(--lean, 0deg))) scale(calc(1 - var(--out) * var(--less, 0)));
+  opacity: clamp(0, calc(var(--out) * 6), 1);
+}
+.lesson > div {
+  display: grid;
+  gap: calc(var(--wide) * 0.03);
+  padding: calc(var(--wide) * 0.055);
+  border-radius: calc(var(--wide) * 0.1);
+  color: #23102b;
+  font-size: calc(var(--wide) * 0.052);
+  letter-spacing: -0.02em;
+  background: radial-gradient(ellipse 78% 62% at 50% 50%, var(--tone) 34%, transparent 78%), linear-gradient(160deg, #fff, var(--pale));
+  box-shadow: inset 0 0 0 1.5px #ffffffb3, 0 calc(var(--wide) * 0.12) calc(var(--wide) * 0.2) calc(var(--wide) * -0.08) #1a0618cc;
+}
+[data-motion="full"] .lesson > div {
+  animation: lesson-floats calc(6s + var(--i) * 1.3s) ease-in-out calc(var(--i) * -2s) infinite;
+}
+@keyframes lesson-floats {
+  0%,
+  100% {
+    transform: translateY(calc(var(--out) * -2.5%));
+  }
+  50% {
+    transform: translateY(calc(var(--out) * 2.5%));
+  }
+}
+.lesson-0 {
+  --to-x: -0.06;
+  --to-y: 0;
+  --to-z: 0.13;
+}
+.lesson-0 .lesson-name {
+  height: calc(var(--wide) * 0.46);
+}
+/* The other two come from behind the first. */
+:is(.lesson-1, .lesson-2) {
+  opacity: clamp(0, calc((var(--out) - 0.22) * 5), 1);
+}
+.lesson-1 {
+  --tone: #ff8a3d;
+  --pale: #ffdcb8;
+  --to-x: 0.9;
+  --to-y: -0.3;
+  --to-z: 0.06;
+  --lean: -7deg;
+  --less: 0.14;
+}
+.lesson-2 {
+  --tone: #2fae86;
+  --pale: #c9f0dc;
+  --to-x: 0.94;
+  --to-y: 0.24;
+  --to-z: 0.1;
+  --lean: -9deg;
+  --less: 0.14;
+}
+.lesson-head,
+.lesson-foot {
   display: flex;
   align-items: center;
-  gap: 10px;
-  font-size: calc(var(--wide) * 0.088);
-  letter-spacing: -0.02em;
+  justify-content: space-between;
+  gap: 8px;
 }
-/* A small lamp, which burns down and is lit again: soon at first, and then less often. */
-.strand-head > i {
-  width: 0.62em;
-  height: 0.62em;
-  border-radius: 50%;
-  background: #ffd08a;
-  box-shadow: 0 0 0.9em 0.2em #ff9a3d;
+.lesson-head > b {
+  font-size: 1.28em;
+  font-weight: 600;
 }
-[data-motion="full"] .strand-head > i {
-  animation: strand-lamp calc(3s + var(--i) * 3s) linear infinite;
+.lesson-head > small {
+  padding: 0.42em 0.9em;
+  border-radius: 100px;
+  font-size: 0.86em;
+  font-weight: 600;
+  white-space: nowrap;
+  background: #fff9;
 }
-@keyframes strand-lamp {
-  0% {
-    opacity: 0.25;
-    scale: 0.8;
-  }
-  7% {
-    opacity: 1;
-    scale: 1.35;
-  }
-  16% {
-    opacity: 1;
-    scale: 1;
-  }
-  100% {
-    opacity: 0.25;
-    scale: 0.8;
-  }
-}
-.strand > .arabic {
+.lesson-name {
   display: grid;
-  align-items: center;
-  min-height: 3.1em;
-  font-size: calc(var(--wide) * 0.098);
-  line-height: 1.6;
-  text-align: center;
+  place-items: center;
+  height: calc(var(--wide) * 0.3);
+  color: #fff;
+  background: radial-gradient(closest-side, #2d0a35 42%, #2d0a35b3 66%, transparent);
 }
-.strand > small {
-  font-size: calc(var(--wide) * 0.062);
-  color: #ffe3b8;
+.lesson-name > .arabic {
+  font-size: calc(var(--wide) * 0.125);
+  line-height: 1.6;
+}
+.lesson-foot {
+  padding: 0.7em 0.9em 0.7em 1.1em;
+  border-radius: calc(var(--wide) * 0.07);
+  font-weight: 600;
+  background: #ffffff8c;
+}
+/* How well it is held. */
+.lesson-foot > svg {
+  width: 2.5em;
+  height: 2.5em;
+  rotate: -90deg;
+}
+.lesson-foot circle {
+  fill: none;
+  stroke: #2d0a3526;
+  stroke-width: 5;
+}
+.lesson-foot circle + circle {
+  stroke: #2d0a35;
+  stroke-linecap: round;
+  stroke-dasharray: calc(var(--kept) * var(--out)) 1;
 }
 
 /* -------------------------------------------------------------- the voices */
@@ -1109,66 +1240,6 @@ html.dark .hifz-page [data-now] {
 }
 .scene-words .scene-view {
   isolation: isolate;
-}
-/* The languages of the world, each where palace/globe.ts tells it that it is. */
-.tongue {
-  position: absolute;
-  top: 0;
-  left: 0;
-  color: #fff3da;
-  pointer-events: none;
-}
-.tongue > small {
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-.tongue {
-  display: grid;
-  justify-items: center;
-  padding: 9px 18px 8px;
-  border-radius: 20px;
-  background: linear-gradient(165deg, #2a1f52e0, #120a30f0);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, #ffd08a calc(35% + var(--lit, 0) * 65%), transparent), inset 0 1.5px 0 #ffffff4d, 0 14px 26px -12px #050a26, 0 0 calc(var(--lit, 0) * 34px) #ffad55;
-  opacity: var(--on, 0);
-  scale: calc(0.9 + var(--lit, 0) * 0.14);
-}
-.tongue > b {
-  font-size: clamp(14px, min(1.35vw, 2.3svh), 21px);
-  font-weight: 650;
-  line-height: 1.35;
-  letter-spacing: -0.01em;
-  white-space: nowrap;
-  animation: word-in 0.7s;
-}
-.tongue > small {
-  color: #ffd08a;
-}
-/* From what is said to where it is said. */
-.tongue-lines {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  fill: none;
-  stroke: #a8621f;
-  stroke-width: 1.6;
-  pointer-events: none;
-}
-html.dark .tongue-lines {
-  stroke: #ffd08a;
-}
-[data-state="flat"] .tongues {
-  display: none;
-}
-@media (max-width: 1023px) {
-  .tongue {
-    padding: 5px 11px;
-    border-radius: 14px;
-  }
-  .tongue > b {
-    font-size: 14px;
-  }
 }
 .words-first {
   --gone: clamp(0, calc((var(--p, 0) - 0.05) * 9), 1);
@@ -1640,25 +1711,28 @@ body:has(.site-player) .landing-foot {
   [data-state="flat"] :is(.face, .orb) {
     --size: 60px;
   }
-  [data-state="flat"] .strand {
-    --x: calc(17vw + var(--i) * 33vw);
-    --y: calc(46svh - var(--i) * 2svh);
+  .keep {
+    --tall: min(47svh, 92vw);
+    top: calc(84px + 25svh);
+    left: 50%;
   }
-  .strand {
-    --wide: min(calc(var(--unit, 130px) * 0.96), 31vw);
-    padding: 12px 10px;
-    text-align: center;
+  .lesson-0 {
+    --to-x: 0;
+    --to-y: 0.05;
+    --to-z: 0.16;
   }
-  .strand-head {
-    justify-content: center;
-    gap: 7px;
-    font-size: clamp(14px, calc(var(--wide) * 0.13), 22px);
+  .lesson-1 {
+    --to-x: -0.46;
+    --to-y: -0.34;
+    --to-z: 0.12;
+    --lean: 8deg;
+    --less: 0.24;
   }
-  .strand > .arabic {
-    font-size: clamp(15px, calc(var(--wide) * 0.145), 26px);
-  }
-  .strand > small {
-    font-size: clamp(12px, calc(var(--wide) * 0.095), 16px);
+  .lesson-2 {
+    --to-x: 0.44;
+    --to-y: -0.24;
+    --to-z: 0.16;
+    --less: 0.24;
   }
 }
 @media (max-aspect-ratio: 1/1) {

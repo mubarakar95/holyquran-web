@@ -99,7 +99,7 @@ export default function Bar({ at }: { at: Place }) {
           className="bar-sound"
           aria-pressed={heard.on}
           aria-label="Recitation and sounds"
-          title={heard.on ? `Turn the sound off. ${nameOf(heard.key)}, ${RECITERS[heard.voice].name}` : "Turn the sound on"}
+          title={heard.on ? `Turn the sound off. ${nameOf(heard.key)}, ${RECITERS[heard.by].name}` : "Turn the sound on"}
           onClick={() => sound.set(!heard.on)}
         >
           {[0.5, 0.85, 1, 0.7, 0.4].map((k, i) => <i key={i} style={{ "--k": k, "--i": i } as React.CSSProperties} />)}
