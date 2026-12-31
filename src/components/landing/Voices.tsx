@@ -7,7 +7,7 @@ import { surahHref } from "@/lib/search";
 import { RECITERS } from "@/lib/types";
 import type { Court } from "./palace/court";
 import { useNear, useScene } from "./palace/useScene";
-import Leaf from "./Leaf";
+import Afloat from "./Afloat";
 import Say from "./Say";
 import { COURT } from "./passages";
 import { faceOf, sound, useSound } from "./sound";
@@ -30,6 +30,7 @@ export default function Voices({ ayahs, full, shown }: { ayahs: Record<string, {
   const canvas = useRef<HTMLDivElement>(null);
   const faces = useRef<(HTMLButtonElement | null)[]>([]);
   const orb = useRef<HTMLButtonElement>(null);
+  const words = useRef<HTMLDivElement>(null);
   const near = useNear(root);
   const real = useSound();
   // While nothing is heard, the voices take turns on the water by themselves, until one is chosen.
@@ -58,6 +59,10 @@ export default function Voices({ ayahs, full, shown }: { ayahs: Record<string, {
     return court(view, {
       many: RECITERS.length,
       face: (i, x, y, size, on, side) => lay(faces.current[i], x, y, size, on, side),
+      foot: (x, y) => {
+        words.current?.style.setProperty("--x", `${x.toFixed(1)}px`);
+        words.current?.style.setProperty("--y", `${y.toFixed(1)}px`);
+      },
       orb: (x, y, size, on) => lay(orb.current, x, y, size, on, 0.18),
     });
   }, []);
@@ -136,7 +141,10 @@ export default function Voices({ ayahs, full, shown }: { ayahs: Record<string, {
             <Qalam name={real.reciting ? "pause" : "play"} size={46} />
           </button>
         </div>
-        <Leaf key={key} of={key} {...ayahs[key]} by={RECITERS[chosen].name} full={full} inside={inside} heard={real.on} lasts={LASTS * 3} />
+        {/* What is recited goes round the lantern that it comes from. */}
+        <div ref={words} className="afloat">
+          <Afloat key={key} of={key} {...ayahs[key]} by={RECITERS[chosen].name} full={full} inside={inside} heard={real.on} lasts={LASTS * 3} />
+        </div>
         <Say title={<>Ten voices. <br />One Quran.</>} href={surahHref(surah)} go="Start listening" inert={!inside}>
           {real.failed ? "The recitation could not be reached. Try another voice." : "Each reciter has an ayah of their own, written as it is recited. Touch a face to hear them now."}
         </Say>

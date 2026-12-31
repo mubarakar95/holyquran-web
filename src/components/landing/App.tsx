@@ -20,6 +20,8 @@ const WIDE = ["duo-pages", "duo-surah"];
 /** And what goes with it. */
 const MORE: [QalamName, string][] = [["globe", `${MANY} languages`], ["download", "Recitations kept offline"]];
 const STAYS = 4200;
+/** Of how many sheets the edge of one is made. */
+const EDGE = 7;
 const SIZES = { front: "(min-width: 1024px) 20vw, 42vw", back: "(min-width: 1024px) 19vw, 40vw", duo: "(min-width: 1024px) 46vw, 92vw" };
 
 /** The garden gate. The app stands in it, on a phone and on one that opens like a book, to be taken along: tools/palace/bake-devices.mjs makes them. */
@@ -46,19 +48,20 @@ export default function App({ full, shown }: { full: boolean; shown: boolean }) 
     return () => window.removeEventListener("pointermove", lean);
   }, [inside, full]);
 
-  /** One of them: what it shows, and over that its picture, in which the glass is left out. */
-  const device = (name: "front" | "back" | "duo", of: string[] = [], on = 0) => (
-    <span className={`device device-${name}`}>
-      <span className="device-body">
-        {near && of.map((s, i) => (
-          <span key={s} className="device-screen" data-on={i === on || undefined}>
-            {THEMES.map((t) => <Image key={t} src={`/landing/devices/${s}-${t}.webp`} alt="" fill sizes={SIZES[name]} className={`in-${t}`} draggable={false} />)}
-          </span>
-        ))}
-        {near && <Image src={`/landing/devices/${name}.webp`} alt="" fill sizes={SIZES[name]} className="device-shell" draggable={false} />}
-      </span>
-    </span>
+  /** What one shows, and over that its picture, in which the glass is left out. */
+  const face = (name: "front" | "back" | "duo", of: string[] = [], on = 0) => near && (
+    <>
+      {of.map((s, i) => (
+        <span key={s} className="device-screen" data-on={i === on || undefined}>
+          {THEMES.map((t) => <Image key={t} src={`/landing/devices/${s}-${t}.webp`} alt="" fill sizes={SIZES[name]} className={`in-${t}`} draggable={false} />)}
+        </span>
+      ))}
+      <Image src={`/landing/devices/${name}.webp`} alt="" fill sizes={SIZES[name]} className="device-shell" draggable={false} />
+    </>
   );
+  /** The metal between its two sides, seen while it turns. */
+  const edge = Array.from({ length: EDGE }, (_, i) => <i key={i} className="device-edge" style={{ "--i": i / (EDGE - 1) } as CSSProperties} />);
+  const wide = face("duo", WIDE, Math.floor(at / 2) % WIDE.length);
   const screen = SCREENS[at % SCREENS.length];
 
   return (
@@ -70,9 +73,25 @@ export default function App({ full, shown }: { full: boolean; shown: boolean }) 
         {full && <div aria-hidden className="app-petals">{Array.from({ length: 12 }, (_, i) => <i key={i} style={{ "--i": i, left: `${(i * 37) % 100}%` } as CSSProperties} />)}</div>}
 
         <div ref={stage} aria-hidden className="devices">
-          {device("back")}
-          {device("duo", WIDE, Math.floor(at / 2) % WIDE.length)}
-          {device("front", SCREENS.map((s) => s.of), at % SCREENS.length)}
+          {/* It comes shut, with a surah on its outer screen, and is opened like a book. */}
+          <span className="device device-duo">
+            <span className="device-body">
+              <span className="duo-half duo-right">{edge}<span className="duo-in"><span>{wide}</span></span></span>
+              <span className="duo-half duo-left">
+                {edge}
+                <span className="duo-in"><span>{wide}</span></span>
+                <span className="duo-out"><span>{face("duo", ["fold"])}</span></span>
+              </span>
+            </span>
+          </span>
+          {/* It rises with its back to the reader, and turns round. */}
+          <span className="device device-phone">
+            <span className="device-body">
+              {edge}
+              <span className="phone-front">{face("front", SCREENS.map((s) => s.of), at % SCREENS.length)}</span>
+              <span className="phone-back">{face("back")}</span>
+            </span>
+          </span>
           <span key={screen.of} className="app-tag"><i><Qalam name={screen.icon} size={20} /></i>{screen.name}</span>
           {MORE.map(([icon, name], i) => <span key={name} className={`app-tag app-tag-${i}`}><i><Qalam name={icon} size={20} /></i>{name}</span>)}
         </div>

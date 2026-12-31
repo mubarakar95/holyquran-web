@@ -1037,29 +1037,26 @@ html.dark .front-open::before {
 .hifz-page {
   z-index: 1;
 }
-/* The cover that the pages are bound in, open under them: the leather and the gold of the first section. */
+/* The book that they are in is the one of the hall, open at its end: tools/palace/cover.ts takes its picture. */
+.hifz-page .book {
+  --stack: 44px;
+}
 .hifz-cover {
   position: absolute;
   top: 50%;
-  left: 50%;
-  width: 1004px;
-  height: 690px;
-  transform: translate(-50%, -50%) scale(tan(atan2(var(--h), 690px)));
+  left: calc(50% - var(--h) * 0.0296);
+  width: calc(var(--h) * 1.6806);
+  height: calc(var(--h) * 1.1389);
+  translate: -50% -50%;
 }
-.hifz-cover > i {
+.hifz-cover::before {
+  content: "";
   position: absolute;
-  inset: -21px calc(50% + 24px) -21px 15px;
-  border-radius: 14px 0 0 14px;
-  background:
-    linear-gradient(90deg, transparent 88%, #1a0410b3),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cpath d='M24 6 29.3 18.7 42 24 29.3 29.3 24 42 18.7 29.3 6 24 18.7 18.7ZM11.3 11.3H36.7V36.7H11.3Z' fill='none' stroke='%23f3c67c' stroke-opacity='.3'/%3E%3C/svg%3E"),
-    linear-gradient(120deg, #8a1f45, #5a1030 45%, #3d0a26);
-  box-shadow: inset 0 0 0 3px #3b0a22, inset 0 0 0 5.5px #eeb868, inset 0 0 0 9px #5e1233, inset 0 0 0 10.5px #d99a4c, inset 0 2px 1px #ffd9a0, 0 44px 70px -24px #000c, 0 8px 0 -2px #2f071c;
-}
-.hifz-cover > i:last-child {
-  inset: -21px -13px -21px calc(50% - 24px);
-  scale: -1 1;
-  border-radius: 14px 0 0 14px;
+  inset: 12% 5% -4%;
+  border-radius: 30px;
+  background: #0b0310;
+  opacity: 0.7;
+  filter: blur(26px);
 }
 /* It goes up with every word, too often for its dots to gather. */
 .landing .hifz-count circle {
@@ -1130,7 +1127,7 @@ html.dark .hifz-page [data-now] {
     scale: 1 0.95;
   }
 }
-/* What one keeps: a row of cards, each a niche of the palace with a piece of the app in it. */
+/* What one keeps: a row of cards, each a window of the palace with a piece of the app before it. */
 .keep {
   --gap: clamp(14px, 1.5vw, 24px);
   position: absolute;
@@ -1261,120 +1258,17 @@ html.dark .keep-card {
   box-shadow: inset 0 0 0 1.5px #f3c67c8c, inset 0 1px 0 #fff6;
   pointer-events: none;
 }
-.niche-shapes {
+/* A part of the palace behind each. It goes by more slowly than its card, so it is seen as through a window. */
+.keep-ground {
   position: absolute;
-}
-/* The light in the niche, which comes and goes like that of a lamp. */
-.niche {
-  position: absolute;
-  inset: 0 0 27%;
+  inset: 0 -16% 18%;
   z-index: -1;
-  background: radial-gradient(ellipse 62% 56% at 50% 52%, color-mix(in srgb, var(--light) 88%, transparent), color-mix(in srgb, var(--light) 34%, transparent) 52%, transparent 78%);
-  -webkit-mask: linear-gradient(#000 76%, transparent);
-  mask: linear-gradient(#000 76%, transparent);
+  mask-image: linear-gradient(#000 56%, transparent 97%);
+  translate: calc(var(--d, 0) * var(--k) * -12%) 0;
+  scale: 1.04;
 }
-.niche > svg {
-  position: absolute;
-}
-.niche > .niche-wall {
-  inset: 0 0 auto -48px;
-  width: calc(100% + 96px);
-  height: 100%;
-  opacity: 0.3;
-}
-/* Arch within arch, each deeper in the wall and nearer to the lamp. */
-.niche-deep,
-.niche-deep > svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-.niche-deep > svg {
-  transform: translateY(calc((var(--i) + 1) * 4.6%)) scale(calc(1 - (var(--i) + 1) * 0.135), calc(1 - (var(--i) + 1) * 0.05));
-}
-.niche-deep path {
-  fill: color-mix(in srgb, var(--light) 13%, transparent);
-  stroke: #ffe3ab;
-  stroke-width: 1.4px;
-  stroke-opacity: calc(0.75 - var(--i) * 0.11);
-  vector-effect: non-scaling-stroke;
-}
-.niche > .niche-vine {
-  top: 0;
-  bottom: 0;
-  left: calc(4% - 13px);
-  width: 26px;
-  height: 100%;
-  opacity: 0.75;
-}
-.niche-vine + .niche-vine {
-  right: calc(4% - 13px);
-  left: auto;
-}
-.niche > .niche-arch {
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-.niche-arch > path {
-  fill: none;
-  stroke: #f3c67c;
-  stroke-width: 2.2px;
-  vector-effect: non-scaling-stroke;
-}
-.niche-arch > path:last-child {
-  stroke-width: 1px;
-  opacity: 0.6;
-  transform: translate(3.5%, 3.4%) scale(0.93, 1);
-}
-.niche-arch > .niche-front {
-  fill: var(--deep);
-  fill-opacity: 0.82;
-  stroke: none;
-}
-.niche-lights > i {
-  position: absolute;
-  bottom: 8%;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: radial-gradient(#fff6d8, #ffcf7a 40%, transparent 72%);
-  opacity: 0;
-}
-[data-motion="full"] .niche-wall {
-  animation: niche-goes 16s linear infinite;
-}
-/* The light of the lamp goes out from arch to arch. */
-[data-motion="full"] .niche-deep > svg {
-  animation: niche-lit 5.4s calc(var(--i) * -0.55s) ease-in-out infinite;
-}
-[data-motion="full"] .niche-lights > i {
-  animation: niche-rises calc(5s + var(--i) * 0.6s) calc(var(--i) * -1.3s) linear infinite;
-}
-@keyframes niche-goes {
-  to {
-    transform: translateX(48px);
-  }
-}
-@keyframes niche-lit {
-  0%,
-  100% {
-    opacity: 0.5;
-  }
-  45% {
-    opacity: 1;
-  }
-}
-@keyframes niche-rises {
-  20%,
-  70% {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-    translate: 14px calc(var(--tall) * -0.62);
-  }
+.keep-ground > img {
+  object-fit: cover;
 }
 .keep-told {
   position: relative;
@@ -1497,6 +1391,7 @@ html.dark .keep-card {
 }
 /* Rings that go out, as often as it is heard. */
 .keep-again {
+  position: relative;
   --arch: 50% 50% 9% 9% / 40% 40% 7% 7%;
   display: grid;
   place-items: center;
@@ -1702,88 +1597,128 @@ html.dark .keep-card {
   line-height: 1.5;
   color: #fff6ea;
 }
-/* What is recited now: a piece of the mushaf that floats before the water. */
-.piece {
+/* What is recited: its words go round the lantern, each with what it means, and the one that is heard comes to the front. */
+@property --now {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+.afloat {
+  --r: 7.6;
   position: absolute;
-  bottom: max(20px, 3svh);
-  left: 66%;
-  z-index: 1;
-  display: grid;
-  justify-items: center;
-  gap: 12px;
-  width: min(60vw, 960px);
-  color: #fff6ea;
-  text-align: center;
+  top: calc(var(--y, 72svh) + 1.5em);
+  left: var(--x, 68vw);
+  z-index: 2;
+  font-size: clamp(34px, min(3.7vw, 6.8svh), 68px);
   opacity: clamp(0, calc((var(--p, 0) - 0.24) * 9), 1);
-  translate: -50% 0;
-  animation: piece-comes 0.9s cubic-bezier(0.2, 0.9, 0.3, 1);
+  perspective: 24em;
   pointer-events: none;
 }
-@keyframes piece-comes {
+/* The light of the lantern falls on it. */
+.afloat::before {
+  content: "";
+  position: absolute;
+  inset: -2.6em -9em -2.4em;
+  background: radial-gradient(closest-side, #021a1ae0 20%, #021a1a94 58%, #021a1a00);
+}
+.afloat::after {
+  content: "";
+  position: absolute;
+  inset: -2.3em -2.4em -1em;
+  background: radial-gradient(closest-side, #ffb84a73, #ff9a3d2e 55%, transparent);
+  scale: calc(0.92 + var(--voice, 0) * 0.3);
+}
+.afloat-ring {
+  position: absolute;
+  z-index: 1;
+  transform-style: preserve-3d;
+  transform: rotateX(-21deg);
+  transition: --now 0.8s cubic-bezier(0.3, 0.1, 0.2, 1);
+  animation: afloat-comes 1s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+@keyframes afloat-comes {
   from {
     opacity: 0;
-    translate: -50% calc(var(--k) * 34px);
+    transform: translateY(calc(var(--k) * -1.6em)) rotateX(-21deg) scale(0.6);
   }
 }
-.piece::before {
-  content: "";
+.afloat-word {
+  --t: calc((var(--c, 0) - var(--now)) / var(--r) * 1rad);
+  --near: clamp(0, calc((cos(var(--t)) - 0.32) * 2.1), 1);
   position: absolute;
-  inset: -30px -80px -60px;
-  z-index: -1;
-  background: radial-gradient(closest-side, #04211fd9 34%, #04211f80 68%, #04211f00);
+  display: grid;
+  justify-items: center;
+  width: max-content;
+  padding-inline: 0.36em;
+  opacity: calc(var(--near) * var(--seen));
+  transform: translate(-50%, -50%) translate3d(calc(sin(var(--t)) * var(--r) * -1em), 0, calc((cos(var(--t)) - 1) * var(--r) * 1em)) rotateY(calc(var(--t) * -0.8));
+  --seen: 0.16;
+  transition: --seen 0.5s;
 }
-.piece-sheet {
-  --paper: #fffdf5;
-  --ink-of: #22151c;
-  --rim: clamp(13px, 1.25vw, 19px);
-  position: relative;
-  box-sizing: border-box;
-  min-width: min(440px, 100%);
-  max-width: 100%;
-  padding: calc(var(--rim) + 1.5vw) calc(var(--rim) + 18px) calc(var(--rim) + 8px);
-  color: var(--ink-of);
-  background: radial-gradient(ellipse at 50% 0, #fff, transparent 70%), var(--paper);
-  box-shadow: 0 30px 50px -18px #02100fd9, 0 0 0 1px #0002, 0 5px 0 -1px #e9dfc6, 0 10px 0 -3px #d8ccae;
+.afloat-word[data-on] {
+  --seen: 1;
 }
-/* The frame of its pages. */
-.piece-sheet::before {
-  content: "";
-  position: absolute;
-  inset: 5px;
-  border: var(--rim) solid transparent;
-  border-image: url(/madani-frame.svg) 4.9% 6.4% / 1 / 0 round repeat;
+/* It floats, each word by itself. */
+[data-motion="full"] .afloat-word > * {
+  animation: afloat-floats 3.8s calc(var(--i) * -0.9s) ease-in-out infinite alternate;
 }
-html.creme .piece-sheet {
-  --paper: #f9f1dc;
+@keyframes afloat-floats {
+  from {
+    translate: 0 -0.07em;
+  }
+  to {
+    translate: 0 0.07em;
+  }
 }
-html.dark .piece-sheet {
-  --paper: #101820;
-  --ink-of: #f4ead6;
-  background: var(--paper);
-  box-shadow: 0 30px 50px -18px #000, 0 0 0 1px #ffffff1a, 0 5px 0 -1px #26303a, 0 10px 0 -3px #1b232b;
+/* Letters as thick as those of a sign, in gold. */
+.landing .afloat-word > .arabic {
+  font-size: 1em;
+  line-height: 1.62;
+  white-space: nowrap;
+  color: #ffe9bb;
+  text-shadow: 0 0.014em #e9bd70, 0 0.028em #d39b4a, 0 0.042em #b0732c, 0 0.056em #87501c, 0 0.07em #5b3010, 0 0.2em 0.3em #000a;
+  transition: color 0.5s, scale 0.5s cubic-bezier(0.34, 1.4, 0.64, 1), text-shadow 0.5s;
 }
-/* The name of the surah, as it stands over its first line. */
-.piece-name {
-  position: absolute;
-  bottom: calc(100% - var(--rim) * 1.5 - 8px);
-  left: 50%;
+.afloat-word > small {
+  margin-top: 0.95em;
+  padding: 0.3em 0.85em 0.36em;
+  border-radius: 100px;
+  color: #fff6ea;
+  font-size: clamp(13px, 0.33em, 19px);
+  font-weight: 620;
+  line-height: 1.2;
+  white-space: nowrap;
+  transition: background 0.5s, box-shadow 0.5s, opacity 0.5s;
+}
+.afloat-word:not([data-on]) > small {
+  opacity: 0;
+}
+.afloat-word[data-now] > .arabic {
+  color: #fffbee;
+  scale: 1.32;
+  text-shadow: 0 0.014em #ffd68c, 0 0.028em #f0b45a, 0 0.042em #d08a35, 0 0.056em #a3611f, 0 0.07em #6e3a12, 0 0 0.5em #ffab3dcc, 0 0.24em 0.34em #000a;
+}
+.afloat-word[data-now] > small {
+  translate: 0 0.8em;
+  background: linear-gradient(120deg, #4b0f43, #b8421f);
+  box-shadow: inset 0 0 0 1px #ffe3b880, 0 10px 20px -8px #000c;
+}
+.afloat-mark {
+  place-items: center;
+  height: 2em;
+  padding: 0 0.2em;
+}
+.afloat-mark > b {
   display: grid;
   place-items: center;
-  width: clamp(230px, 23vw, 350px);
-  aspect-ratio: 9.1;
-  color: #22301a;
-  translate: -50% 0;
-  filter: drop-shadow(0 6px 8px #0005);
+  width: 2.5em;
+  height: 3.2em;
+  font: 700 0.36em / 1 var(--font-arabic, serif);
+  color: #22151c;
+  background: radial-gradient(ellipse 27% 20%, #fff6e0 94%, transparent), url(/madani-ayah-marker.svg) 50% / contain no-repeat;
+  filter: drop-shadow(0 4px 6px #0009);
 }
-.piece-name > .arabic {
-  position: relative;
-  font-size: clamp(12px, 1.2vw, 18px);
-  line-height: 1;
-}
-html.dark .piece-name {
-  color: #ffdf9e;
-}
-.piece-all {
+.afloat-all {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -1791,141 +1726,40 @@ html.dark .piece-name {
   overflow: hidden;
   clip-path: inset(50%);
 }
-.piece-line {
-  position: relative;
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  gap: clamp(8px, 1.5vw, 26px);
-  transform-origin: 50% 100%;
-  animation: piece-turns 0.6s cubic-bezier(0.2, 0.8, 0.3, 1);
-}
-@keyframes piece-turns {
-  from {
-    opacity: 0;
-    transform: perspective(700px) rotateX(calc(var(--k) * -64deg));
-  }
-}
-.piece-word {
-  position: relative;
-  display: grid;
-  justify-items: center;
-  align-content: start;
-  gap: 2px;
-  opacity: 0;
-  filter: blur(6px);
-  transform: translateY(calc(var(--k) * 12px)) scale(0.94);
-  transition: opacity 0.4s, filter 0.5s, transform 0.5s cubic-bezier(0.2, 0.9, 0.3, 1);
-}
-.piece-word[data-on] {
-  opacity: 1;
-  filter: none;
-  transform: none;
-}
-.landing .piece-word > .arabic {
-  font-size: clamp(26px, min(2.9vw, 5.2svh), 48px);
-  line-height: 1.75;
-  white-space: nowrap;
-  transition: color 0.5s;
-}
-.piece-word > small {
-  max-width: 9em;
-  padding-top: 5px;
-  font-size: clamp(13px, 1.1vw, 17px);
-  font-weight: 600;
-  line-height: 1.2;
-  text-wrap: balance;
-  color: color-mix(in srgb, var(--ink-of) 74%, transparent);
-  border-top: 1.5px solid #5c9a3466;
-  transition: color 0.5s, border-color 0.5s;
-}
-/* The word that is recited now. */
-.piece-word::before {
-  content: "";
+.landing .afloat-told {
   position: absolute;
-  inset: 4% -10px -5px;
-  z-index: -1;
-  border-radius: 14px;
-  background: linear-gradient(#ffe2a8, #ffc9a1);
-  opacity: 0;
-  transition: opacity 0.5s;
-}
-.piece-word[data-now]::before {
-  opacity: 0.85;
-}
-.piece-word[data-now] > .arabic {
-  color: #9c1f3c;
-}
-.piece-word[data-now] > small {
-  color: #4a1240;
-  border-color: #c2461f;
-}
-html.dark .piece-word::before {
-  background: linear-gradient(#6d2348, #a33e22);
-}
-html.dark .piece-word[data-now] > :is(.arabic, small) {
-  color: #fff1d4;
-}
-.piece-mark {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: clamp(28px, 2.7vw, 42px);
-  aspect-ratio: 0.76;
-  margin-top: clamp(6px, 0.9vw, 15px);
-  font: 700 clamp(12px, 1.05vw, 16px) / 1 var(--font-arabic, serif);
-  background: url(/madani-ayah-marker.svg) 50% / contain no-repeat;
-  opacity: 0;
-  scale: 0.6;
-  transition: opacity 0.4s, scale 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-.piece-mark[data-on] {
-  opacity: 1;
-  scale: 1;
-}
-/* How many lines the ayah has, and which of them this is. */
-.piece-lines {
-  position: relative;
-  display: flex;
-  flex-direction: row-reverse;
-  justify-content: center;
-  gap: 5px;
-  margin-top: 10px;
-}
-.piece-lines > i {
-  width: calc(var(--w) * 6px);
-  height: 4px;
-  border-radius: 4px;
-  background: #5c9a34;
-  opacity: 0.3;
-}
-.piece-lines > i[data-on] {
-  background: #c2461f;
-  opacity: 1;
-}
-.landing .piece-en {
+  top: 2.2em;
+  left: 0;
+  z-index: 1;
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: center;
   gap: 2px 14px;
-  max-width: 50em;
-  margin: 6px 0 0;
-  font-size: clamp(14px, 1.1vw, 16px);
-  line-height: 1.4;
-  color: inherit;
+  width: min(56vw, 760px);
+  margin: 0;
+  color: #fff6ea;
+  text-align: center;
   text-wrap: balance;
+  translate: -50% 0;
 }
-.piece-en > b {
+.afloat-told > * {
+  font-size: clamp(14px, 1.15vw, 17px);
+  line-height: 1.4;
+}
+.afloat-told > b {
   color: #ffd98c;
   font-weight: 650;
 }
-.piece-en > i {
+.afloat-told > i {
   display: none;
   font-style: normal;
 }
-.piece[data-long] .piece-en > span {
+.afloat-told[data-long] > span {
   display: none;
+}
+.afloat-told[data-long] > i {
+  display: inline;
 }
 /* The faces of the reciters float over their lanterns: palace/court.ts tells each where it is. */
 .face,
@@ -2085,6 +1919,10 @@ html.dark .piece-word[data-now] > :is(.arabic, small) {
   position: relative;
   opacity: 1;
 }
+/* Where there is no lantern, the button is beside the words and not on them. */
+[data-state="flat"] .orb {
+  translate: 190px -30px;
+}
 /* The names at both ends of a row stay in the window. */
 [data-state="flat"] .face:nth-child(5n + 1) > .face-name {
   left: 0;
@@ -2220,7 +2058,7 @@ html.dark .said-name {
 
 /* The gate of the garden, with the app standing in it. */
 .scene-app {
-  height: 360svh;
+  height: 480svh;
 }
 .scene-app .scene-view {
   isolation: isolate;
@@ -2244,8 +2082,13 @@ html:not(.dark) .app-ground > .by-night {
 .devices {
   --u: min(0.635vw, 1.06svh);
   --come: clamp(0, calc(var(--in, 1) * 1.6 - 0.6 + var(--p, 0) * 3), 1);
-  --a: clamp(0, calc((var(--p, 0) - 0.06) * 6), 1);
-  --b: clamp(0, calc((var(--p, 0) - 0.13) * 6), 1);
+  /* How far the one has turned, and the other has come, and is open. */
+  --a0: clamp(0, calc((var(--p, 0) - 0.05) * 6), 1);
+  --a: calc(var(--a0) * var(--a0) * (3 - 2 * var(--a0)));
+  --b0: clamp(0, calc((var(--p, 0) - 0.15) * 7), 1);
+  --b: calc(1 - (1 - var(--b0)) * (1 - var(--b0)));
+  --o0: clamp(0, calc((var(--p, 0) - 0.3) * 6), 1);
+  --o: calc(var(--o0) * var(--o0) * (3 - 2 * var(--o0)));
   position: absolute;
   top: 54%;
   left: 66.5%;
@@ -2261,43 +2104,127 @@ html:not(.dark) .app-ground > .by-night {
   transform-origin: 50% 50%;
   will-change: transform;
 }
-.device-back {
-  top: calc(var(--u) * 1);
-  left: calc(var(--u) * 67);
-  width: calc(var(--u) * 27.6);
-  aspect-ratio: 607 / 1362;
-  /* It is here first, and goes aside for the others. */
-  transform: translate3d(calc((1 - var(--a)) * var(--k) * var(--u) * -31), calc(var(--u) * var(--k) * ((1 - var(--come)) * 70 + (1 - var(--a)) * 8 - var(--p, 0) * 3)), 0) scale(calc(1 + (1 - var(--a)) * var(--k) * 0.14)) rotateY(calc((1 - var(--a)) * var(--k) * 16deg - var(--k) * 4deg)) rotateZ(calc(var(--a) * 3deg));
+.device,
+.device-body,
+.duo-half {
+  transform-style: preserve-3d;
+}
+/* It is here first, in the middle, and shows its back. Then it turns round, and goes aside for the other. */
+.device-phone {
+  top: calc(var(--u) * 7);
+  left: calc(var(--u) * 2);
+  width: calc(var(--u) * 31.5);
+  aspect-ratio: 634 / 1366;
+  transform: translate3d(calc((1 - var(--a)) * var(--k) * var(--u) * 32), calc(var(--k) * var(--u) * ((1 - var(--come)) * 84 - var(--p, 0) * 3)), 0) scale(calc(1 + (1 - var(--a)) * var(--k) * 0.06)) rotateY(calc((1 - var(--a)) * var(--k) * 198deg)) rotateZ(calc((1 - var(--a)) * var(--k) * -3deg));
 }
 .device-duo {
-  top: calc(var(--u) * 24);
-  left: calc(var(--u) * 29);
-  width: calc(var(--u) * 70);
+  top: calc(var(--u) * 17);
+  left: calc(var(--u) * 33);
+  width: calc(var(--u) * 68);
   aspect-ratio: 1621 / 1188;
-  transform: translate3d(0, calc((1 - var(--b)) * var(--k) * var(--u) * var(--rise, 84) - var(--p, 0) * var(--k) * var(--u) * 1.5), 0) rotateX(calc((1 - var(--b)) * var(--k) * 34deg)) rotateY(calc((1 - var(--b)) * var(--k) * -18deg));
-}
-.device-front {
-  top: calc(var(--u) * 9);
-  left: calc(var(--u) * 3);
-  width: calc(var(--u) * 30);
-  aspect-ratio: 634 / 1366;
-  transform: translate3d(calc((1 - var(--a)) * var(--k) * var(--u) * 6), calc((1 - var(--a)) * var(--k) * var(--u) * var(--rise, 88) - var(--p, 0) * var(--k) * var(--u) * 5), 0) rotateY(calc((1 - var(--a)) * var(--k) * 26deg)) rotateZ(calc((1 - var(--a)) * var(--k) * -7deg));
+  /* While it is shut only its right half is there, which is in the middle then. */
+  transform: translate3d(calc((1 - var(--o)) * var(--k) * var(--u) * -12), calc(var(--k) * var(--u) * ((1 - var(--b)) * var(--rise, 88) - var(--p, 0) * 1.5)), 0) rotateX(calc((1 - var(--b)) * var(--k) * 24deg)) rotateY(calc((1 - var(--o)) * var(--k) * 24deg));
 }
 .device-body {
   position: absolute;
   inset: 0;
-  transform: perspective(calc(var(--u) * 210)) rotateY(calc(var(--mx, 0) * 5deg)) rotateX(calc(var(--my, 0) * -3deg));
+  transform: rotateY(calc(var(--mx, 0) * 5deg)) rotateX(calc(var(--my, 0) * -3deg));
   transition: transform 0.7s cubic-bezier(0.2, 0.8, 0.3, 1);
 }
-/* What they cast behind them. */
-.device-body::before {
+:is(.phone-front, .phone-back, .duo-in, .duo-out) {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+}
+.phone-front {
+  transform: translateZ(calc(var(--u) * 0.95));
+}
+.phone-back {
+  inset: 0 2%;
+  transform: rotateY(180deg) translateZ(calc(var(--u) * 0.95));
+}
+/* The metal of its edge, sheet by sheet from its back to its front. */
+.device-edge {
+  position: absolute;
+  inset: 1.6% 2.6%;
+  border-radius: 17% / 8%;
+  background: linear-gradient(100deg, #8d4157, #4d1a2c 30%, #6f2c42 60%, #3a1020);
+  transform: translateZ(calc(var(--u) * (var(--i) * 1.8 - 0.9)));
+}
+.duo-half {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+.duo-right {
+  right: 0;
+  left: 49.5%;
+}
+.duo-left {
+  right: 50.5%;
+  left: 0;
+  transform-origin: 100% 50%;
+  transform: rotateY(calc((1 - var(--o)) * var(--k) * 180deg));
+}
+.duo-half > .device-edge {
+  inset: 2% 1.4% 3.6% 0;
+  border-radius: 0 13% 13% 0 / 0 9% 9% 0;
+  background: linear-gradient(100deg, #f1e4d3, #a08c79 30%, #e2d1bd 60%, #7d6b5c);
+  transform: translateZ(calc(var(--u) * (var(--i) * -1.7 - 0.1)));
+}
+.duo-left > .device-edge {
+  inset: 2% 0 3.6% 1.4%;
+  border-radius: 13% 0 0 13% / 9% 0 0 9%;
+}
+/* Each half has its share of the whole picture. */
+:is(.duo-in, .duo-out) {
+  overflow: hidden;
+}
+:is(.duo-in, .duo-out) > span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+.duo-right > .duo-in > span {
+  right: 0;
+  width: 198.02%;
+}
+.duo-left > .duo-in > span {
+  left: 0;
+  width: 202.02%;
+}
+/* Its outer screen has the frame of its right half, with the hinge at its other side. */
+.duo-out {
+  border-radius: 5% 0 0 5% / 3.4% 0 0 3.4%;
+  transform: rotateY(180deg) translateZ(calc(var(--u) * 1.9));
+}
+.duo-out > span {
+  right: 0;
+  width: 198.02%;
+}
+.duo-out .device-screen {
+  inset: 3.7% 2.4% 4% 52.4%;
+  clip-path: polygon(0 0, 88% 0, 97% 2.4%, 100% 8%, 100% 92%, 97% 97.6%, 88% 100%, 0 97%);
+}
+.duo-out::before {
   content: "";
   position: absolute;
-  inset: 9% -5% -7% 7%;
-  border-radius: calc(var(--u) * 6);
-  background: #2a0b1c;
-  opacity: 0.5;
-  filter: blur(calc(var(--u) * 2.6));
+  inset: 1.2% auto 4.4% 0;
+  z-index: 2;
+  width: 6.4%;
+  border-radius: 40% 0 0 40% / 2% 0 0 2%;
+  background: linear-gradient(90deg, #75655a, #f6eadb 16%, #c9b7a5 34%, #8a7869 46%, #0a0809 50%);
+}
+.duo-out::after {
+  content: "";
+  position: absolute;
+  top: 6.6%;
+  right: 47%;
+  z-index: 2;
+  width: 3.6%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #34405a, #05060a 60%);
 }
 .device-screen {
   position: absolute;
@@ -2317,7 +2244,7 @@ html.dark .device-shell {
 [data-motion="full"] .device-duo {
   animation-delay: -2.6s;
 }
-[data-motion="full"] .device-front {
+[data-motion="full"] .device-phone {
   animation-delay: -4.6s;
 }
 @keyframes device-floats {
@@ -2344,7 +2271,7 @@ html.dark .device-shell {
   white-space: nowrap;
   background: linear-gradient(#fffaf5f5, #ffe6dcf0);
   box-shadow: 0 20px 36px -14px #2a0f1ecc, inset 0 0 0 1px #fff;
-  opacity: clamp(0, calc((var(--p, 0) - 0.29) * 11), 1);
+  opacity: clamp(0, calc((var(--p, 0) - 0.44) * 12), 1);
   translate: -50% 0;
   animation: word-in 0.6s;
 }
@@ -2363,11 +2290,11 @@ html.dark .app-tag {
   background: linear-gradient(120deg, #35093a, #c2461f);
 }
 .app-tag-0 {
-  top: calc(var(--u) * 17);
-  left: calc(var(--u) * 50);
+  top: calc(var(--u) * 12);
+  left: calc(var(--u) * 52);
 }
 .app-tag-1 {
-  top: calc(var(--u) * 73);
+  top: calc(var(--u) * 67);
   left: calc(var(--u) * 74);
 }
 .app-say::before {
@@ -2866,37 +2793,28 @@ body:has(.site-player) .landing-foot {
     padding-inline: 20px;
   }
   /* From the top: the faces, the lantern, the piece of the mushaf, and what is said. */
-  .landing .piece {
+  .afloat {
+    --r: 5;
     z-index: 3;
-    bottom: calc(26px + 46px + 18px + min(9.6vw, 7svh) + 18px + env(safe-area-inset-bottom, 0px));
+    top: calc(var(--y, 58svh) + 1.9em);
     left: 50%;
-    gap: 4px;
-    width: min(100vw - 24px, 680px);
+    font-size: min(11.4vw, 5.6svh, 66px);
   }
-  .piece::before {
-    content: none;
+  .landing .afloat-told {
+    top: 2.1em;
+    width: calc(100vw - 32px);
   }
-  .piece-sheet {
-    min-width: min(100%, 420px);
-    padding: calc(var(--rim) + 16px) calc(var(--rim) + 10px) calc(var(--rim) + 6px);
-  }
-  .landing .piece-word > .arabic {
-    font-size: clamp(25px, min(7vw, 4.2svh), 40px);
-    line-height: 1.6;
-  }
-  .piece-word::before {
-    inset-inline: -3px;
-  }
-  .piece-en > span {
+  .afloat-told > span {
     display: none;
   }
-  .piece-en > i {
+  .afloat-told > i {
     display: inline;
   }
   .landing .scene-voices .say > p {
     display: none;
   }
   .landing .scene-voices .say > h2 {
+    margin-inline: -100px;
     margin-bottom: 18px;
     white-space: nowrap;
   }
@@ -2920,20 +2838,14 @@ body:has(.site-player) .landing-foot {
     left: 50%;
     height: calc(var(--u) * 102);
   }
-  .device-back {
+  .device-phone {
     top: 0;
-    left: calc(var(--u) * 53);
-    width: calc(var(--u) * 33);
-    transform: translate3d(calc((1 - var(--a)) * var(--k) * var(--u) * -20), calc(var(--u) * var(--k) * ((1 - var(--come)) * 90 + (1 - var(--a)) * 12)), 0) scale(calc(1 + (1 - var(--a)) * var(--k) * 0.2)) rotateZ(calc(var(--a) * 3deg));
-  }
-  .device-front {
-    --rise: 130;
-    top: calc(var(--u) * 2);
-    left: calc(var(--u) * 13);
-    width: calc(var(--u) * 33);
+    left: calc(var(--u) * 33);
+    width: calc(var(--u) * 34);
+    transform: translate3d(0, calc(var(--k) * var(--u) * ((1 - var(--come)) * 120 + (1 - var(--b)) * 14)), 0) scale(calc(1 + (1 - var(--b)) * var(--k) * 0.32)) rotateY(calc((1 - var(--a)) * var(--k) * 198deg)) rotateZ(calc((1 - var(--a)) * var(--k) * -3deg));
   }
   .device-duo {
-    --rise: 130;
+    --rise: 140;
     z-index: 1;
     top: calc(var(--u) * 42);
     left: calc(var(--u) * 9);
@@ -2959,6 +2871,9 @@ body:has(.site-player) .landing-foot {
   }
   [data-state="flat"] :is(.face, .orb) {
     --size: 60px;
+  }
+  [data-state="flat"] .orb {
+    translate: none;
   }
 }
 @media (max-aspect-ratio: 1/1) {
@@ -3011,6 +2926,12 @@ body:has(.site-player) .landing-foot {
 }
 /* On a phone that is not tall, a card has room for a small picture and for few words. */
 @media (max-width: 1023px) and (max-height: 760px) {
+  .afloat {
+    top: calc(var(--y, 58svh) + 1.45em);
+  }
+  .landing .afloat-told {
+    top: 1.8em;
+  }
   .landing .keep-say > p {
     display: none;
   }
@@ -3056,28 +2977,17 @@ body:has(.site-player) .landing-foot {
   .hifz-count > .hifz-wave {
     display: none;
   }
-  .landing .piece {
-    bottom: 12px;
-    gap: 5px;
-    width: 60vw;
+  .afloat {
+    top: calc(var(--y, 72svh) + 0.9em);
+    font-size: 28px;
   }
-  .piece-sheet {
-    min-width: min(300px, 100%);
-    padding: calc(var(--rim) + 12px) calc(var(--rim) + 10px) calc(var(--rim) + 3px);
-  }
-  .landing .piece-word > .arabic {
-    font-size: 23px;
-    line-height: 1.55;
-  }
-  .piece-word > small {
-    padding-top: 3px;
-  }
-  .piece-en > span,
+  .landing .afloat-told,
+  .afloat-told > span,
   .face-name,
   .app-tag {
     display: none;
   }
-  .piece-en > i {
+  .afloat-told > i {
     display: inline;
   }
   .keep {
@@ -3107,6 +3017,11 @@ body:has(.site-player) .landing-foot {
   .landing .keep-told > p {
     min-height: 0;
     font-size: 14px;
+  }
+  /* Its lower corner is out of sight. */
+  .keep-ground {
+    inset: 0 -20% -34% 30%;
+    mask-image: linear-gradient(90deg, transparent, #000 50%);
   }
   .keep-art {
     --tall: min(62svh, 380px);

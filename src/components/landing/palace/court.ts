@@ -161,6 +161,8 @@ export interface CourtCast {
   /** Told where the face of each voice floats in the window, how large it is and how much of it is there. */
   face: (voice: number, x: number, y: number, size: number, on: number, turn: number) => void;
   /** The same for what plays it. */
+/** Where the foot of the chosen lantern is, and how large a step is there. */
+  foot: (x: number, y: number, unit: number) => void;
   orb: (x: number, y: number, size: number, on: number) => void;
 }
 
@@ -458,6 +460,7 @@ export async function court(canvas: HTMLCanvasElement, cast: CourtCast) {
         return [((foot.x + 1) / 2) * wide, ((1 - foot.y) / 2) * high, unit] as const;
       };
       const drift = (seed: number, by: number) => (calm ? 0 : Math.sin(now * 0.55 + seed) * by);
+      cast.foot(...put(0, 0, 0.6, lamps[sel].group));
       if (tall) {
         // There is no room over the lanterns on a phone, so they stand in two rows under the bar, and the one that is chosen beside its lantern.
         const [small, large] = [Math.min(wide / 6.7, high * 0.07), Math.min(wide * 0.26, high * 0.125)];
