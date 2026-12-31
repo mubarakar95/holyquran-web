@@ -2,18 +2,13 @@ import * as THREE from "three";
 import { studio } from "@/components/journey/film/kit";
 import { clamp, ease, lerp, some } from "@/components/journey/film/time";
 import { book as mushaf } from "./book";
+import { bobs, BOOK, EYE, FOV, hovers, LOOK, opening, RAISED, SHUT, TALL, turns } from "./seat";
 import { MOST, clear, cloud, depths, drawn, GRID, picture, VERTEX, view, WIDE, type Drawn } from "./view";
 
 /* The palace over the clouds: see view.ts for how its pictures come to have depth. */
 
-/** Where the pictures were taken from: tools/palace/shape.ts. */
-const EYE = new THREE.Vector3(0, 2.7, 17);
-const LOOK = new THREE.Vector3(0, 3.35, 0);
-const { tan: TAN, up: UP, behind, sheet, turn: TURN } = view(EYE, LOOK, 40);
-/** The middle of the mushaf, which stands over the carved stand. */
-const BOOK = new THREE.Vector3(0, 2.62, 0);
-/** On a tall screen the picture is the lower part of it, with more sky over it. */
-const TALL = 0.72;
+const { up: UP, behind, sheet, turn: TURN } = view(EYE, LOOK, FOV);
+const TAN = Math.tan((FOV * Math.PI) / 360);
 
 const FAR = `varying vec2 v; uniform sampler2D map; uniform float time, night;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -49,9 +44,6 @@ void main() {
   gl_FragColor = vec4(texture2D(map, v + to).rgb, a);
 }`;
 
-/** How large the mushaf is before it opens, so that its cover is seen. */
-const SHUT = 1.42;
-
 export interface Cast {
   /** The site's Arabic lettering, and the words on the cover of the mushaf. */
   family: string;
@@ -61,6 +53,8 @@ export interface Cast {
   /** The title, in one line and in two, and its lettering. */
   title: string[];
   face: string;
+  /** Whether one comes to it from the film, which ends with the mushaf where it is here. */
+  met?: () => boolean;
 }
 
 export async function palace(canvas: HTMLCanvasElement, cast: Cast) {
@@ -269,20 +263,19 @@ export async function palace(canvas: HTMLCanvasElement, cast: Cast) {
       tall = camera.aspect < 1;
       // The gate's sides are out of view on a tall screen, so its top would hang there alone.
       share.value = tall ? 0 : 1;
-      if (tall) {
-        camera.fov = (Math.atan(TAN / TALL) * 360) / Math.PI;
-      } else camera.fov = (Math.atan((TAN * Math.min(1, WIDE / camera.aspect)) * 0.965) * 360) / Math.PI;
+      camera.fov = opening(camera.aspect);
       if (kept.a && was !== `${tall}${h < 700}`) write();
     },
 
     draw(p, come, now, x, y, past, calm) {
       time.value = now;
+      const near = cast.met?.() ? 1 : come;
       const k = calm ? 1 : Math.min(1, past * 3);
       sway.x += ((calm ? 0 : x) - sway.x) * k;
       sway.y += ((calm ? 0 : y) - sway.y) * k;
       const go = ease(0.04, 0.86, p);
       const open = ease(0.24, 0.7, p);
-      camera.position.set(EYE.x + sway.x * lerp(0.42, 0.3, go), lerp(EYE.y, 2.72, go) - sway.y * 0.16 + (calm ? 0 : Math.sin(now * 0.32) * 0.05), lerp(EYE.z, tall ? 8.4 : 6.6, go) - (1 - come) * 1.6);
+      camera.position.set(EYE.x + sway.x * lerp(0.42, 0.3, go), lerp(EYE.y, 2.72, go) - sway.y * 0.16 + (calm ? 0 : bobs(now)), lerp(EYE.z, tall ? 8.4 : 6.6, go) - (1 - near) * 1.6);
       spot.lerpVectors(LOOK, BOOK, go);
       spot.y += tall ? 0.15 * go : 0;
       camera.lookAt(spot.x + sway.x * 0.16, spot.y, spot.z);
@@ -294,7 +287,7 @@ export async function palace(canvas: HTMLCanvasElement, cast: Cast) {
 
       const said = ease(0.15, 0.95, come) * (1 - ease(0.2, 0.42, p));
       title.material.opacity = said;
-      title.position.copy(title.userData.at).addScaledVector(UP, (1 - ease(0, 1, come)) * -7 + go * 9);
+      title.position.copy(title.userData.at).addScaledVector(UP, (1 - ease(0, 1, come)) * (near > come ? -2.6 : -7) + go * 9);
 
       for (const { mesh, at, near, pace } of banks) {
         mesh.position.copy(at);
@@ -305,13 +298,13 @@ export async function palace(canvas: HTMLCanvasElement, cast: Cast) {
       }
       light.scale.x = 1 + Math.sin(now * 0.24) * 0.12;
 
-      const hover = calm ? 0 : Math.sin(now * 0.9) * 0.035;
+      const hover = calm ? 0 : hovers(now);
       book.group.position.copy(BOOK);
-      book.group.position.y += hover + (1 - come) * 0.5;
-      book.group.rotation.set(-0.06 - open * 0.1, (1 - open) * (0.34 + (calm ? 0 : Math.sin(now * 0.45) * 0.2)) + sway.x * 0.12, 0);
+      book.group.position.y += hover + (1 - near) * 0.5;
+      book.group.rotation.set(-0.06 - open * 0.1, (1 - open) * (calm ? 0.34 : turns(now)) + sway.x * 0.12, 0);
       // It grows as it opens, until its lines can be read.
       book.group.scale.setScalar(lerp(SHUT, tall ? 1.3 : 1.62 * Math.min(1, camera.aspect / 1.65), open));
-      book.group.position.y += lerp((SHUT - 1.24) * 0.75, tall ? 0.1 : 0.34, open);
+      book.group.position.y += lerp(RAISED, tall ? 0.1 : 0.34, open);
       book.update(open, lerp(0.05, night.value ? 0.6 : 0.68, open));
       aura.scale.setScalar(lerp(0.72, 1.3, open) * (1 + (calm ? 0 : Math.sin(now * 1.1) * 0.02)));
       aura.quaternion.copy(camera.quaternion);

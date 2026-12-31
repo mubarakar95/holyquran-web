@@ -9,6 +9,8 @@ interface Options<T extends Drawn> {
   full: boolean;
   /** Whether it is wanted yet. */
   wanted: boolean;
+  /** Whether it is only made ready, behind something, and is not to move yet. */
+  asleep?: boolean;
   /** Makes what is drawn. It should not change. */
   make: (canvas: HTMLCanvasElement, scene: HTMLElement) => Promise<T>;
   /** How far into the scene its second part begins. */
@@ -26,8 +28,10 @@ function drop(view: HTMLCanvasElement) {
 }
 
 /** Draws a scene of the palace while it can be seen, and tells how it stands. It is made as the page comes near it, and let go of when the page has left it. */
-export function useScene<T extends Drawn>({ scene, canvas, full, wanted, make, half }: Options<T>) {
+export function useScene<T extends Drawn>({ scene, canvas, full, wanted, asleep = false, make, half }: Options<T>) {
   const moves = useRef(full);
+  const sleeps = useRef(asleep);
+  const wake = useRef<(() => void) | null>(null);
   const live = useRef<T | null>(null);
   const [state, setState] = useState<"waits" | "live" | "flat">("waits");
   const inside = useInside(scene, half);
@@ -44,6 +48,10 @@ export function useScene<T extends Drawn>({ scene, canvas, full, wanted, make, h
   useEffect(() => {
     moves.current = full;
   }, [full]);
+  useEffect(() => {
+    sleeps.current = asleep;
+    if (!asleep) wake.current?.();
+  }, [asleep]);
 
   useEffect(() => {
     if (!wanted || !close) return;
@@ -58,17 +66,19 @@ export function useScene<T extends Drawn>({ scene, canvas, full, wanted, make, h
       if (gone || !it || !seen) return;
       const past = Math.min(0.05, (now - was) / 1000);
       was = now;
-      begun ||= now;
+      if (!sleeps.current) begun ||= now;
       const calm = !moves.current;
       const { top, height } = el.getBoundingClientRect();
       const to = Math.min(1, Math.max(0, -top / Math.max(1, height - window.innerHeight)));
       const still = calm && !wasFull && to === p && !it.busy?.();
       p = p < 0 || calm ? to : p + (to - p) * Math.min(1, past * 6);
       wasFull = !calm;
-      if (!still) it.draw(p, calm ? 1 : Math.min(1, (now - begun) / 2200), calm ? 0 : now / 1000, hand.x, hand.y, past, calm);
-      frame = requestAnimationFrame(draw);
+      if (!still) it.draw(p, calm ? 1 : begun ? Math.min(1, (now - begun) / 2200) : 0, calm ? 0 : now / 1000, hand.x, hand.y, past, calm);
+      // One picture of it is enough for the graphics card to have all that it needs.
+      if (!sleeps.current) frame = requestAnimationFrame(draw);
     };
     const soon = () => void (frame ||= requestAnimationFrame(draw));
+    wake.current = soon;
     const again = () => {
       p = -1;
       soon();
@@ -114,6 +124,7 @@ export function useScene<T extends Drawn>({ scene, canvas, full, wanted, make, h
     return () => {
       gone = true;
       live.current = null;
+      wake.current = null;
       cancelAnimationFrame(frame);
       for (const o of [eye, box, theme]) o.disconnect();
       window.removeEventListener("pointermove", point);

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, type PointerEvent as Press } from "react";
+import { useCallback, useEffect, useRef, useState, type PointerEvent as Press, type RefObject } from "react";
 import { Bead, IconButton } from "@/components/glass/kit";
 import Qalam from "@/components/glass/Qalam";
 import { useMotion } from "@/components/landing/motion";
@@ -14,7 +14,7 @@ import { inSurahHref, surahHref } from "@/lib/search";
 import { HOME } from "@/lib/site";
 import { SURAHS } from "@/lib/surahs";
 import type { Film } from "./film";
-import { clamp, CLOUDS, ease, END as CITY_END, PAGE, STANDS, STATIONS } from "./film/time";
+import { clamp, CLOUDS, DOOR, ease, END as CITY_END, PAGE, STANDS, STATIONS } from "./film/time";
 import Foot from "./Foot";
 import Gate from "./Gate";
 import Hold from "./Hold";
@@ -56,13 +56,16 @@ interface Props {
   opening: { name: string; ayahs: string[] }[];
   /**
    * Makes it the way into the page behind it, which the clouds open on instead
-   * of the city. Told as they begin to, and again when it is all gone.
+   * of the city. Told when the page is to be made ready, as the clouds begin to
+   * open, and again when they are gone. `whole` is whether the film ran to its end.
    */
-  onPage?: (gone: boolean) => void;
+  onPage?: (step: "near" | "parting" | "off", whole?: boolean) => void;
+  /** Whether the page behind it can be shown. */
+  ready?: RefObject<boolean>;
 }
 
 /** Why there is such a site, as a film that goes on as you scroll, and ends in a city that is the way into it. */
-export default function Journey({ pairs, cover, easy, opening, onPage }: Props) {
+export default function Journey({ pairs, cover, easy, opening, onPage, ready }: Props) {
   const bare = !!onPage;
   const END = bare ? PAGE : CITY_END;
   const router = useRouter();
@@ -104,8 +107,8 @@ export default function Journey({ pairs, cover, easy, opening, onPage }: Props) 
   }, [onPage]);
   const skip = () => {
     if (made.current) return void (parting.current = Math.max(0, parting.current));
-    told.current?.(false);
-    told.current?.(true);
+    told.current?.("parting");
+    told.current?.("off");
   };
 
   // The film: made once, and then drawn from where the ride has come to.
@@ -120,7 +123,7 @@ export default function Journey({ pairs, cover, easy, opening, onPage }: Props) 
     const quay = foot.current;
     const KNOTS = knots(END);
     const stands = STANDS.filter((s) => s <= END);
-    let parted = false;
+    let [parted, near, wait] = [false, false, 0];
     const slider = ruler.current!.querySelector("input")!;
     const trip = (going.current = ride(view, END));
     const boards = [...(signs.current?.querySelectorAll<HTMLElement>(".post") ?? [])].map((el) => ({ el, board: el.querySelector<HTMLElement>(".post-board")!, more: el.querySelector<HTMLElement>(".post-more")!, id: +el.dataset.id!, stem: 0 }));
@@ -192,16 +195,24 @@ export default function Journey({ pairs, cover, easy, opening, onPage }: Props) 
         }
       }
       if (bare) {
-        if (parting.current < 0 && t > END - 0.03 && !trip.veil) parting.current = 0;
-        if (parting.current >= 0) {
+        // The page is made while one stands before the last lantern, or as soon as it is asked for.
+        if (!near && (t > DOOR - 0.015 || parting.current >= 0)) {
+          near = true;
+          told.current?.("near");
+        }
+        const whole = t > END - 0.03;
+        if (parting.current < 0 && whole && !trip.veil) parting.current = 0;
+        if (parting.current >= 0 && !parted) wait += past;
+        if (parting.current >= 0 && (parted || ready?.current !== false || wait > 6)) {
           if (!parted) {
             parted = true;
             setAway(true);
-            told.current?.(false);
+            told.current?.("parting", whole);
           }
-          parting.current = Math.min(1, parting.current + past / (still ? 0.7 : 1.7));
+          parting.current = Math.min(1, parting.current + past / (still ? 0.7 : whole ? 2.6 : 1.3));
           view.style.setProperty("--parted", ease(0, 1, parting.current).toFixed(4));
-          if (parting.current === 1) return void told.current?.(true);
+          film.part = still ? 0 : parting.current;
+          if (parting.current === 1) return void told.current?.("off");
         }
       }
       if (signs.current) signs.current.style.opacity = trek ? (1 - ease(0, 0.35, trek.gone)).toFixed(2) : "";
@@ -271,8 +282,8 @@ export default function Journey({ pairs, cover, easy, opening, onPage }: Props) 
         trip.dispose();
         // The page behind it is all there is to show.
         if (bare) {
-          told.current?.(false);
-          return told.current?.(true);
+          told.current?.("parting");
+          return told.current?.("off");
         }
         for (const w of words) w.el.inert = false;
         setFlat(true);
@@ -304,7 +315,7 @@ export default function Journey({ pairs, cover, easy, opening, onPage }: Props) 
       made.current?.dispose();
       made.current = null;
     };
-  }, [cover, opening, router, bare, END]);
+  }, [cover, opening, router, bare, END, ready]);
 
   useEffect(() => {
     calm.current = !full;

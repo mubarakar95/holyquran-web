@@ -14,8 +14,10 @@ const HIGH = [[0, 3.44], [1.3, 3.2], [3.2, 4.4], [3.6, 4.4], [4.1, 3.3], [4.8, 2
 export const STARTS = { garden: 11.02, gallery: 25, library: 125, red: 139, lake: 158 } as const;
 /** The table of the stand, and how its mushaf is seen: from how near, and looking how far down. */
 export const REHAL = { z: -5.4, big: 1.55 };
-const NEAR = [[1, 8.4], [1.5, 5.4], [1.9, 3.7], [2.4, 2.75], [3.15, 2.3], [3.5, 2.7]] as const;
-const TIP = [[1, 0.06], [1.5, 0.3], [1.9, 0.56], [2.4, 0.9], [3.1, 0.98], [3.75, 0.42]] as const;
+const NEAR = [[1, 8.6], [1.5, 6.9], [1.9, 5.7], [2.4, 5.15], [3.15, 4.8], [3.5, 4.75]] as const;
+/** On a tall screen: close behind the doors first, and then back and up as it opens, for it is wide then. */
+const NEAR_TALL = [[1, 12.5], [1.5, 8.6], [1.9, 5.4], [2.3, 6.4], [2.7, 7.8], [3.15, 7.8], [3.5, 7.6]] as const;
+const TIP = [[1, 0.06], [1.5, 0.24], [1.9, 0.44], [2.4, 0.7], [3.1, 0.78], [3.75, 0.36]] as const;
 
 /** `start` is how far off it begins, and `low` how high the mushaf lies. */
 export function fly(t: number, { time, x, y, calm }: Moment, aspect: number, start: number, low: number) {
@@ -28,8 +30,9 @@ export function fly(t: number, { time, x, y, calm }: Moment, aspect: number, sta
   const fov = lerp(50, 57, slim * ease(1, 1.6, t)) + Math.max(fast * 7, rush * 9);
   const rise = between(14.15, 14.5, 14.75, 15.35, t);
   const over = between(1, 1.75, 3.15, 3.85, t);
-  const tip = through(TIP, t);
-  const near = through(NEAR, t) * lerp(1, 1.95, slim);
+  // On a tall screen it is looked at more from above, for the doors are behind you.
+  const tip = through(TIP, t) + slim * 0.2 * between(1.9, 2.4, 3.15, 3.75, t);
+  const near = lerp(through(NEAR, t), through(NEAR_TALL, t), slim);
   // Over the table it is as far as it stands from it.
   const far = lerp(through([[0, -start], [0.45, -start * 0.86], ...FAR], t), -(REHAL.z + near * Math.cos(tip)), over);
   return {
@@ -42,8 +45,8 @@ export function fly(t: number, { time, x, y, calm }: Moment, aspect: number, sta
 export type Pose = ReturnType<typeof fly>;
 
 /** Where the mushaf is as you look ahead, until you come to the lake: how far off, how high and how large. */
-const AWAY = [[3.2, 4.2], [3.6, 4.4], [4.1, 4.9], [4.8, 6], [5.5, 6.6], [6.5, 8], [8.3, 8], [8.8, 9.6], [9.4, 17], [9.9, 25], [10.8, 26], [11.3, 28], [12, 32]] as const;
+const AWAY = [[3.2, 5.9], [3.6, 6.1], [4.1, 6.2], [4.8, 6.4], [5.5, 6.8], [6.5, 7.6], [8, 6.6], [8.3, 6.2], [8.8, 6.8], [9.4, 13], [9.9, 16], [10.25, 9], [10.6, 6], [10.95, 7.4], [11.35, 12], [12, 30]] as const;
 /** Before the red halls it is low enough to go through the gate without touching the stone. */
-const UP = [[3.2, 0], [4.1, 0.1], [4.6, -0.2], [5.2, -0.1], [5.8, 1.8], [7.8, 1.8], [8.3, 2.1], [8.8, 2.1], [9.08, 2.3], [9.4, 4.1], [9.9, 5.4], [10.8, 5], [11.3, 3.6], [12, 3.4]] as const;
-const LARGE = [[3.2, 1.55], [4.1, 1.45], [8.3, 1.45], [9.4, 1.5], [9.9, 1.7], [10.8, 1.75], [11.3, 2.3], [12, 2.9]] as const;
+const UP = [[3.2, 0], [4.1, 0.1], [4.6, -0.4], [5.1, -0.35], [5.8, 1.8], [7.8, 1.8], [8.3, 2.1], [8.8, 2.1], [9.08, 2.3], [9.4, 3.7], [9.9, 4.4], [10.25, 3], [10.6, 1.9], [10.95, 2.15], [11.35, 2.4], [12, 3.4]] as const;
+const LARGE = [[3.2, 1.55], [4.1, 1.45], [7, 1.4], [8.2, 1.14], [8.9, 1.14], [9.4, 1.5], [9.9, 1.6], [10.6, 1.26], [10.95, 1.3], [11.35, 1.6], [12, 2.9]] as const;
 export const ahead = (t: number) => ({ away: through(AWAY, t), up: through(UP, t), large: through(LARGE, t) });

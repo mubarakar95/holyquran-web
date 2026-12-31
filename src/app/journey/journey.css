@@ -91,20 +91,20 @@ html.dark .journey[data-part="4"] .journey-shade {
   pointer-events: none;
 }
 .journey[data-away] .journey-view {
-  --edge: calc(var(--parted, 0) * 150vmax);
-  -webkit-mask-image: radial-gradient(circle at 50% 54%, transparent calc(var(--edge) - 46vmax), #000 var(--edge));
-  mask-image: radial-gradient(circle at 50% 54%, transparent calc(var(--edge) - 46vmax), #000 var(--edge));
+  /* The clouds thin out from the mushaf outward. It is in the same place behind them. */
+  --edge: calc(var(--parted, 0) * 190vmax);
+  -webkit-mask-image: radial-gradient(ellipse 100% 86% at 50% 56%, transparent calc(var(--edge) - 110vmax), #000 var(--edge));
+  mask-image: radial-gradient(ellipse 100% 86% at 50% 56%, transparent calc(var(--edge) - 110vmax), #000 var(--edge));
 }
-.journey[data-away] .journey-view > canvas {
-  transform: scale(calc(1 + var(--parted, 0) * 0.5));
+/* Its own bar and buttons are gone before those of the page are there. */
+.journey[data-away] .journey-view > :not(canvas, .journey-veil, .journey-shade) {
+  opacity: 0;
+  transition: opacity 0.35s;
 }
 .journey[data-away][data-motion="calm"] .journey-view {
   opacity: calc(1 - var(--parted, 0));
   -webkit-mask-image: none;
   mask-image: none;
-}
-.journey[data-away][data-motion="calm"] .journey-view > canvas {
-  transform: none;
 }
 
 /* --------------------------------------------------------------- the words */

@@ -1,11 +1,13 @@
 import * as THREE from "three";
 import { STARTS } from "./flight";
+import { drift, flowers } from "./flowers";
 import { grain } from "./grain";
 import { sky } from "./look";
 import type { Lettering } from "./mushaf";
 import { shore } from "./shore";
 import { stage, type Lens } from "./stage";
 import { BEHIND, CLOUDS, clamp, ease, END, lerp, palace, PLACES } from "./time";
+import { picture } from "@/components/landing/palace/view";
 import { way, type Moment } from "./way";
 import { worlds } from "./worlds";
 
@@ -48,7 +50,8 @@ export async function film(canvas: HTMLCanvasElement, cast: Cast, told: (share: 
   const lens = stage(renderer, small, noise);
   // The place that comes next is drawn here first, for it to be seen from this one.
   const beyond = new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, samples: 2 });
-  const [first, places] = await Promise.all([way(renderer, cast, small, beyond.texture), worlds(cast, beyond.texture, small)]);
+  const garden_ = { grown: flowers(), air: drift(small), stone: picture("way/arch") };
+  const [first, places] = await Promise.all([way(renderer, cast, small, beyond.texture, garden_), worlds(cast, beyond.texture, small, garden_)]);
   const { morning, sands, whispers } = places;
   for (const p of places.all) p.scene.environment = first.room;
   const other = { ...lens.lens, tint: new THREE.Color(), over: new THREE.Color(), sun: [0.5, 0.5] } as Lens;
@@ -64,6 +67,8 @@ export async function film(canvas: HTMLCanvasElement, cast: Cast, told: (share: 
   const it = {
     city: last ?? (NOWHERE as unknown as ReturnType<typeof shore>),
     calm: false,
+    /** How far the clouds have opened on the front page. */
+    part: 0,
     /** From 0, before the doors, to 1, when they have been told to open. */
     way: 0,
 
@@ -103,24 +108,25 @@ export async function film(canvas: HTMLCanvasElement, cast: Cast, told: (share: 
       /** The places that come after one another, each from where it begins on the way, and when its way out opens. */
       const stops = [
         { until: garden[0], next: 1 },
-        { until: garden[1], next: 2, world: morning, from: garden[0], far: STARTS.garden, opens: [4.22, 4.72] },
+        { until: garden[1], next: 2, world: morning, from: garden[0], far: STARTS.garden, opens: [4.1, 4.5] },
         { until: library[0], next: 3 },
-        { until: library[1], next: 4, world: sands, from: library[0], far: STARTS.library, opens: [8.72, 9.12] },
-        { until: red[1], next: 5, world: whispers, from: red[0], far: STARTS.red, opens: [10.55, 10.95] },
+        { until: library[1], next: 4, world: sands, from: library[0], far: STARTS.library, opens: [8.3, 8.45] },
+        { until: red[1], next: 5, world: whispers, from: red[0], far: STARTS.red, opens: [10.02, 10.4] },
         { until: Infinity, next: 0 },
       ] as const;
-      const at = stops.findIndex((s) => t < s.until);
+      // A little before one is in the opening, where it would be too near to be drawn.
+      const at = stops.findIndex((s) => t < s.until - 0.012);
       /** Draws up a place, as it is from where you are, with the mushaf in it. */
       const set = (i: number, to: Lens, far: boolean) => {
         const s = stops[i];
         if ("world" in s) {
           const { world } = s;
           world.update(clamp((t - s.from) / (s.until - s.from)), s.far - pose.far, i === at ? ease(s.opens[0], s.opens[1], t) : 0, now, pose, to);
-          first.carry(world.scene, world.camera, now);
+          first.carry(world.scene, world.camera, now, pose);
           return world;
         }
-        first.update(now, to, pose, far, i === at ? 0 : (i === 2 ? STARTS.gallery : STARTS.lake) - pose.far);
-        first.carry(null, first.camera, now);
+        first.update(now, to, pose, far, i === at ? 0 : (i === 2 ? STARTS.gallery : STARTS.lake) - pose.far, it.part);
+        first.carry(null, first.camera, now, pose, it.part);
         first.reflect();
         return first;
       };
@@ -129,9 +135,13 @@ export async function film(canvas: HTMLCanvasElement, cast: Cast, told: (share: 
       const seen = "world" in here ? t > here.opens[0] : at === 0 || (at === 2 && t > 7);
       if (seen) {
         const there = set(here.next, other, false);
+        // The mushaf is seen there once it has gone through.
+        const edge = [0, STARTS.garden, STARTS.gallery, STARTS.library, STARTS.red, STARTS.lake][here.next];
+        first.show(pose.far + pose.book.away > edge - 0.4);
         renderer.setRenderTarget(beyond);
         renderer.clear();
         renderer.render(there.scene, there.camera);
+        first.show(true);
       }
       const place = set(at, own, seen);
       // Its lens becomes that of the next as you go through, where everything is sharp.

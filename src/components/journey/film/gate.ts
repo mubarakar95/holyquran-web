@@ -84,44 +84,13 @@ void main() {
 // One floor goes over into the other.
 const THROUGH = /* glsl */ `varying vec4 at; varying float high; uniform sampler2D map; uniform float on; void main() { gl_FragColor = vec4(texture2D(map, clamp(at.xy / at.w * 0.5 + 0.5, 0.0, 1.0)).rgb, on * smoothstep(0.0, 0.7, high)); }`;
 
-/** The shape of a way through, which is as high as the arches of the gallery. */
-const opening = () => {
-  const s = new THREE.Shape();
-  const line = ARCHWAY.map(([x, y]) => [(MID - x) * AT, (FOOT - y) * AT]);
-  [...line.map(([x, y]) => [-x, y]).reverse(), ...line.slice(1)].forEach(([x, y], i) => (i ? s.lineTo(x, y) : s.moveTo(x, y)));
-  return s;
-};
-
-/** Another place, seen from this one. An `arch` of light stands by itself, and is not in a wall. */
-export function portal(map: THREE.Texture, arch = false) {
+/** Another place, seen from this one, for a gateway to stand before. */
+export function portal(map: THREE.Texture) {
   const own = { map: { value: map }, on: { value: 1 }, flip: { value: 1 } };
-  const shape = opening();
-  const mesh = new THREE.Mesh(arch ? new THREE.ShapeGeometry(shape) : new THREE.PlaneGeometry(8, 9).translate(0, 4.4, 0), new THREE.ShaderMaterial({ vertexShader: ON, fragmentShader: THROUGH, uniforms: own, transparent: true, side: THREE.DoubleSide }));
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(8, 9).translate(0, 4.4, 0), new THREE.ShaderMaterial({ vertexShader: ON, fragmentShader: THROUGH, uniforms: own, transparent: true, side: THREE.DoubleSide }));
   const group = new THREE.Group();
   group.add(mesh);
-  mesh.renderOrder = arch ? 2 : 1;
-  const rim = { colour: { value: new THREE.Color("#ffd9a0") }, on: own.on };
-  if (arch) {
-    // Its edge is light, which is soft on the outside.
-    const line = shape.getPoints();
-    const [place, far, index]: [number[], number[], number[]] = [[], [], []];
-    line.forEach((p, i) => {
-      const long = Math.hypot(p.x, p.y - 3.4) || 1;
-      for (const k of [-0.05, 0, 0.62]) {
-        place.push(p.x + (p.x / long) * k, p.y + ((p.y - 3.4) / long) * k, 0);
-        far.push(k < 0 ? 0 : k ? 0 : 1);
-      }
-      const n = i * 3;
-      if (i) for (const j of [0, 1]) index.push(n + j - 3, n + j - 2, n + j, n + j - 2, n + j + 1, n + j);
-    });
-    const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.Float32BufferAttribute(place, 3));
-    g.setAttribute("far", new THREE.Float32BufferAttribute(far, 1));
-    g.setIndex(index);
-    const light = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: rim, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, vertexShader: `attribute float far; varying float a; void main() { a = far; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`, fragmentShader: `varying float a; uniform vec3 colour; uniform float on; void main() { gl_FragColor = vec4(colour * 2.2 * a * a * on, 1.0); }` }));
-    light.renderOrder = 3;
-    group.add(light);
-  }
-  return { group, on: own.on, flip: own.flip, rim: rim.colour.value };
+  mesh.renderOrder = 1;
+  return { group, on: own.on, flip: own.flip };
 }
 export type Portal = ReturnType<typeof portal>;

@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { useLastRead } from "@/lib/reading";
 import { inSurahHref, surahHref } from "@/lib/search";
 import { SURAHS } from "@/lib/surahs";
@@ -16,20 +16,28 @@ const TITLE = ["The Quran,", "made easy."];
 interface Props {
   /** Whether the page moves. */
   full: boolean;
-  /** Whether the film is over, or on its way out. */
+  /** Whether it is to be made, which it is before the film is over. */
   shown: boolean;
+  /** Whether the film still lies over it. */
+  asleep: boolean;
+  /** Whether one comes to it from the end of the film. */
+  met: RefObject<boolean>;
+  onReady: () => void;
 }
 
 /** The first screen: a palace over the clouds, which the page goes into until it stands before an open mushaf. */
-export default function Front({ full, shown }: Props) {
+export default function Front({ full, shown, asleep, met, onReady }: Props) {
   const root = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLDivElement>(null);
   const make = useCallback(async (view: HTMLCanvasElement, scene: HTMLElement) => {
     const { palace } = await import("./palace/scene");
     const letters = (of: string) => getComputedStyle(scene.querySelector(of)!).fontFamily;
-    return palace(view, { family: letters(".arabic"), name: NAME, ayahs: AYAHS, title: TITLE, face: letters("h1") });
-  }, []);
-  const { state, inside } = useScene({ scene: root, canvas, full, wanted: shown, make, half: 0.42 });
+    return palace(view, { family: letters(".arabic"), name: NAME, ayahs: AYAHS, title: TITLE, face: letters("h1"), met: () => met.current });
+  }, [met]);
+  const { state, inside } = useScene({ scene: root, canvas, full, wanted: shown, asleep, make, half: 0.42 });
+  useEffect(() => {
+    if (state !== "waits") onReady();
+  }, [state, onReady]);
   const [at, setAt] = useState(0);
   const last = useLastRead();
   const runs = full && inside;

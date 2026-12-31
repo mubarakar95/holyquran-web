@@ -1,11 +1,12 @@
 import * as THREE from "three";
 import { cloud, picture } from "@/components/landing/palace/view";
-import { ahead, STARTS, type Pose } from "./flight";
-import { BROKEN, COMMON, portal, SEEN, wall } from "./gate";
+import { ahead, STARTS } from "./flight";
+import { ARCHWAY, BROKEN, COMMON, portal, SEEN, wall } from "./gate";
+import { AHEAD, glass } from "./glass";
 import { clear, drawing } from "./kit";
 import type { Lens } from "./stage";
 import { clamp, ease, lerp, some } from "./time";
-import type { Moment } from "./way";
+import type { Garden, Moment, Seen } from "./way";
 
 /*
  * The places on the way: a garden in the morning, a library that sand has come
@@ -66,17 +67,17 @@ void main() {
   float far = length(w - eye);
   gl_FragColor = vec4(mix(c, haze, 1.0 - exp(-far * thick)), 1.0);
 }`;
-const RUIN = /* glsl */ `
-varying vec2 v; varying vec3 w; varying float vDim; uniform sampler2D map; uniform vec3 eye; uniform float pulse;
+/** A gateway that comes out of the mist or the dark, with the light of what is behind it round its edge. */
+const GATEWAY = /* glsl */ `
+varying vec2 v; varying vec3 w; varying float vDim; uniform sampler2D map; uniform vec3 tone, back, haze, eye; uniform float on, ember, thick;
 ${COMMON}
 void main() {
-  vec4 c = texture2D(map, v); float a = clamp((c.a - 0.5) / max(fwidth(c.a), 0.0001) + 0.5, 0.0, 1.0); if (a < 0.02) discard;
+  vec4 c = texture2D(map, v); float a = clamp((c.a - 0.5) / max(fwidth(c.a), 0.0001) + 0.5, 0.0, 1.0) * smoothstep(0.0, 1.0, on * 1.9 - noise(w.xy * 0.7) * 0.6 - abs(w.x) * 0.03);
+  if (a < 0.02) discard;
   vec3 own = bright(c.rgb);
-  // There is fire in the cracks, and red light from beyond comes round the edge.
-  float ember = smoothstep(0.18, 0.5, own.r - own.g * 2.2);
-  float near = exp(-abs(length(vec2(w.x, w.y - 3.2)) - 2.6) * 0.75);
-  vec3 lit = own * (vec3(0.42, 0.24, 0.26) + vec3(2.3, 0.36, 0.22) * near * (0.8 + pulse)) * vDim + vec3(2.6, 0.32, 0.06) * ember * (0.6 + pulse);
-  gl_FragColor = vec4(mix(lit, vec3(0.09, 0.004, 0.006), 1.0 - exp(-length(w - eye) * 0.02)), a);
+  float near = exp(-abs(length(vec2(w.x, w.y - 3.4)) - 3.0) * 0.8);
+  vec3 lit = own * (tone + back * near * 2.0) * vDim + vec3(2.4, 0.3, 0.06) * smoothstep(0.18, 0.5, own.r - own.g * 2.2) * ember;
+  gl_FragColor = vec4(mix(lit, haze, max(1.0 - exp(-length(w - eye) * thick), 1.0 - on)), a);
 }`;
 /** Words that sand takes: they come away in grains, which fall. */
 const SANDED = /* glsl */ `
@@ -112,11 +113,14 @@ function motes(many: number, map: THREE.Texture, size: number, colour: string, a
   };
 }
 
+/** What stands at the way out of a place: whose stone it is, what light is on it, and the colours of its window. */
+interface Door { map: THREE.Texture; edge: number[][]; tone: [number, number, number]; back: [number, number, number]; ember?: number; tones: string[]; lead: string; shine: number }
+
 export interface World {
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
   /** `z` is how far into it you are, which is over nothing before you come to it, and `on` is how far its way out has opened. */
-  update(k: number, z: number, on: number, m: Moment, pose: Pose, lens: Lens): void;
+  update(k: number, z: number, on: number, m: Moment, pose: Seen, lens: Lens): void;
   dispose(): void;
 }
 
@@ -128,8 +132,8 @@ export interface WorldCast {
 }
 
 /** Every one of them, each with a way out on to what is drawn on `next`. */
-export async function worlds(cast: WorldCast, next: THREE.Texture, small: boolean) {
-  const [garden, library, red, ruin] = await Promise.all(["garden", "library", "red", "redgate"].map((n) => picture(`way/${n}`)));
+export async function worlds(cast: WorldCast, next: THREE.Texture, small: boolean, { grown, stone }: Garden) {
+  const [[garden, library, red, ruin], arch] = await Promise.all([Promise.all(["garden", "library", "red", "redgate"].map((n) => picture(`way/${n}`))), stone]);
   const glow = drawing(64, 64, (pen) => {
     const g = pen.createRadialGradient(32, 32, 0, 32, 32, 32);
     g.addColorStop(0, "rgba(255,255,255,1)");
@@ -140,7 +144,7 @@ export async function worlds(cast: WorldCast, next: THREE.Texture, small: boolea
   });
 
   /** What all of them have: the place, a camera, and a way out. */
-  const place = (map: THREE.Texture, shape: Shape, look: { haze: string; thick: number; light?: string; stir?: number; wide?: number; home?: number; dusk?: number; long: number }) => {
+  const place = (map: THREE.Texture, shape: Shape, door: Door, look: { haze: string; thick: number; light?: string; stir?: number; wide?: number; home?: number; dusk?: number; long: number }) => {
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(52, 1.6, 0.1, 200);
     const own = {
@@ -151,22 +155,35 @@ export async function worlds(cast: WorldCast, next: THREE.Texture, small: boolea
     mesh.position.z = -(look.home ?? 0);
     mesh.frustumCulled = false;
     scene.add(mesh);
-    const exit = portal(next, true);
-    scene.add(exit.group);
+    // Its way out is a gateway of stone, with a window in it that opens.
+    const exit = portal(next);
+    exit.group.position.z = -look.long - 0.02;
+    const skin = { map: { value: door.map }, tone: { value: new THREE.Color(...door.tone) }, back: { value: new THREE.Color(...door.back) }, haze: own.haze, eye: own.eye, on: { value: 0 }, ember: { value: door.ember ?? 0 }, thick: own.thick };
+    const gateway = new THREE.Mesh(wall(door.edge, 0, 0.98, 0.72, 1), new THREE.ShaderMaterial({ vertexShader: SEEN, fragmentShader: GATEWAY, uniforms: skin, transparent: true, side: THREE.DoubleSide }));
+    gateway.position.z = -look.long + 1;
+    const pane = glass(next, door.tones, door.lead, door.shine, small, door.edge);
+    pane.mesh.position.z = -look.long + 0.55;
+    const keep = new THREE.Vector3();
+    scene.add(exit.group, gateway, pane.mesh);
     return {
-      scene, camera, own, exit,
-      move(z: number, on: number, { time, calm }: Moment, pose: Pose) {
+      scene, camera, own, skin,
+      move(z: number, on: number, { time, calm }: Moment, pose: Seen) {
         own.time.value = calm ? 0 : time;
         camera.fov = pose.fov;
         camera.position.set(pose.x, pose.y, z);
         camera.rotation.set(...pose.turn);
         camera.updateProjectionMatrix();
         camera.updateMatrixWorld();
-        // It opens from a line of light.
-        exit.group.visible = on > 0;
-        exit.group.position.z = -look.long;
-        exit.group.scale.set(lerp(0.015, 1, on), lerp(0.7, 1, on), 1);
-        exit.on.value = ease(0, 0.25, on);
+        // First there is the gateway, and then what is in it.
+        const seen = ease(0.25, 0.75, on);
+        gateway.visible = on > 0;
+        exit.group.visible = seen > 0;
+        skin.on.value = ease(0, 0.8, on);
+        exit.on.value = seen;
+        const { away, height, size } = pose.book;
+        const tall = 2 * Math.tan((pose.fov * Math.PI) / 360) * away;
+        keep.set(0.5, 0.5 + height / tall, (size * 1.05) / tall);
+        pane.set(look.long - 0.55 > 0 ? AHEAD + away - (z + look.long - 0.55) : 0, Math.min(5, pose.y + height), seen, own.time.value, camera.aspect, keep);
       },
       aim(lens: Lens, set: Partial<Lens>) {
         Object.assign(lens, { focus: 12, soft: 0.3, bloom: 0.4, from: 0.85, rays: 0, bright: 1, colour: 1.05, vignette: 0.45, grain: 0.018, covered: 0, sandy: 0, fog: 0 }, set);
@@ -178,7 +195,7 @@ export async function worlds(cast: WorldCast, next: THREE.Texture, small: boolea
 
   // The garden: how it is to begin.
   const morning = (() => {
-    const it = place(garden, { level: 0.556, side: 6.1, vault: 9.6 }, { haze: "#ffdcae", thick: 0.006, stir: 0.6, wide: 1.1, light: "#fff6ea", home: -2.2, long: STARTS.gallery - STARTS.garden });
+    const it = place(garden, { level: 0.556, side: 6.1, vault: 9.6 }, { map: arch, edge: ARCHWAY, tone: [1.05, 0.92, 0.76], back: [0.5, 0.32, 0.2], tones: ["#ff8fa6", "#ffc46b", "#58b8a8", "#fff0d2", "#e0607e", "#8fd0c0"], lead: "#4a2a12", shine: 0.2 }, { haze: "#ffdcae", thick: 0.006, stir: 0.6, wide: 1.1, light: "#fff6ea", home: -2.2, long: STARTS.gallery - STARTS.garden });
     const petal = new THREE.Shape();
     petal.moveTo(0, -0.5);
     petal.bezierCurveTo(0.5, -0.3, 0.45, 0.35, 0.08, 0.5);
@@ -195,6 +212,8 @@ export async function worlds(cast: WorldCast, next: THREE.Texture, small: boolea
     it.scene.add(petals);
     const pollen = motes(small ? 60 : 120, glow, 0.07, "#ffd894");
     it.scene.add(pollen.points);
+    const roses = grown.climbing(-(STARTS.gallery - STARTS.garden) + 1, small ? 80 : 140);
+    it.scene.add(roses);
     const one = new THREE.Object3D();
     const world: World = {
       ...it,
@@ -211,6 +230,7 @@ export async function worlds(cast: WorldCast, next: THREE.Texture, small: boolea
           petals.setMatrixAt(i, one.matrix);
         }
         petals.instanceMatrix.needsUpdate = true;
+        roses.visible = it.skin.on.value > 0.75;
         pollen.set(it.camera.position, time, 0.12, 0.1);
         it.aim(lens, { focus: ahead(m.at).away, soft: 0.34, bloom: 0.5, rays: 0.42, sun: [0.5, 0.6], bright: 1.06, colour: 1.12, vignette: 0.28 });
       },
@@ -236,13 +256,13 @@ export async function worlds(cast: WorldCast, next: THREE.Texture, small: boolea
 
   // The library: what was learned, and what is left of it.
   const sands = (() => {
-    const it = place(library, { level: 0.602, side: 7.4, vault: 11.5 }, { haze: "#0b1322", thick: 0.004, light: "#e6ecff", home: -2, long: STARTS.red - STARTS.library });
+    const it = place(library, { level: 0.602, side: 7.4, vault: 11.5 }, { map: ruin, edge: BROKEN, tone: [0.5, 0.56, 0.78], back: [1.3, 0.14, 0.08], ember: 0.7, tones: ["#c01c1c", "#7d0d1a", "#e0432a", "#5a0f3a", "#ff7a3a"], lead: "#070308", shine: 0.1 }, { haze: "#0b1322", thick: 0.004, light: "#e6ecff", home: -2, long: STARTS.red - STARTS.library });
     const words = cast.once.map((text, i) => {
       const own = { map: { value: said(text, 150) }, on: { value: 0 }, gone: { value: 0 } };
       const mesh = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 0.934), new THREE.ShaderMaterial({ vertexShader: PLAIN, fragmentShader: SANDED, uniforms: own, transparent: true, depthWrite: false }));
       mesh.renderOrder = 6;
       it.scene.add(mesh);
-      return { mesh, own, side: i % 2 ? 1 : -1, z: -12.4 - i * 0.9, y: [3.9, 2.4, 5.5, 4.3, 2.5][i % 5] };
+      return { mesh, own, side: i % 2 ? 1 : -1, z: -9 - i * 0.65, y: [3.9, 2.4, 5.5, 4.3, 2.5][i % 5] };
     });
     // Sand comes down from the vault in thin falls.
     const falls = Array.from({ length: 5 }, (_, i) => {
@@ -262,17 +282,17 @@ export async function worlds(cast: WorldCast, next: THREE.Texture, small: boolea
         it.move(z, on, m, pose);
         const slim = clamp((1.5 - it.camera.aspect) / 1.05);
         for (const [i, w] of words.entries()) {
-          const come = 0.2 + i * 0.06;
+          // There is room for only three of them on a phone, and they go sooner.
+          const come = lerp(0.2, 0.12, slim) + i * 0.06;
           w.own.on.value = ease(come, come + 0.1, k) * 0.95;
           w.own.gone.value = ease(come + 0.08, come + 0.3, k);
-          w.mesh.visible = w.own.on.value > 0 && w.own.gone.value < 1;
-          w.mesh.position.set(w.side * lerp(3.3, 0.7, slim), lerp(w.y, 2.35 - (i % 3) * 0.8, slim) + 0.15 - w.own.gone.value * 0.4, w.z);
+          w.mesh.visible = w.own.on.value > 0 && w.own.gone.value < 1 && (slim < 0.4 || i < 3);
+          w.mesh.position.set(w.side * lerp(3.3, 0.7, slim), lerp(w.y, 2.35 - (i % 3) * 0.8, slim) + 0.15 - w.own.gone.value * 0.4, lerp(w.z, -11.4 - i * 0.2, slim));
           w.mesh.rotation.y = -w.side * lerp(0.35, 0.1, slim);
-          w.mesh.scale.setScalar(lerp(0.92, 0.6, slim));
+          w.mesh.scale.setScalar(lerp(0.92, 0.52, slim));
         }
         for (const f of falls) f.lookAt(it.camera.position.x, f.position.y, it.camera.position.z);
         dust.set(it.camera.position, m.calm ? 0 : m.time, -0.35, 0.25);
-        it.exit.rim.set("#ff5a35");
         it.aim(lens, { focus: 10, soft: 0.3, bloom: 0.46, rays: 0.34, sun: [0.5, 0.86], bright: 1.3, colour: lerp(1.05, 0.7, ease(0.2, 0.9, k)), vignette: 0.62 });
       },
       dispose: () => clear(it.scene),
@@ -283,11 +303,7 @@ export async function worlds(cast: WorldCast, next: THREE.Texture, small: boolea
   // The red halls, where there is nobody, and something whispers all the same.
   const whispers = (() => {
     const HOME = 5;
-    const it = place(red, { level: 0.603, side: 4.9, vault: 7.6 }, { haze: "#3a0303", thick: 0.004, stir: 0.45, wide: 6, light: "#ffffff", home: HOME, dusk: 0.94, long: STARTS.lake - STARTS.red });
-    const own = { map: { value: ruin }, eye: { value: it.camera.position }, pulse: it.own.pulse };
-    const gate = new THREE.Mesh(wall(BROKEN, 0, 0.9, 0.7), new THREE.ShaderMaterial({ vertexShader: SEEN, fragmentShader: RUIN, uniforms: own, alphaToCoverage: true, side: THREE.DoubleSide }));
-    gate.position.z = -6.2;
-    it.scene.add(gate);
+    const it = place(red, { level: 0.603, side: 4.9, vault: 7.6 }, { map: arch, edge: ARCHWAY, tone: [0.42, 0.075, 0.06], back: [0.03, 0.07, 0.3], tones: ["#2b55c8", "#3f8be0", "#7fd0ea", "#4a3fb0", "#ffd28a"], lead: "#060414", shine: 0.2 }, { haze: "#3a0303", thick: 0.004, stir: 0.45, wide: 6, light: "#ffffff", home: HOME, dusk: 0.94, long: STARTS.lake - STARTS.red });
     const smokes = Array.from({ length: small ? 9 : 16 }, (_, i) => {
       const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 1), new THREE.MeshBasicMaterial({ map: cloud(i * 37 + 5), color: i % 2 ? "#5c0805" : "#060001", transparent: true, depthWrite: false }));
       mesh.renderOrder = 5;
@@ -350,7 +366,6 @@ export async function worlds(cast: WorldCast, next: THREE.Texture, small: boolea
           mesh.material.opacity = ease(0.6, 3, away) * ease(deep, deep - 4, away) * lerp(0.3, 0.6, press);
         }
         embers.set(it.camera.position, time, 0.7, 0.35);
-        it.exit.rim.set("#b9ccff");
         it.aim(lens, { focus: 9, soft: 0.34, bloom: 0.5 + pulse * 0.25, from: 0.75, rays: 0.26, sun: [0.5, 0.52], bright: 1.24 + pulse * 0.16, colour: 1.14, vignette: lerp(0.7, 1.05, press), grain: 0.035 });
       },
       dispose: () => clear(it.scene),

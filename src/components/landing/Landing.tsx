@@ -56,9 +56,14 @@ interface Props {
 export default function Landing({ words, easy, pair, pairs, cover, heard, said, opening }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const [full, setFull] = useMotion();
-  const [film, setFilm] = useState<"on" | "parting" | "off">("on");
+  const [film, setFilm] = useState<"on" | "near" | "parting" | "off">("on");
+  /** Whether what is under the film can be seen yet. */
+  const seen = film === "parting" || film === "off";
+  const ready = useRef(false);
+  const met = useRef(false);
+  const onReady = useCallback(() => void (ready.current = true), []);
   useTracks(root, full);
-  const at = useHeard(root, film !== "on");
+  const at = useHeard(root, seen);
 
   useEffect(() => {
     // The film leaves this as it was when it goes, so it is asked for again then.
@@ -68,9 +73,10 @@ export default function Landing({ words, easy, pair, pairs, cover, heard, said, 
     };
   }, [full, film]);
 
-  const onPage = useCallback((gone: boolean) => {
-    setFilm(gone ? "off" : "parting");
-    if (!gone) return;
+  const onPage = useCallback((step: "near" | "parting" | "off", whole = false) => {
+    if (step === "parting") met.current = whole;
+    setFilm(step);
+    if (step !== "off") return;
     try {
       sessionStorage.setItem(SEEN, "1");
     } catch {}
@@ -96,6 +102,7 @@ export default function Landing({ words, easy, pair, pairs, cover, heard, said, 
     if (document.documentElement.dataset.film === "off") setFilm("off"); // eslint-disable-line react-hooks/set-state-in-effect
   }, []);
   const again = () => {
+    ready.current = met.current = false;
     window.scrollTo(0, 0);
     delete document.documentElement.dataset.film;
     setFilm("on");
@@ -103,26 +110,26 @@ export default function Landing({ words, easy, pair, pairs, cover, heard, said, 
 
   return (
     <>
-      {film !== "off" && <div className="film-over"><Journey pairs={pairs} cover={cover} easy={easy} opening={opening} onPage={onPage} /></div>}
-      <div ref={root} id="top" className="landing" data-at={at} inert={film === "on"} data-shown={film !== "on" || undefined} data-motion={full ? "full" : "calm"} style={auraStyle("clay")}>
+      {film !== "off" && <div className="film-over"><Journey pairs={pairs} cover={cover} easy={easy} opening={opening} onPage={onPage} ready={ready} /></div>}
+      <div ref={root} id="top" className="landing" data-at={at} inert={!seen} data-shown={seen || undefined} data-motion={full ? "full" : "calm"} style={auraStyle("clay")}>
         <Bar at={at} />
 
         <main>
-          <Front full={full} shown={film !== "on"} />
+          <Front full={full} shown={film !== "on"} asleep={!seen} met={met} onReady={onReady} />
 
-          <Parts beside={heard["17:1"]} fatihah={opening[0].ayahs} full={full} shown={film !== "on"} />
+          <Parts beside={heard["17:1"]} fatihah={opening[0].ayahs} full={full} shown={seen} />
 
-          <Hifz said={said} word={{ arabic: words[1].arabic, means: "with" }} full={full} shown={film !== "on"} />
+          <Hifz said={said} word={{ arabic: words[1].arabic, means: "with" }} full={full} shown={seen} />
 
-          <Voices ayahs={heard} full={full} shown={film !== "on"} />
+          <Voices ayahs={heard} full={full} shown={seen} />
 
-          <Words words={words} full={full} shown={film !== "on"} />
+          <Words words={words} full={full} shown={seen} />
 
-          <Twins pair={pair} pairs={pairs} full={full} shown={film !== "on"} />
+          <Twins pair={pair} pairs={pairs} full={full} shown={seen} />
 
-          <App full={full} shown={film !== "on"} />
+          <App full={full} shown={seen} />
 
-          <End full={full} shown={film !== "on"}>
+          <End full={full} shown={seen}>
             <div className="night-in">
               <div className="night-know">
                 <h2>Good to know</h2>

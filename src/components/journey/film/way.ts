@@ -2,13 +2,15 @@ import * as THREE from "three";
 import { book } from "@/components/landing/palace/book";
 import { glazed, pierced } from "@/components/landing/palace/lantern";
 import { AYAHS, NAME } from "@/components/landing/palace/name";
+import { opening, seated } from "@/components/landing/palace/seat";
 import { cloud, picture } from "@/components/landing/palace/view";
 import { ahead as before, fly, REHAL, STARTS, type Pose } from "./flight";
 import { ARCHWAY, AT, COMMON, DOORWAY, HALF, MID, portal, SEEN, STEP, wall } from "./gate";
+import type { drift, Flowers } from "./flowers";
 import { clear, drawing, studio } from "./kit";
 import type { Lens } from "./stage";
 import { CUP, rehal } from "./rehal";
-import { between, clamp, ease, lerp, some, through } from "./time";
+import { between, clamp, ease, lerp, PLACES, some, through } from "./time";
 
 /*
  * The palace of the front page, on the way to it: in by its doors to a mushaf
@@ -197,11 +199,15 @@ export interface WayCast {
   notes: string[];
   /** How much there is to learn. */
   much: [string, string][];
+  /** Whether it ends in the clouds, before the front page. */
+  bare?: boolean;
 }
+/** What grows and what blows about in all of the places. */
+export interface Garden { grown: Flowers; air: ReturnType<typeof drift>; stone: Promise<THREE.Texture> }
 
 /** `next` is where the place after this one is drawn. */
-export async function way(renderer: THREE.WebGLRenderer, cast: WayCast, small: boolean, next: THREE.Texture) {
-  const [doors, leaf, arch, across, mushaf, stand_] = await Promise.all([picture("way/wall"), picture("way/leaf"), picture("way/arch"), picture("lake/night-far"), book(cast.family, NAME, AYAHS, CUP), rehal()]);
+export async function way(renderer: THREE.WebGLRenderer, cast: WayCast, small: boolean, next: THREE.Texture, { grown, air, stone: cut }: Garden) {
+  const [doors, leaf, arch, across, mushaf, stand_, tree, bush] = await Promise.all([picture("way/wall"), picture("way/leaf"), cut, picture("lake/night-far"), book(cast.family, NAME, AYAHS, CUP), rehal(), picture("way/tree"), picture("way/roses")]);
   const scene = new THREE.Scene();
   /** All that is seen again in the floor. */
   const all = new THREE.Group();
@@ -336,6 +342,38 @@ export async function way(renderer: THREE.WebGLRenderer, cast: WayCast, small: b
   sparks.frustumCulled = false;
   sparks.renderOrder = 5;
   company.add(sparks);
+  company.add(air.group);
+  // Roses on the table, and up the first arch, which the garden is behind.
+  const [tx, ty] = [1.72, 0.81 * REHAL.big];
+  const bed = grown.roses([[-tx, 1.42], [tx, 1.42], [-tx - 0.15, -1.3], [tx + 0.15, -1.3]].flatMap(([x, z], i) => grown.heap(x, ty, REHAL.z + z, 0.42, small ? 9 : 14, 0.34, i * 17)), 3);
+  all.add(bed, grown.climbing(ARCHES[0], small ? 70 : 120));
+  // And on the ones after it, fewer and fewer.
+  const vines = [1, 2, 3].map((i) => grown.climbing(ARCHES[i], (small ? 60 : 96) - i * 20, 1, 1 - i * 0.16));
+  all.add(...vines);
+  // Orange trees and roses stand between the pillars.
+  for (const map of [tree, bush]) map.colorSpace = THREE.SRGBColorSpace;
+  const cutout = (map: THREE.Texture) => new THREE.MeshBasicMaterial({ map, transparent: true, alphaTest: 0.04, side: THREE.DoubleSide });
+  const [wood_, bushes] = [cutout(tree), cutout(bush)];
+  const trough = new THREE.BoxGeometry(2.7, 0.62, 0.5).translate(0, 0.31, 0);
+  const cuts = trough.attributes.uv;
+  for (let i = 0; i < cuts.count; i++) cuts.setXY(i, 0.03 + cuts.getX(i) * 0.16, 0.5 + cuts.getY(i) * 0.05);
+  const carved = new THREE.MeshBasicMaterial({ map: arch });
+  const plants = [-8.3, ...ARCHES.slice(1, 9).map((z) => z + 3.4)].flatMap((z, i) => [-1, 1].flatMap((way) => {
+    const one = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 3.84).translate(0, 1.9, 0), wood_);
+    one.position.set(way * (i ? 3.75 : 4.6), 0, z);
+    const low = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 2.06).translate(0, 0.98, 0), bushes);
+    low.position.set(way * (i ? 3.5 : 3.9), 0, z + (i ? 1.7 : 1.1));
+    // The taller end of a bed is by the wall.
+    low.scale.x = way;
+    // They grow in a trough of the same stone.
+    const box = new THREE.Mesh(trough, carved);
+    box.position.set(low.position.x, 0, low.position.z + 0.2);
+    for (const m of [one, low, box]) {
+      m.renderOrder = 2;
+      all.add(m);
+    }
+    return [one, low, box];
+  }));
   // What shows between the doors before they open.
   const seam = new THREE.Mesh(new THREE.PlaneGeometry(1, 7.4), new THREE.MeshBasicMaterial({ map: halo, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
   seam.position.set(0, 3.5, -0.2);
@@ -372,6 +410,11 @@ export async function way(renderer: THREE.WebGLRenderer, cast: WayCast, small: b
     mesh.setColorAt(0, new THREE.Color());
     all.add(mesh);
   }
+  const lotuses = grown.lotuses(Array.from({ length: small ? 18 : 34 }, (_, i) => {
+    const [a, b, c] = [some(i * 2.9 + 6), some(i * 4.3 + 2), some(i * 7.1 + 5)];
+    return { x: (i % 2 ? 1 : -1) * lerp(1.7, 6 + a * 13, b), z: -117 - a ** 1.4 * 52, big: lerp(0.75, 1.25, c) };
+  }));
+  all.add(lotuses);
   // Four of the same stand in the hall, round the table.
   const four = new THREE.Group();
   for (const [x, z] of [[-2.7, -4], [2.7, -4], [-2.9, -7.4], [2.9, -7.4]]) {
@@ -453,6 +496,7 @@ export async function way(renderer: THREE.WebGLRenderer, cast: WayCast, small: b
     for (const part of PARTS) now[part].copy(one.set(from[part])).lerp(two.set(to[part]), k);
   };
   let [height_, room_] = [900, 0.84];
+  const [last, lastTurn] = [new THREE.Vector3(), new THREE.Quaternion()];
   const stand = new THREE.Object3D();
   const [turnTo, euler, spot] = [new THREE.Quaternion(), new THREE.Euler(), new THREE.Vector3()];
   const tint = new THREE.Color();
@@ -487,11 +531,24 @@ export async function way(renderer: THREE.WebGLRenderer, cast: WayCast, small: b
       // At first it stands as far off as the wall can fill the window.
       const slim = clamp((1.5 - camera.aspect) / 1.05);
       const start = lerp(Math.min(9.7, (HALF * 1.95) / (2 * Math.tan((25 * Math.PI) / 180) * camera.aspect)), 12.2, slim);
-      return fly(m.at, m, camera.aspect, start, stand_.top * REHAL.big + 0.42);
+      const pose = fly(m.at, m, camera.aspect, start, stand_.top * REHAL.big + 0.42);
+      // Before the front page it is seen as wide as there.
+      if (cast.bare) pose.fov = lerp(pose.fov, opening(camera.aspect), ease(14.4, 15.6, m.at));
+      const { away, up, large } = before(m.at);
+      const size = large * lerp(1, 0.88, slim) * lerp(0.84, 1, clamp((height_ - 390) / 250));
+      // It is never behind the bar.
+      const under = away * Math.tan((pose.fov * Math.PI) / 360) * room_ - size * 0.86;
+      return { ...pose, book: { away, size, height: lerp(up, Math.min(up, under), ease(4.2, 5, m.at)) } };
+    },
+
+    /** Whether the mushaf is seen. It is only in the place where it is, and not in one that it has yet to come to. */
+    show(on: boolean) {
+      for (const o of [mushaf.group, sparks]) o.visible = on;
+      if (!on) aura.visible = false;
     },
 
     /** Puts the mushaf into a place, before the camera there. It is the same one in all of them, and is seen in the same way. */
-    carry(to: THREE.Scene | null, eye: THREE.PerspectiveCamera, { at: film, t, time, x, calm }: Moment) {
+    carry(to: THREE.Scene | null, eye: THREE.PerspectiveCamera, { at: film, t, time, x, calm }: Moment, pose: Seen, part = 0) {
       const live = calm ? 0 : 1;
       const slim = clamp((1.5 - eye.aspect) / 1.05);
       if (company.parent !== (to ?? all)) (to ?? all).add(company);
@@ -499,15 +556,12 @@ export async function way(renderer: THREE.WebGLRenderer, cast: WayCast, small: b
       const up = ease(3.2, 3.85, film);
       const wide_ = ease(1.72, 2.62, film) * (1 - ease(3.22, 3.7, film));
       const turned = (1 - ease(1.15, 2, film)) * 0.95;
-      const { away, up: high, large } = before(film);
+      const { away, height } = pose.book;
       const g = mushaf.group;
       const float = Math.sin(time * 0.9) * 0.05 * live;
       turnTo.setFromEuler(euler.set(-0.06, 0.34 + Math.sin(time * 0.45) * 0.2 * live + ease(6, 7.8, film) * Math.PI * 2 + x * 0.1, 0));
       g.quaternion.copy(eye.quaternion).multiply(turnTo);
-      let size = large * lerp(1, 0.88, slim) * lerp(0.84, 1, clamp((height_ - 390) / 250));
-      // It is never behind the bar.
-      const under = away * Math.tan((eye.fov * Math.PI) / 360) * room_ - size * 0.86;
-      const height = lerp(high, Math.min(high, under), ease(4.2, 5, film));
+      let { size } = pose.book;
       g.position.set(Math.sin(time * 0.5) * 0.04 * live, height + float, -away).applyQuaternion(eye.quaternion).add(eye.position);
       if (up < 1) {
         const lies = (stand_.top + 0.075 + (1 - wide_) * 0.22) * REHAL.big;
@@ -523,8 +577,17 @@ export async function way(renderer: THREE.WebGLRenderer, cast: WayCast, small: b
         g.quaternion.slerp(turnTo.setFromEuler(euler.set(-0.06, 0.34 + Math.sin(time * 0.45) * 0.2 * live + x * 0.1, 0)), own);
         size = lerp(size, lerp(1.5, 1.35, slim) * lerp(1, 2.6, 1 - ease(10.6, 11.6, t)) * lerp(1, 0.8, ease(11.7, 12.5, t) * slim), own);
       }
+      // At the last it goes ahead, to where it stands on the front page.
+      const seat_ = cast.bare ? ease(14.35, 15.7, film) : 0;
+      if (seat_) {
+        const its = seated(eye.aspect, performance.now() / 1000, calm, last, lastTurn);
+        g.position.lerp(last.applyQuaternion(eye.quaternion).add(eye.position), seat_);
+        g.quaternion.slerp(lastTurn.premultiply(eye.quaternion), seat_);
+        size = lerp(size, its.size, seat_);
+      }
       g.scale.setScalar(size);
       mushaf.update(wide_, lerp(0.05, dark ? 0.6 : 0.66, wide_));
+      air.set(eye.position, pose.far, time * live, Math.max(between(1.2, 1.9, 3.9, 4.4, film) * 0.5, between(3.9, 4.5, 6.1, 7.2, film) * 0.9, cast.bare ? ease(14.5, 15.1, film) * (1 - part) * 0.6 : 0), [PLACES.garden[1], PLACES.library[1], PLACES.red[1]].reduce((n, at) => Math.max(n, between(at - 0.45, at - 0.12, at + 0.2, at + 0.85, film)), 0) * live);
       const lost = between(8.1, 9.7, 10.55, 11.1, t);
       const { x: bx, y: by, z: bz } = g.position;
       aura.position.set(bx, by, bz - 0.5 * size);
@@ -561,7 +624,7 @@ export async function way(renderer: THREE.WebGLRenderer, cast: WayCast, small: b
     },
 
     /** `far` is whether there is another place to be seen through its arch, and `from` how far this one still is, if it is seen from another. */
-    update({ at: film, t, time, share, calm }: Moment, lens: Lens, pose: Pose, far = false, from = 0) {
+    update({ at: film, t, time, share, calm }: Moment, lens: Lens, pose: Pose, far = false, from = 0, part = 0) {
       light.time.value = time;
       hour(t);
       const { slim } = pose;
@@ -588,6 +651,12 @@ export async function way(renderer: THREE.WebGLRenderer, cast: WayCast, small: b
 
       const early = film < 4.1;
       seat.visible = four.visible = risen.visible = early;
+      bed.visible = early;
+      vines.forEach((v, i) => (v.visible = t < 7.8 && z > ARCHES[i + 1]));
+      for (const m of plants) m.visible = t < 7.8 && z > m.position.z && m.position.z > z - 60;
+      wood_.color.copy(now.shade).lerp(now.sun, 0.62).multiplyScalar(lerp(1.15, 0.9, ease(3.9, 4.6, t)));
+      bushes.color.copy(wood_.color);
+      carved.color.copy(wood_.color).multiplyScalar(0.62);
       seat.rotation.y = (1 - ease(1.15, 2, t)) * 0.95;
       risen.material.uniforms.on.value = between(1.85, 2.4, 3.15, 3.5, t) * 0.55;
       const lost = between(8.1, 9.7, 10.55, 11.1, t);
@@ -634,6 +703,7 @@ export async function way(renderer: THREE.WebGLRenderer, cast: WayCast, small: b
       // The lanterns go out, one after another. The first that is lit lights all the others.
       const water = t > 6.2 && t < 12.9;
       lake.visible = t > 5.6 && t < 11.75;
+      lotuses.visible = t > 6.2 && t < 11.75;
       shore.visible = water && t < 11.9;
       shore.material.uniforms.on.value = ease(7, 7.7, t) * (1 - ease(11.3, 11.8, t)) * lerp(1, 0.4, lost);
       for (const mesh of [...lanterns, glows]) mesh.visible = water;
@@ -669,10 +739,12 @@ export async function way(renderer: THREE.WebGLRenderer, cast: WayCast, small: b
       for (const { mesh, through_, x: at, pace } of banks) {
         mesh.visible = over > 0;
         const far = camera.position.z - mesh.position.z;
-        mesh.position.x = at + Math.sin(time * 0.06 * pace + at) * 3 * live;
+        mesh.position.x = at + Math.sin(time * 0.06 * pace + at) * 3 * live + Math.sign(at) * part * part * 46;
         mesh.quaternion.copy(camera.quaternion);
         mesh.material.color.copy(now.low).lerp(tint.set(dark ? "#8f9ac6" : "#ffffff"), 0.6).multiplyScalar(dark ? 0.55 : 1.12);
         mesh.material.opacity = over * (through_ ? 0.55 : dark ? 0.75 : 0.95) * clamp((far - 2) / 5);
+        // None comes between you and the mushaf as it goes to its place.
+        if (cast.bare && far < 21) mesh.material.opacity *= 1 - ease(14.5, 15.1, film);
       }
 
       const at = dust.geometry.attributes.position as THREE.BufferAttribute;
@@ -709,7 +781,7 @@ export async function way(renderer: THREE.WebGLRenderer, cast: WayCast, small: b
     reflect() {
       const flat = floor.visible || lake.visible;
       if (!flat) return;
-      const hidden = [floor, lake, aura, sparks, risen, ...(lake.visible && !gallery.visible ? [mushaf.group] : []), ...shafts, dust, ...banks.map((b) => b.mesh)].filter((m) => m.visible);
+      const hidden = [floor, lake, aura, sparks, air.group, risen, ...(lake.visible && !gallery.visible ? [mushaf.group] : []), ...shafts, dust, ...banks.map((b) => b.mesh)].filter((m) => m.visible);
       for (const m of hidden) m.visible = false;
       all.scale.y = ahead.flip.value = -1;
       renderer.setRenderTarget(mirror);
@@ -724,8 +796,10 @@ export async function way(renderer: THREE.WebGLRenderer, cast: WayCast, small: b
     dispose() {
       clear(scene);
       for (const m of [...lanterns, glows, gallery]) m.dispose();
-      for (const o of [doors, leaf, arch, across, mirror, room, shaft, halo]) o.dispose();
+      for (const o of [doors, leaf, arch, tree, bush, across, mirror, room, shaft, halo]) o.dispose();
     },
   };
 }
+/** Where you are, and where the mushaf is from there. */
+export type Seen = Pose & { book: { away: number; size: number; height: number } };
 export type Way = Awaited<ReturnType<typeof way>>;
