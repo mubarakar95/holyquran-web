@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { studio } from "@/components/journey/film/kit";
 import { clamp, ease, lerp, some } from "@/components/journey/film/time";
 import { book as mushaf } from "./book";
-import { MOST, clear, depths, drawn, GRID, picture, VERTEX, view, WIDE, type Drawn } from "./view";
+import { MOST, clear, cloud, depths, drawn, GRID, picture, VERTEX, view, WIDE, type Drawn } from "./view";
 
 /* The palace over the clouds: see view.ts for how its pictures come to have depth. */
 
@@ -48,22 +48,6 @@ void main() {
   float a = dot(texture2D(masks, v + to).rgb, part) * share;
   gl_FragColor = vec4(texture2D(map, v + to).rgb, a);
 }`;
-
-/** A soft bank of cloud, which is many puffs. */
-const cloud = (seed: number) =>
-  drawn(512, 256, (pen) => {
-    for (let i = 0; i < 46; i++) {
-      const [a, b, c] = [some(seed + i), some(seed + i * 3.1), some(seed + i * 7.7)];
-      const x = 256 + (a - 0.5) * 330;
-      const y = 150 - (1 - Math.abs(a - 0.5) * 2) * b * 70;
-      const r = 26 + c * 52;
-      const puff = pen.createRadialGradient(x, y, 0, x, y, r);
-      puff.addColorStop(0, "rgba(255,255,255,.2)");
-      puff.addColorStop(1, "rgba(255,255,255,0)");
-      pen.fillStyle = puff;
-      pen.fillRect(x - r, y - r, r * 2, r * 2);
-    }
-  });
 
 /** How large the mushaf is before it opens, so that its cover is seen. */
 const SHUT = 1.42;

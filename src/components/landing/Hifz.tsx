@@ -199,34 +199,34 @@ export default function Hifz({ said: spoken, word, full, shown }: { said: string
             <Go href="/demo">Try the hifz app</Go>
           </div>
           <div ref={rail} className="keep-rail" tabIndex={inside ? 0 : -1} role="group" aria-label="What the hifz app does">
-            <Card tone="ember" place="palace" title="A little every day" text="A lesson is a few ayahs, half a page at most. You choose how many a day.">
+            <Card tone="ember" title="A little every day" text="A lesson is a few ayahs, half a page at most. You choose how many a day.">
               <Lesson n={0} />
             </Card>
-            <Card tone="plum" place="garden" title="New, recent, older" text="Three strands, as a hifz teacher keeps them: sabaq, sabqi and manzil.">
+            <Card tone="plum" title="New, recent, older" text="Three strands, as a hifz teacher keeps them: sabaq, sabqi and manzil.">
               {LESSONS.map((l, i) => <Lesson key={l.kind} n={i} />)}
             </Card>
-            <Card tone="teal" place="court" title="Recite, and be heard" text="Each word is checked as you say it. A slip is marked right where it happens.">
+            <Card tone="teal" title="Recite, and be heard" text="Each word is checked as you say it. A slip is marked right where it happens.">
               <span className="keep-recite">
                 <span lang="ar" dir="rtl" className="arabic">{spoken.join(" ").split(" ").map((w, i) => <span key={i} style={{ "--i": i } as CSSProperties} data-slip={i === 5 || undefined}>{w} </span>)}</span>
                 <span className="hifz-wave">{Array.from({ length: 21 }, (_, i) => <i key={i} style={{ animationDelay: `${-(i * 7) % 11 * 0.13}s` }} />)}</span>
               </span>
             </Card>
-            <Card tone="dusk" place="terrace" title="A plan with an end" text="A surah, a juz or the whole Quran, and the day you would finish at your pace.">
+            <Card tone="dusk" title="A plan with an end" text="A surah, a juz or the whole Quran, and the day you would finish at your pace.">
               {near && <Screen of="plan" />}
             </Card>
-            <Card tone="rose" place="arches" title="Go over it again" text="Hear an ayah as many times as you need, from ten reciters, as slowly as you like.">
+            <Card tone="rose" title="Go over it again" text="Hear an ayah as many times as you need, from ten reciters, as slowly as you like.">
               <span className="keep-again">
                 {[0, 1, 2, 3].map((i) => <i key={i} style={{ "--i": i } as CSSProperties} />)}
                 <DotNumber text="7" height={74} /><b>times</b>
               </span>
             </Card>
-            <Card tone="night" place="lake" title="A path to walk" text="Surah by surah, from the last four, where most people begin.">
+            <Card tone="night" title="A path to walk" text="Surah by surah, from the last four, where most people begin.">
               {near && <Screen of="path" />}
             </Card>
-            <Card tone="plum" place="hall" title="Test yourself" text="Cards and a quiz for the words of the Quran, until you know them on sight.">
+            <Card tone="orchid" title="Test yourself" text="Cards and a quiz for the words of the Quran, until you know them on sight.">
               <span className="keep-flip"><span><span lang="ar" dir="rtl" className="arabic">{word.arabic}</span><b>{word.means}</b></span></span>
             </Card>
-            <Card tone="ember" place="school" title="See it grow" text="Every ayah you hold is counted, and every day that you came back.">
+            <Card tone="amber" title="See it grow" text="Every ayah you hold is counted, and every day that you came back.">
               {near && <Screen of="hifz" from="/landing/hifz/lessons" />}
             </Card>
           </div>
@@ -265,16 +265,12 @@ function Screen({ of, from = `/landing/app/${of}` }: { of: string; from?: string
   );
 }
 
-/** Where the cards look out on: every part of the palace that this page goes through. */
-const both = (of: string, by = "/") => ["day", "night"].map((t) => `/landing/${of}${by}${t}.webp`);
-const PLACES = { palace: ["/landing/palace/day-palace.webp", "/landing/palace/night-palace.webp"], garden: both("garden", "-"), court: both("court"), terrace: both("terrace"), arches: both("arches"), lake: ["/landing/lake/night.webp"], hall: both("hall"), school: both("school") };
-
-/** One thing that the app does, before a view of the palace. */
-function Card({ tone, place, title, text, children }: { tone: "ember" | "plum" | "teal" | "dusk" | "rose" | "night"; place: keyof typeof PLACES; title: string; text: string; children: ReactNode }) {
+/** One thing that the app does, before a scene in the colour that it has. */
+function Card({ tone, title, text, children }: { tone: "ember" | "plum" | "teal" | "dusk" | "rose" | "night" | "orchid" | "amber"; title: string; text: string; children: ReactNode }) {
   return (
     <article className="keep-card" data-tone={tone}>
       <span aria-hidden className="keep-ground">
-        {PLACES[place].map((src, i, all) => <Image key={src} src={src} alt="" fill sizes="(max-height: 619px) 700px, 900px" className={all.length > 1 ? (i ? "by-night" : "by-day") : undefined} draggable={false} />)}
+        <Image src={`/landing/keep/${tone}.webp`} alt="" fill sizes="(max-height: 619px) 60vw, 480px" draggable={false} />
       </span>
       <span aria-hidden className="keep-art">{children}</span>
       <div className="keep-told"><h3>{title}</h3><p>{text}</p></div>

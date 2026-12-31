@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useLastRead } from "@/lib/reading";
 import { inSurahHref, surahHref } from "@/lib/search";
 import { SURAHS } from "@/lib/surahs";
+import { AYAHS, NAME } from "./palace/name";
 import { useScene } from "./palace/useScene";
 import Phone, { SCREENS } from "./Phone";
 import { Go } from "./Say";
@@ -12,11 +13,6 @@ import { Go } from "./Say";
 /** How long each screen stays on the phone. */
 const STAYS = 3400;
 const TITLE = ["The Quran,", "made easy."];
-/** What is on the cover of the mushaf. */
-const NAME = ["القرآن", "الكريم"];
-/** Al-Waqi'ah 77 and 78, from public/quran-text.json, over the name and under it. */
-const AYAHS = ["إِنَّهُۥ لَقُرۡءَانٞ كَرِيمٞ", "فِي كِتَٰبٖ مَّكۡنُونٖ"];
-
 interface Props {
   /** Whether the page moves. */
   full: boolean;

@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { lerp } from "@/components/journey/film/time";
+import { lerp, some } from "@/components/journey/film/time";
 
 /*
  * The pictures of the palace were made from a plain model of it, and
@@ -74,6 +74,22 @@ export function drawn(w: number, h: number, draw: (pen: CanvasRenderingContext2D
   draw(canvas.getContext("2d")!);
   return new THREE.CanvasTexture(canvas);
 }
+
+/** A soft bank of cloud, which is many puffs. */
+export const cloud = (seed: number) =>
+  drawn(512, 256, (pen) => {
+    for (let i = 0; i < 46; i++) {
+      const [a, b, c] = [some(seed + i), some(seed + i * 3.1), some(seed + i * 7.7)];
+      const x = 256 + (a - 0.5) * 330;
+      const y = 150 - (1 - Math.abs(a - 0.5) * 2) * b * 70;
+      const r = 26 + c * 52;
+      const puff = pen.createRadialGradient(x, y, 0, x, y, r);
+      puff.addColorStop(0, "rgba(255,255,255,.2)");
+      puff.addColorStop(1, "rgba(255,255,255,0)");
+      pen.fillStyle = puff;
+      pen.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+  });
 
 /** Lets go of everything in a scene. */
 export function clear(scene: THREE.Scene) {

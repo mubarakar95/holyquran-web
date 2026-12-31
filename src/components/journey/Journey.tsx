@@ -26,6 +26,8 @@ import Words, { Letters, Pair } from "./Words";
 /** In the address of one who has reached the city, for coming back to it to be coming back to it. */
 const CITY = "#city";
 const LAST = STATIONS.length - 1;
+/** How much there is of it, as the mushaf of Madinah counts it. */
+const MUCH: [string, string][] = [["6,236", "ayahs"], ["604", "pages"], ["30", "juz"]];
 const NOTES = ["Tomorrow, in shaa Allah.", "After the exams.", "When work slows down.", "This weekend, for sure.", "Next Ramadan.", "I knew this page once."];
 
 /** Where the rosettes of the thread are: as far from each other as they can be, with the city itself at its end. */
@@ -152,12 +154,11 @@ export default function Journey({ pairs, cover, easy, opening, onPage }: Props) 
       before = time;
       const still = (film.calm = calm.current);
       if (trip.open && film.way < 1) {
-        // The mist clears, and what is behind it goes white.
-        film.way = Math.min(1, film.way + past / (still ? 0.7 : 1.25));
-        if (film.way === 1) {
-          trip.travel(1.2, 4.2);
-          setGate(false);
-        }
+        // What is over the doors goes, and they open.
+        if (!film.way) trip.travel(2.35, 7);
+        film.way = Math.min(1, film.way + past / 0.6);
+        trip.step(past, still);
+        if (film.way === 1) setGate(false);
       } else if (trip.open) trip.step(past, still);
       const t = trip.now;
       let [scene, hidden] = [t, trip.veil];
@@ -170,7 +171,7 @@ export default function Journey({ pairs, cover, easy, opening, onPage }: Props) 
         hidden = Math.max(hidden, fade);
       } else {
         stand = -1;
-        hidden = Math.max(hidden, ease(CLOUDS - 0.06, CLOUDS, t) * (1 - ease(CLOUDS + 0.04, CLOUDS + 0.55, t)));
+        if (!bare) hidden = Math.max(hidden, ease(CLOUDS - 0.06, CLOUDS, t) * (1 - ease(CLOUDS + 0.04, CLOUDS + 0.55, t)));
       }
       const trek = leaving.current;
       if (trek) {
@@ -247,7 +248,7 @@ export default function Journey({ pairs, cover, easy, opening, onPage }: Props) 
     };
     const family = getComputedStyle(view.querySelector(".arabic")!).fontFamily;
     import("./film")
-      .then(({ film }) => film(canvas.current!, { family, cover, opening, notes: NOTES, bare }, (n) => !gone && setShare(n)))
+      .then(({ film }) => film(canvas.current!, { family, face: getComputedStyle(document.body).fontFamily, cover, opening, notes: NOTES, much: MUCH, bare }, (n) => !gone && setShare(n)))
       .then((film) => {
         if (gone) return film.dispose();
         made.current = film;
@@ -380,22 +381,21 @@ export default function Journey({ pairs, cover, easy, opening, onPage }: Props) 
         <div className="journey-veil" aria-hidden style={{ opacity: 0 }} />
 
         <Main className="journey-words">
-          <Words from={0.04} to={0.98} at="middle"><Pair first="You" then="meant" /></Words>
-          <Words from={1.16} to={2.3} at="high-left"><Pair first="to" then="finish" /></Words>
-          <Words from={1.42} to={2.3} at="low-right"><Pair first="the" then="Quran" /></Words>
-          <Words from={3} to={3.86} at="high-middle"><h2 className="great"><Letters text="All of it." /></h2></Words>
+          <Words from={0.55} to={1.5} at="middle"><Pair first="You" then="meant" /></Words>
+          <Words from={2} to={3.02} at="high-left"><Pair first="to" then="finish" /></Words>
+          <Words from={2.2} to={3.02} at="low-right"><Pair first="the" then="Quran" /></Words>
+          <Words from={3.2} to={3.95} at="high-middle"><h2 className="great"><Letters text="All of it." /></h2></Words>
 
-          <Words from={4.44} to={4.92} at="left" pale><h2 className="great"><Letters text="But" /></h2></Words>
-          <Words from={4.96} to={5.52} at="middle" pale><Pair first="the days" then="fill up." /></Words>
+          <Words from={4.25} to={4.8} at="middle"><h2 className="great"><Letters text="But" /></h2></Words>
+          <Words from={4.86} to={5.5} at="middle"><Pair first="the days" then="fill up." /></Words>
 
-          <Words from={7.72} to={8.72} at="high-left" pale><Pair first="and what" then="you learned" /></Words>
-          <Words from={8.78} to={9.4} at="middle" pale><Pair first="slips" then="away." /></Words>
-          <Words from={9.46} to={10.12} at="high-left" pale><Pair first="and that is" then="why" /></Words>
-          <Words from={9.62} to={10.12} at="low-right" pale><Pair first="we made" then="this." /></Words>
+          <Words from={7.72} to={8.72} at="high-left"><Pair first="and what" then="you learned" /></Words>
+          <Words from={8.78} to={9.4} at="high-middle"><Pair first="slips" then="away." /></Words>
+          <Words from={9.46} to={10.2} at="high-middle"><Pair first="And that is why" then="we made this." /></Words>
 
-          <Words from={bare ? 11.5 : 11.62} to={bare ? 12.58 : 12.5} at="middle"><h2 className="great" data-long=""><Letters text="Introducing" /></h2></Words>
+          <Words from={bare ? 11.5 : 11.62} to={bare ? 12.58 : 12.5} at={bare ? "high-middle" : "middle"} own={!bare} ink={bare}><h2 className="great" data-long=""><Letters text="Introducing" /></h2></Words>
           {!bare && <>
-          <Words from={12.56} to={13.62} at="middle">
+          <Words own from={12.56} to={13.62} at="middle">
             <Pair as="h1" first="The Quran," then="made easy." />
             <div className="journey-ayah">
               <p lang="ar" className="arabic">{easy.arabic}</p>
@@ -408,14 +408,14 @@ export default function Journey({ pairs, cover, easy, opening, onPage }: Props) 
               </span>
             </div>
           </Words>
-          <Words from={13.68} to={14.52} at="middle">
+          <Words own from={13.68} to={14.52} at="middle">
             <h2 className="steps">
               {["Read it.", "Hear it.", "Keep it."].map((line, i) => <span key={line} className="great"><Letters text={line} at={i * 8} of={24} /></span>)}
             </h2>
           </Words>
-          <Words from={14.6} to={15.4} at="high-left"><Pair first="come" then="back," /></Words>
-          <Words from={14.78} to={15.4} at="low-right"><Pair first="and it" then="stays." /></Words>
-          <Words from={15.75} to={END} at="city">
+          <Words own from={14.6} to={15.4} at="high-left"><Pair first="come" then="back," /></Words>
+          <Words own from={14.78} to={15.4} at="low-right"><Pair first="and it" then="stays." /></Words>
+          <Words own from={15.75} to={END} at="city">
             <h2>Now, where to?</h2>
             <p><span className="by-mouse">Press a building to go in, or drag to look around.</span><span className="by-touch">Touch a building to go in, or swipe across to look around.</span></p>
           </Words>
@@ -454,14 +454,14 @@ export default function Journey({ pairs, cover, easy, opening, onPage }: Props) 
             </nav>
           )}
           <div className="glass">
-            <Link href={go.href} className="journey-go">{go.label}</Link>
+            {!bare && <Link href={go.href} className="journey-go">{go.label}</Link>}
             {bare ? <button type="button" className="journey-skip" onClick={skip}>Skip the film</button> : <IconButton icon={menu ? "close" : "more"} label={menu ? "Close the menu" : "More places"} aria-expanded={menu} onClick={() => setMenu(!menu)} />}
           </div>
         </div>
 
         {!bare && <Foot ref={foot} on={footed || flat} pairs={pairs} full={full} onMotion={setFull} onBack={() => going.current?.raise(false)} onAgain={() => going.current?.seek(0)} />}
 
-        {gate && <Gate share={share} full={full} quiet={quiet} onOpen={enter} onSkip={bare ? skip : undefined} onMotion={setFull} onWipe={(...at) => made.current?.wipe(...at)} />}
+        {gate && <Gate share={share} full={full} quiet={quiet} onOpen={enter} onSkip={bare ? skip : undefined} onMotion={setFull} />}
       </div>
     </div>
   );

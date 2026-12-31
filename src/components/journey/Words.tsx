@@ -20,14 +20,16 @@ interface Props {
   from: number;
   to: number;
   at: string;
-  /** Pale words are for where it is dark, whatever the light of the site. */
-  pale?: boolean;
+  /** Whether they are over the city, which has a lettering of its own. */
+  own?: boolean;
+  /** Whether they are over the clouds, where the ink is that of the theme. */
+  ink?: boolean;
   children: ReactNode;
 }
 
 /** Words over the film, from one moment of it to another. */
-export default function Words({ from, to, at, pale, children }: Props) {
-  return <section className={`say say-${at}`} data-from={from} data-to={to} data-pale={pale || undefined}>{children}</section>;
+export default function Words({ from, to, at, own, ink, children }: Props) {
+  return <section className={`film-say film-say-${at}`} data-from={from} data-to={to} data-pale={!own || undefined} data-ink={ink || undefined}>{children}</section>;
 }
 
 /** A small word with a great one hung from it. */

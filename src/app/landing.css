@@ -1241,6 +1241,16 @@ html.dark .hifz-page [data-now] {
   --deep: #41102f;
   --light: #ffd0a0;
 }
+.keep-card[data-tone="orchid"] {
+  --high: #8a4f7d;
+  --deep: #2b1030;
+  --light: #ffc09a;
+}
+.keep-card[data-tone="amber"] {
+  --high: #c9803f;
+  --deep: #3d0f1c;
+  --light: #ffd58c;
+}
 .keep-card[data-tone="night"] {
   --high: #27488f;
   --deep: #0b1238;
@@ -1258,17 +1268,20 @@ html.dark .keep-card {
   box-shadow: inset 0 0 0 1.5px #f3c67c8c, inset 0 1px 0 #fff6;
   pointer-events: none;
 }
-/* A part of the palace behind each. It goes by more slowly than its card, so it is seen as through a window. */
+/* Each has a scene of its own. It goes by more slowly than its card, so it is seen as through a window. */
 .keep-ground {
   position: absolute;
-  inset: 0 -16% 18%;
+  inset: 0 -9%;
   z-index: -1;
-  mask-image: linear-gradient(#000 56%, transparent 97%);
-  translate: calc(var(--d, 0) * var(--k) * -12%) 0;
-  scale: 1.04;
+  mask-image: linear-gradient(#000 52%, #0009 66%, transparent 80%);
+  translate: calc(var(--d, 0) * var(--k) * -7%) 0;
 }
 .keep-ground > img {
   object-fit: cover;
+  object-position: 50% 0;
+}
+html.dark .keep-ground {
+  opacity: 0.86;
 }
 .keep-told {
   position: relative;
@@ -3020,8 +3033,11 @@ body:has(.site-player) .landing-foot {
   }
   /* Its lower corner is out of sight. */
   .keep-ground {
-    inset: 0 -20% -34% 30%;
+    inset: 0 -4% 0 34%;
     mask-image: linear-gradient(90deg, transparent, #000 50%);
+  }
+  .keep-ground > img {
+    object-position: 50% 26%;
   }
   .keep-art {
     --tall: min(62svh, 380px);

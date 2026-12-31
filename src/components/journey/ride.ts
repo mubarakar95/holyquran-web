@@ -134,12 +134,10 @@ export function ride(view: HTMLElement, END = CITY) {
       if (it.down) it.share = Math.min(1, it.share + past / (calm ? 0.7 : SECONDS));
       else if (idle > 0.7) it.share = Math.max(0, it.share - past / 1.4);
       if (it.share < 1) return;
-      const first = !it.passed;
       it.passed++;
       it.down = false;
       // Where there is no city, the way through the clouds is the last of it.
-      if (first) it.travel(4.86, 2.4);
-      else if (END < CITY) it.travel(END, 6.8);
+      if (END < CITY) it.travel(END, 6.8);
       else it.travel(12, 5.2);
     },
 
