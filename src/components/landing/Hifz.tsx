@@ -8,26 +8,40 @@ import LivePage from "./LivePage";
 import type { Drawn } from "./palace/view";
 import { useNear, useScene } from "./palace/useScene";
 import Say from "./Say";
+import { sound } from "./sound";
 
 /** The page that most people begin with, and how many words are on it. */
 const PAGE = 604;
-/** The screens of the app itself, in public/landing/hifz. */
-const SCREENS = [["plan", "Set your plan"], ["today", "Learn today’s lesson"], ["path", "See how far you are"]] as const;
-const THEMES = ["light", "creme", "dark"];
+/** The three strands of a day of hifz, as the app has them. */
+const STRANDS = [["New", "Learned today"], ["Recent", "Still settling"], ["Older", "Held, and gone over"]] as const;
 /** How long a word takes to say, and how long the whole page is looked at. */
 const [WORD, REST] = [430, 2600];
 /** The word that is slipped on, to be seen put right. */
 const SLIP = "113:4:2";
 
 /** The school. The words of a page go, and come back as they are said from memory. Then a lamp is lit for every juz. */
-export default function Hifz({ full, shown }: { full: boolean; shown: boolean }) {
+export default function Hifz({ ayahs, full, shown }: { ayahs: string[]; full: boolean; shown: boolean }) {
   const root = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const page = useRef<HTMLDivElement>(null);
+  const strands = useRef<(HTMLDivElement | null)[]>([]);
   const near = useNear(root);
   const [ready, setReady] = useState(false);
   const [said, setSaid] = useState(0);
-  const make = useCallback(async (view: HTMLCanvasElement): Promise<Drawn> => (await import("./palace/lamps")).lamps(view), []);
+  const make = useCallback(async (view: HTMLCanvasElement): Promise<Drawn> => {
+    const { lamps } = await import("./palace/lamps");
+    return lamps(view, {
+      loud: () => sound.level(),
+      strand: (i, x, y, unit, on) => {
+        const el = strands.current[i];
+        if (!el) return;
+        el.style.setProperty("--x", `${x.toFixed(1)}px`);
+        el.style.setProperty("--y", `${y.toFixed(1)}px`);
+        el.style.setProperty("--unit", `${unit.toFixed(1)}px`);
+        el.style.setProperty("--own", on.toFixed(3));
+      },
+    });
+  }, []);
   const { state, inside } = useScene({ scene: root, canvas, full, wanted: shown && near, make, half: 0.56 });
 
   useEffect(() => {
@@ -92,7 +106,7 @@ export default function Hifz({ full, shown }: { full: boolean; shown: boolean })
   }, [ready, full]);
 
   return (
-    <section ref={root} className="scene scene-hifz" data-track data-state={state}>
+    <section ref={root} className="scene scene-hifz" data-place="school" data-track data-state={state}>
       <div className="scene-view">
         {/* By day and by night. The one that the theme hides is never loaded. */}
         {["day", "night"].map((t) => <Image key={t} src={`/landing/school/${t}.webp`} alt="" fill sizes="100vw" loading={near ? "eager" : "lazy"} className={`front-still by-${t}`} draggable={false} />)}
@@ -115,16 +129,17 @@ export default function Hifz({ full, shown }: { full: boolean; shown: boolean })
           <b>words from memory</b>
         </div>}
 
-        <div aria-hidden className="hifz-app">
-          {SCREENS.map(([name, label], i) => (
-            <figure key={name} style={{ "--i": i } as React.CSSProperties}>
-              <span>{THEMES.map((t) => <Image key={t} src={`/landing/hifz/${name}-${t}.webp`} alt="" fill sizes="320px" className={`in-${t}`} draggable={false} />)}</span>
-              <figcaption>{label}</figcaption>
-            </figure>
+        <div className="strands">
+          {STRANDS.map(([name, told], i) => (
+            <div key={name} ref={(el) => void (strands.current[i] = el)} className="strand" style={{ "--i": i } as React.CSSProperties}>
+              <span className="strand-head"><i aria-hidden /><b>{name}</b></span>
+              <span lang="ar" dir="rtl" className="arabic">{ayahs[i]}</span>
+              <small>{told}</small>
+            </div>
           ))}
         </div>
         <Say title={<>Keep what <br />you learn.</>} href="/demo" go="Try the hifz app" inert={!inside}>
-          Choose a surah, a juz or the whole Quran. Each day has something new, something recent and something older, so nothing fades.
+          What is learned fades, unless it is gone over. So each day brings something new, something recent and something older, at the time you would begin to lose it.
         </Say>
       </div>
     </section>

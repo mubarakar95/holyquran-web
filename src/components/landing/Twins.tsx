@@ -31,7 +31,7 @@ export default function Twins({ pair, pairs, full, shown }: Props) {
   const { state, inside } = useScene({ scene: root, canvas, full, wanted: shown && near, make, half: 0.22 });
 
   return (
-    <section ref={root} className="scene scene-twins" data-track data-state={state}>
+    <section ref={root} className="scene scene-twins" data-place="arches" data-track data-state={state}>
       <div className="scene-view">
         {/* By day and by night. The one that the theme hides is never loaded. */}
         {["day", "night"].map((t) => <Image key={t} src={`/landing/arches/${t}.webp`} alt="" fill sizes="100vw" loading={near ? "eager" : "lazy"} className={`front-still by-${t}`} draggable={false} />)}

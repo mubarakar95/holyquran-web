@@ -11,6 +11,18 @@ export const metadata: Metadata = {
   alternates: { canonical: "/about" },
 };
 
+/** Whose photograph it is, who made it, under what licence, and its file at Wikimedia Commons. */
+const FACES = [
+  ["Mishary Rashid Alafasy", "given by the reciter", "CC BY-SA 4.0", "Mishary Rashid Alafasy portrait brown background.jpg"],
+  ["Abdurrahman As-Sudais", "Prime Minister’s Office of India", "GODL-India", "Abdul-Rahman Al-Sudais (Cropped, 2011).jpg"],
+  ["Ali Al-Hudaify", "Km. Jahiruddin Md. Babur", "CC BY-SA 4.0", "Huthaify.jpg"],
+  ["Mahmoud Khalil Al-Husary", "Zubairkhan1", "public domain", "Hussary.jpg"],
+  ["Mohamed Siddiq El-Minshawi", "photographer not known", "public domain", "Elminshwey.jpg"],
+  ["Ahmed ibn Ali al-Ajamy", "أحمد زين", "CC BY-SA 3.0", "Ahmad bin Ali Al-Ajmi.png"],
+  ["Saud Ash-Shuraim", "Vice President’s Secretariat of India", "GODL-India", "The IMAM of Holy Mosque in Makka Al Mukarramah, Saudi Arabia, Sheikh Dr. Saud Bin Ibrahem Al Shuraim meeting the Vice President, Shri Mohd. Hamid Ansari, in New Delhi on March 03, 2012 (cropped).jpg"],
+  ["Abdullah Al-Matrood", "author not known", "CC BY-SA 4.0", "Abdullah Al Matroud.jpg"],
+] as const;
+
 export default function AboutPage() {
   return (
     <>
@@ -40,9 +52,14 @@ export default function AboutPage() {
         {RECITERS.map((r) => <li key={r.id}>{r.name}</li>)}
       </ul>
       <p>
-        The Arabic recordings are streamed from the Islamic Network and <a href="https://quran.com">Quran.com</a>. The Malayalam ones, in the mushaf,
+        The Arabic recordings are streamed from the Islamic Network, <a href="https://quran.com">Quran.com</a> and <a href="https://everyayah.com">EveryAyah</a>. The Malayalam ones, in the mushaf,
         are from <a href="https://lalithasaram.net">Lalithasaram</a>.
       </p>
+
+      <p>Photographs of the reciters, each cut to a square, are from <a href="https://commons.wikimedia.org">Wikimedia Commons</a>:</p>
+      <ul>
+        {FACES.map(([name, by, licence, file]) => <li key={name}><a href={`https://commons.wikimedia.org/wiki/File:${encodeURIComponent(file)}`}>{name}</a>: {by}, {licence}</li>)}
+      </ul>
 
       </section>
       <section>

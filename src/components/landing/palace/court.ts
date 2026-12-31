@@ -23,6 +23,8 @@ const [LONG, CELLS] = [NEAR - END, [168, 300]];
 export const RINGS = 7;
 const DROPS = 12;
 const GOLD = "#c98f3f";
+/** How far a face that floats is turned to the middle of the window. */
+const clampTurn = (x: number) => Math.max(-0.5, Math.min(0.5, -x));
 
 /** As VERTEX, and where in the court it is. */
 const PLACED = `varying vec2 v; varying vec3 w; void main() { v = uv; vec4 p = modelMatrix * vec4(position, 1.0); w = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }`;
@@ -156,9 +158,52 @@ const glazed = () =>
 export interface CourtCast {
   /** How many voices there are. The first is chosen. */
   many: number;
-  /** Told where the foot of the chosen lantern is in the window, for its name to stand there. */
-  name: (x: number, y: number, on: number) => void;
+  /** The site's Arabic lettering, and what goes round the chosen lantern: the ayah, and what is said of it. */
+  family: string;
+  ayah: string;
+  said: string[];
+  /** Told where the face of each voice floats in the window, how large it is and how much of it is there. */
+  face: (voice: number, x: number, y: number, size: number, on: number, turn: number) => void;
+  /** The same for what plays it. */
+  orb: (x: number, y: number, size: number, on: number) => void;
 }
+
+/** Lettering that goes round, `times` times, with a star between. */
+const round = (text: string[], font: (size: number) => string, w: number, h: number, times: number, rtl: boolean) => {
+  const map = drawn(w, h, (pen) => {
+    const all = Array.from({ length: times }, () => text).flat();
+    const room = w / all.length;
+    pen.textAlign = "center";
+    pen.textBaseline = "middle";
+    pen.direction = rtl ? "rtl" : "ltr";
+    pen.lineJoin = "round";
+    all.forEach((t, i) => {
+      let size = h * (rtl ? 0.62 : 0.72);
+      pen.font = font(size);
+      size *= Math.min(1, (room - h) / pen.measureText(t).width);
+      pen.font = font(size);
+      const x = (i + 0.5) * room;
+      const gold = pen.createLinearGradient(0, h * 0.15, 0, h * 0.85);
+      gold.addColorStop(0, "#fff6dc");
+      gold.addColorStop(0.55, "#ffd98f");
+      gold.addColorStop(1, "#f0a848");
+      pen.strokeStyle = "rgba(30,10,24,.8)";
+      pen.lineWidth = h * 0.09;
+      pen.strokeText(t, x, h * 0.52);
+      pen.fillStyle = gold;
+      pen.fillText(t, x, h * 0.52);
+      for (const edge of i ? [i * room] : [0, w]) {
+        star(pen, edge, h / 2, h * 0.17);
+        pen.stroke();
+        pen.fill();
+      }
+    });
+  });
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.wrapS = THREE.RepeatWrapping;
+  map.anisotropy = 8;
+  return map;
+};
 
 export async function court(canvas: HTMLCanvasElement, cast: CourtCast) {
   const small = Math.min(window.innerWidth, window.innerHeight) < 700;
@@ -166,7 +211,7 @@ export async function court(canvas: HTMLCanvasElement, cast: CourtCast) {
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.autoClear = true;
   const ratio = Math.min(window.devicePixelRatio || 1, small ? 2 : 1.5);
-  const [masks, depth] = await Promise.all([picture("court/masks"), depths("court")]);
+  const [masks, depth] = await Promise.all([picture("court/masks"), depths("court"), document.fonts.load(`100px ${cast.family}`, cast.ayah).catch(() => [])]);
 
   const scene = new THREE.Scene();
   const [camera, below] = [new THREE.PerspectiveCamera(FOV, WIDE, 0.1, 400), new THREE.PerspectiveCamera(FOV, WIDE, 0.1, 400)];
@@ -251,6 +296,29 @@ export async function court(canvas: HTMLCanvasElement, cast: CourtCast) {
     group.add(halo);
     scene.add(group);
     return { group, light, halo, at: new THREE.Vector3(), lit: 0 };
+  });
+
+  // What is said goes round the lantern that is heard: before it, and dimmer behind it.
+  const [long, tallness] = small ? [2048, 104] : [4096, 208];
+  const halos = new THREE.Group();
+  scene.add(halos);
+  const bands = [
+    { map: round([cast.ayah], (s) => `${s}px ${cast.family}`, long, tallness, 2, true), r: 1.0, y: 1.02, high: 0.31, speed: 0.16, lean: 0.16 },
+    { map: round(cast.said, (s) => `700 ${s}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`, long, tallness, 2, false), r: 1.2, y: 0.4, high: 0.32, speed: -0.22, lean: -0.1 },
+  ].map(({ map, r, y, high: tall, speed, lean }) => {
+    const [tilt, spin] = [new THREE.Group(), new THREE.Group()];
+    tilt.position.y = y;
+    tilt.rotation.set(0.1, 0, lean);
+    halos.add(tilt.add(spin));
+    const skin = new THREE.CylinderGeometry(r, r, tall, 96, 1, true);
+    const skins = [THREE.FrontSide, THREE.BackSide].map((side) => {
+      const m = new THREE.MeshBasicMaterial({ map, side, transparent: true, depthWrite: false, toneMapped: false });
+      const mesh = new THREE.Mesh(skin, m);
+      mesh.renderOrder = side === THREE.BackSide ? 3.5 : 6;
+      spin.add(mesh);
+      return m;
+    });
+    return { spin, skins, speed, map };
   });
 
   // A few petals from the roses.
@@ -362,19 +430,21 @@ export async function court(canvas: HTMLCanvasElement, cast: CourtCast) {
       sway.y += ((calm ? 0 : y) - sway.y) * k;
       const go = ease(0.1, 0.4, p);
       camera.position.set(sway.x * 0.35, lerp(EYE.y, 2.2, go) - sway.y * 0.12 + (calm ? 0 : Math.sin(now * 0.3) * 0.03), EYE.z + (1 - come) * 0.2 - ease(0, 0.6, p) * 2.6);
+      // Beside the lanterns there is room for what is said.
+      const aside = tall || camera.aspect < 1.2 ? 0 : 1;
       camera.lookAt(sway.x * 0.15, lerp(LOOK.y, tall ? -0.75 : 1.1, go), 0);
       camera.updateProjectionMatrix();
       camera.updateMatrixWorld();
 
       // The lanterns drift about at the far end, and then stand in a bow behind the one that is chosen.
       const half = TAN * camera.aspect * 0.95;
-      const bow = Math.min(4.4, half * 11.4 * (tall ? 0.86 : 0.5));
+      const bow = Math.min(4, half * 11.4 * (tall ? 0.86 : 0.44));
       lamps.forEach((l, i) => {
         const j = (i - (i > sel ? 1 : 0)) / Math.max(1, cast.many - 2) - 0.5;
         const mine = i === sel;
         const still = calm ? 0 : 1;
         spot.set((((i * 0.618) % 1) - 0.5) * Math.min(8.4, half * 26) + Math.sin(now * 0.13 + i * 2) * 0.35 * still, 0, -6.6 + i * (tall ? 0.3 : 0.62) + Math.cos(now * 0.11 + i) * 0.3 * still);
-        foot.set(mine ? 0 : j * 2 * bow, 0, mine ? (tall ? 3 : 4.4) : (tall ? -4 : -2.6) + j * j * 8);
+        foot.set(mine ? aside * 0.65 : j * 2 * bow + aside * 1.2, 0, mine ? (tall ? 3 : 4.4) : (tall ? -4 : -2.6) + j * j * 8);
         foot.x += Math.sin(now * 0.35 + i * 1.7) * 0.05 * still;
         spot.lerp(foot, go);
         gone.copy(l.at);
@@ -424,6 +494,15 @@ export async function court(canvas: HTMLCanvasElement, cast: CourtCast) {
       }
       petals.instanceMatrix.needsUpdate = true;
 
+      halos.position.copy(lamps[sel].group.position);
+      halos.scale.setScalar(lerp(0.8, tall ? 0.82 : 1.06, go) * (1 + level * 0.04));
+      halos.visible = go > 0.02;
+      for (const { spin: s, skins, speed } of bands) {
+        s.rotation.y = calm ? 0.4 : now * speed;
+        skins[0].opacity = ease(0.3, 1, go);
+        skins[1].opacity = ease(0.3, 1, go) * 0.34;
+      }
+
       // First what is over the water, as it is seen from under it.
       below.copy(camera, false);
       below.position.y *= -1;
@@ -438,10 +517,24 @@ export async function court(canvas: HTMLCanvasElement, cast: CourtCast) {
       water.visible = petals.visible = true;
       renderer.render(scene, camera);
 
-      foot.copy(lamps[sel].group.position).setY(-0.02);
-      foot.z += 0.62;
-      foot.project(camera);
-      cast.name(((foot.x + 1) / 2) * wide, ((1 - foot.y) / 2) * high, ease(0.75, 1, go));
+      // The faces float over the lanterns, and that of the chosen one beside it, with what plays it on its other side.
+      const show = ease(0.45, 1, go);
+      const put = (dx: number, dy: number, dz: number, l: THREE.Object3D) => {
+        foot.copy(l.position);
+        foot.set(foot.x + dx, foot.y + dy, foot.z + dz);
+        const unit = high / 2 / (Math.tan((camera.fov * Math.PI) / 360) * foot.distanceTo(camera.position));
+        foot.project(camera);
+        return [((foot.x + 1) / 2) * wide, ((1 - foot.y) / 2) * high, unit] as const;
+      };
+      const drift = (seed: number, by: number) => (calm ? 0 : Math.sin(now * 0.55 + seed) * by);
+      lamps.forEach((l, i) => {
+        const near = l.lit;
+        const lift = (tall ? 1.85 : 2.05) + (tall && i % 2 ? 0.85 : 0) + drift(i * 1.9, 0.06);
+        const [fx, fy, unit] = put(lerp(0, tall ? 0.72 : 1.72, near) + drift(i, 0.05), lerp(lift, tall ? -0.62 : 0.98, near), near * 0.3, l.group);
+        cast.face(i, fx, fy, unit * lerp(tall ? 0.78 : 0.98, tall ? 0.95 : 1.12, near), show, clampTurn(fx / wide - 0.5) + drift(i * 2.3, 0.12));
+      });
+      const [ox, oy, unit] = put((tall ? -0.78 : -1.6) + drift(4, 0.05), (tall ? -0.66 : 0.8) + drift(7, 0.06), 0.4, lamps[sel].group);
+      cast.orb(ox, oy, unit * (tall ? 0.72 : 0.78), show);
       settled = true;
     },
 
@@ -449,7 +542,7 @@ export async function court(canvas: HTMLCanvasElement, cast: CourtCast) {
       asked = -1;
       kept.forEach((x) => x.dispose());
       clear(scene);
-      for (const o of [masks, glow, panes, glaze, brass, room, mirror, now_, next_, moves, whole.geometry, renderer]) o.dispose();
+      for (const o of [...bands.map((b) => b.map), masks, glow, panes, glaze, brass, room, mirror, now_, next_, moves, whole.geometry, renderer]) o.dispose();
       lamps.forEach((l) => l.halo.material.dispose());
     },
   } satisfies Drawn & Record<string, unknown>;

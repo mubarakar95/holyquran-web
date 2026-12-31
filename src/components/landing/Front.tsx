@@ -45,7 +45,7 @@ export default function Front({ full, shown }: Props) {
   }, [runs]);
 
   return (
-    <section ref={root} className="scene scene-front" data-track data-state={state} data-inside={inside || undefined}>
+    <section ref={root} className="scene scene-front" data-place="palace" data-track data-state={state} data-inside={inside || undefined}>
       <div className="scene-view">
         {/* By day and by night. The one that the theme hides is never loaded. */}
         {["day", "night"].map((t) => <Image key={t} src={`/landing/palace/${t}-front.webp`} alt="" fill sizes="100vw" className={`front-still by-${t}`} draggable={false} />)}

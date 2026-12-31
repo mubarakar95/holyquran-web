@@ -5,18 +5,19 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Qalam from "@/components/glass/Qalam";
 import Journey from "@/components/journey/Journey";
 import Logo from "@/components/site/Logo";
-import { usePlaces } from "@/components/site/SiteNav";
 import { auraStyle } from "@/lib/aura";
 import { ambient } from "@/lib/light";
 import { surahHref } from "@/lib/search";
 import { HOME } from "@/lib/site";
 import { MANY } from "@/lib/languages";
 import { EDITIONS } from "@/lib/translations";
+import Bar from "./Bar";
 import End from "./End";
 import Front from "./Front";
 import Hifz from "./Hifz";
 import { useMotion, useTracks } from "./motion";
 import Parts from "./Parts";
+import { useHeard } from "./sound";
 import Twins from "./Twins";
 import Voices from "./Voices";
 import Words from "./Words";
@@ -43,17 +44,19 @@ interface Props {
   /** How many pairs of ayahs are easily mixed up. */
   pairs: number;
   cover: string;
+  /** An ayah for each strand of a day of hifz, and the one that is asked again and again in Ar-Rahman. */
+  strands: string[];
+  blessings: string;
   opening: { name: string; ayahs: string[] }[];
 }
 
 /** The first page: the film, and then one palace garden from dawn to night, with a part of the site in each hour of it. */
-export default function Landing({ words, easy, pair, pairs, cover, opening }: Props) {
+export default function Landing({ words, easy, pair, pairs, cover, strands, blessings, opening }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const [full, setFull] = useMotion();
   const [film, setFilm] = useState<"on" | "parting" | "off">("on");
   useTracks(root, full);
-  // All but the bookmarks, which a newcomer has none of.
-  const places = usePlaces().slice(0, 4);
+  const at = useHeard(root, film !== "on");
 
   useEffect(() => {
     // The film leaves this as it was when it goes, so it is asked for again then.
@@ -99,25 +102,17 @@ export default function Landing({ words, easy, pair, pairs, cover, opening }: Pr
   return (
     <>
       {film !== "off" && <div className="film-over"><Journey pairs={pairs} cover={cover} easy={easy} opening={opening} onPage={onPage} /></div>}
-      <div ref={root} id="top" className="landing" inert={film === "on"} data-shown={film !== "on" || undefined} data-motion={full ? "full" : "calm"} style={auraStyle("clay")}>
-        <header className="landing-bar glass">
-          <a href="#top" className="wordmark"><Logo /></a>
-          <nav aria-label="Site" className="landing-places">
-            {places.map((p) => <Link key={p.href} href={p.href}>{p.label}</Link>)}
-          </nav>
-          <span className="landing-side">
-            <Link href={HOME} className="landing-open" aria-label="Open the Quran">Open<span>&nbsp;the Quran</span></Link>
-          </span>
-        </header>
+      <div ref={root} id="top" className="landing" data-at={at} inert={film === "on"} data-shown={film !== "on" || undefined} data-motion={full ? "full" : "calm"} style={auraStyle("clay")}>
+        <Bar at={at} />
 
         <main>
           <Front full={full} shown={film !== "on"} />
 
           <Parts full={full} shown={film !== "on"} />
 
-          <Hifz full={full} shown={film !== "on"} />
+          <Hifz ayahs={strands} full={full} shown={film !== "on"} />
 
-          <Voices full={full} shown={film !== "on"} />
+          <Voices ayah={blessings} full={full} shown={film !== "on"} />
 
           <Words words={words} full={full} shown={film !== "on"} />
 

@@ -60,7 +60,7 @@ export default function Parts({ full, shown }: { full: boolean; shown: boolean }
   const [surah, ayah] = JUZ_STARTS[juz - 1];
 
   return (
-    <section ref={root} className="scene scene-parts" data-track data-state={state} data-inside={inside || undefined} data-open={lies || undefined}>
+    <section ref={root} className="scene scene-parts" data-place="hall" data-track data-state={state} data-inside={inside || undefined} data-open={lies || undefined}>
       <div className="scene-view">
         {/* By day and by night. The one that the theme hides is never loaded. */}
         {["day", "night"].map((t) => <Image key={t} src={`/landing/hall/${t}.webp`} alt="" fill sizes="100vw" loading={near ? "eager" : "lazy"} className={`front-still by-${t}`} draggable={false} />)}

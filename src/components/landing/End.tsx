@@ -25,7 +25,7 @@ export default function End({ full, shown, children }: { full: boolean; shown: b
   const surah = said ? SURAHS[said - 1] : null;
 
   return (
-    <section ref={root} className="scene scene-end" data-track data-state={state}>
+    <section ref={root} className="scene scene-end" data-place="lake" data-track data-state={state}>
       <div className="scene-view">
         <Image src="/landing/lake/night.webp" alt="" fill sizes="100vw" loading={near ? "eager" : "lazy"} className="front-still" draggable={false} />
         <canvas ref={canvas} aria-hidden className="front-live" />

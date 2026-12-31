@@ -52,6 +52,55 @@ const PLACES = Array.from({ length: MANY }, (_, i) => {
   return new THREE.Vector3(side * (out ? 3.55 : 2.35), out ? 3.55 : 4.75, 4.6 - row * 2.05);
 });
 
+/** When what is learned is gone over, along the ribbon from 0 to 1, and how quickly it fades after each time: always more slowly. */
+const REVIEWS = [[0.02, 0.05], [0.13, 0.11], [0.31, 0.25], [0.6, 0.8]] as const;
+/** How well it is held at a point of the ribbon, from 0 to 1. */
+const raw = (u: number): number => {
+  let v = 0;
+  REVIEWS.forEach(([at, slow], i) => {
+    if (u < at) return;
+    const fades = 0.34 + 0.66 * Math.exp(-(u - at) / slow);
+    const before = i ? raw(at - 0.0001) : 0;
+    // It is brought back quickly, but not at once.
+    v = lerp(before, fades, ease(0, 0.062, u - at));
+  });
+  return v;
+};
+/** The same, without corners. */
+const held = (u: number) => {
+  let sum = 0;
+  for (let i = -6; i <= 6; i++) sum += raw(Math.max(0.0201, u + i * 0.0045)) * (7 - Math.abs(i));
+  return sum / 49;
+};
+const BITS = 420;
+const RIBBON_V = `attribute float way; attribute float side; attribute float well; varying float u, s, h; void main() { u = way; s = side; h = well; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+/** The thread itself, with light that runs along it. */
+const THREAD = `varying float u, s, h; uniform float time, grow, voice; void main() {
+  float core = exp(-s * s * 150.0), soft = exp(-s * s * 9.0);
+  float runs = pow(0.5 + 0.5 * sin((u * 7.0 - time * 0.35) * 6.2831853), 8.0);
+  vec3 c = mix(vec3(0.95, 0.34, 0.12), vec3(1.0, 0.80, 0.42), h);
+  c = mix(c, vec3(1.0, 0.97, 0.86), core * (0.5 + 0.5 * h));
+  float is = smoothstep(grow, grow - 0.03, u) * smoothstep(0.0, 0.03, u) * smoothstep(1.0, 0.9, u);
+  gl_FragColor = vec4(c * (core * (0.45 + 0.5 * h) + soft * (0.05 + 0.13 * h + runs * 0.2 + voice * 0.35)) * is, 1.0);
+}`;
+/** Light that hangs from it like a curtain. */
+const VEIL = `varying float u, s, h; uniform float time, grow, voice;
+float hash(float n) { return fract(sin(n * 91.7) * 43758.5); }
+float soft(float x) { float i = floor(x), f = fract(x); return mix(hash(i), hash(i + 1.0), f * f * (3.0 - 2.0 * f)); }
+void main() {
+  float folds = soft(u * 70.0 + time * 0.22) * 0.55 + soft(u * 170.0 - time * 0.3) * 0.45;
+  float is = smoothstep(grow, grow - 0.06, u) * smoothstep(0.0, 0.05, u) * smoothstep(1.0, 0.86, u);
+  vec3 c = mix(vec3(0.80, 0.20, 0.30), vec3(1.0, 0.66, 0.28), h * s);
+  gl_FragColor = vec4(c * pow(s, 2.2) * folds * (0.42 + 0.75 * h + voice * 0.5) * is, 1.0);
+}`;
+
+export interface Kept {
+  /** Told where each strand hangs in the window, how large a unit is there, and how much of it is there. */
+  strand: (i: number, x: number, y: number, unit: number, on: number) => void;
+  /** How loud the voice is, from 0 to 1. */
+  loud: () => number;
+}
+
 const lathe = (points: [number, number][], round = 16) => new THREE.LatheGeometry(points.map(([x, y]) => new THREE.Vector2(x, y)), round);
 
 /** The metal of a lamp, all in one. */
@@ -82,7 +131,7 @@ function brasswork() {
   return all;
 }
 
-export async function lamps(canvas: HTMLCanvasElement) {
+export async function lamps(canvas: HTMLCanvasElement, { strand, loud }: Kept) {
   const small = Math.min(window.innerWidth, window.innerHeight) < 700;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   renderer.toneMapping = THREE.NeutralToneMapping;
@@ -131,6 +180,53 @@ export async function lamps(canvas: HTMLCanvasElement) {
   const bloom = put(new THREE.PlaneGeometry(1.1, 1.1), shine(), 6);
   const sparks = put(new THREE.PlaneGeometry(1, 1), shine(), 8, 8 * 9);
 
+  // What is learned, as a thread of light: it sinks as it is forgotten, and rises each time it is gone over.
+  const lit_ = { time: { value: 0 }, grow: { value: 0 }, voice: { value: 0 } };
+  const strip = (fragmentShader: string, order: number) => {
+    const g = new THREE.BufferGeometry();
+    const n = (BITS + 1) * 2;
+    g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+    for (const name of ["way", "side", "well"]) g.setAttribute(name, new THREE.BufferAttribute(new Float32Array(n), 1));
+    const index: number[] = [];
+    for (let i = 0; i < BITS; i++) index.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
+    g.setIndex(index);
+    const mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: RIBBON_V, fragmentShader, uniforms: lit_, transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+    mesh.renderOrder = order;
+    mesh.frustumCulled = false;
+    scene.add(mesh);
+    return mesh;
+  };
+  const [veil, thread] = [strip(VEIL, 7), strip(THREAD, 7.5)];
+  /** Where the thread is at a point of its way. */
+  const along = (u: number, to: THREE.Vector3) => (tall
+    ? to.set(lerp(-1.75, 1.75, u), 3.75 + held(u) * 1.25, 4.4)
+    : to.set(lerp(-1.75, 6.4, u), 2.75 + held(u) * 1.75, 4.4 + Math.sin(u * 5) * 0.5));
+  const lay = () => {
+    const next = new THREE.Vector3();
+    for (const [mesh, up, down] of [[thread, 0.24, 0.24], [veil, 0, tall ? 1.3 : 2.1]] as const) {
+      const { position, way, side, well } = mesh.geometry.attributes;
+      for (let i = 0; i <= BITS; i++) {
+        const u = i / BITS;
+        along(u, spot);
+        along(Math.min(1, u + 0.002), next);
+        // The thread is as wide everywhere, whichever way it goes.
+        const [dx, dy] = [next.x - spot.x || 0.001, next.y - spot.y];
+        const long = Math.hypot(dx, dy);
+        for (const s of [0, 1]) {
+          const k = i * 2 + s;
+          if (mesh === thread) position.setXYZ(k, spot.x - (dy / long) * (s ? up : -down), spot.y + (dx / long) * (s ? up : -down), spot.z);
+          else position.setXYZ(k, spot.x, spot.y - (s ? up : down), spot.z);
+          way.setX(k, u);
+          side.setX(k, mesh === thread ? s * 2 - 1 : s);
+          well.setX(k, held(u));
+        }
+      }
+      for (const a of [position, way, side, well]) a.needsUpdate = true;
+    }
+  };
+  // A star at each time that it was gone over.
+  const stars = put(new THREE.PlaneGeometry(1, 1), shine(), 8, REVIEWS.length);
+
   const sky = new THREE.HemisphereLight("#cfd4ff", "#ffbe8a", 1);
   const sun = new THREE.DirectionalLight("#ffe0bd", 1.6);
   sun.position.set(2, 5, 9);
@@ -170,6 +266,7 @@ export async function lamps(canvas: HTMLCanvasElement) {
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
       tall = camera.aspect < 1;
+      lay();
     },
 
     draw(p: number, come: number, now: number, x: number, y: number, past: number, calm: boolean) {
@@ -184,7 +281,8 @@ export async function lamps(canvas: HTMLCanvasElement) {
 
       // One is lit to begin with, a few while it is recited, and then all of them.
       const many = 1 + ease(0.12, 0.44, p) * 6 + ease(0.44, 0.7, p) * 24;
-      const held = ease(0.62, 0.74, p) * (calm ? 0 : 1);
+      const kept_ = ease(0.62, 0.74, p) * (calm ? 0 : 1);
+      const voice = loud();
       let [sum, spark] = [0, 0];
       for (let i = 0; i < MANY; i++) {
         const at = PLACES[i];
@@ -192,10 +290,10 @@ export async function lamps(canvas: HTMLCanvasElement) {
         const on = clamp(many - i) * (i ? 1 : ease(0.35, 0.9, come));
         // It grows dim, and is brought back.
         const turn = ((now + some(i * 3.7) * ROUND) % ROUND) / ROUND;
-        const kept = lerp(1, 1 - ease(0.12, 0.9, turn) * 0.82, held);
-        const flare = held * Math.exp(-turn * 16);
+        const kept = lerp(1, 1 - ease(0.12, 0.9, turn) * 0.82, kept_);
+        const flare = kept_ * Math.exp(-turn * 16);
         const quiver = calm ? 1 : 0.94 + 0.06 * Math.sin(now * (5 + some(i) * 3) + i * 9);
-        const v = on * kept * quiver;
+        const v = on * kept * quiver * (1 + voice * 0.35);
         sum += v;
         lit.setX(i, clamp(v));
 
@@ -226,8 +324,8 @@ export async function lamps(canvas: HTMLCanvasElement) {
 
         // The spark on its way to it, with a tail.
         const left = (1 - turn) * ROUND;
-        if (held > 0.2 && left < FLIGHT && spark < 8) {
-          from.set(tall ? 0 : 1.2, 0.9, 8.2);
+        if (kept_ > 0.2 && left < FLIGHT && spark < 8) {
+          along(0.62, from);
           for (let n = 0; n < 9; n++) {
             const f = clamp(1 - left / FLIGHT - n * 0.028);
             const e = f * f * (3 - 2 * f);
@@ -238,14 +336,41 @@ export async function lamps(canvas: HTMLCanvasElement) {
             one.scale.setScalar(f > 0 ? (0.42 - n * 0.038) * (0.6 + 0.4 * Math.sin(f * Math.PI)) : 0);
             one.updateMatrix();
             sparks.setMatrixAt(spark * 9 + n, one.matrix);
-            sparks.setColorAt(spark * 9 + n, tint.copy(FIRE).multiplyScalar(held * (1 - n / 10)));
+            sparks.setColorAt(spark * 9 + n, tint.copy(FIRE).multiplyScalar(kept_ * (1 - n / 10)));
           }
           spark++;
         }
       }
       sparks.count = spark * 9;
       lit.needsUpdate = true;
-      for (const m of [brass, glass, halos, bloom, pools, sparks]) {
+      // The thread is drawn from its beginning, and then the strands hang from it.
+      lit_.time.value = now;
+      lit_.voice.value = voice;
+      lit_.grow.value = ease(0.5, 0.68, p) * 1.08;
+      veil.visible = thread.visible = stars.visible = lit_.grow.value > 0.001;
+      REVIEWS.forEach(([at], i) => {
+        along(at + 0.055, spot);
+        const on = ease(at, at + 0.06, lit_.grow.value);
+        const beat = calm ? 0 : Math.max(0, Math.sin(now * 0.9 - i * 1.1)) ** 6;
+        one.position.copy(spot);
+        one.quaternion.copy(camera.quaternion);
+        one.scale.setScalar(on * (tall ? 0.7 : 1.05) * (1 + beat * 0.5 + voice * 0.5));
+        one.updateMatrix();
+        stars.setMatrixAt(i, one.matrix);
+        stars.setColorAt(i, tint.copy(FIRE).multiplyScalar(on));
+      });
+      camera.updateMatrixWorld();
+      const [w, h] = [canvas.clientWidth, canvas.clientHeight];
+      (tall ? [[-1, 2.95], [0, 3.05], [1, 3.15]] : [[-0.42, 1.72], [1.88, 1.92], [4.18, 2.12]]).forEach(([x, y], i) => {
+        // Where the window is narrower they are smaller, and nearer to each other.
+        const room = tall ? 1 : Math.min(1, Math.max(0.62, (camera.aspect - 0.32) / 1.35));
+        spot.set(tall ? x : -0.42 + (x + 0.42) * room, y + (calm ? 0 : Math.sin(now * 0.6 + i * 1.7) * 0.05), 4.4);
+        const unit = (room * h) / 2 / (Math.tan((camera.fov * Math.PI) / 360) * spot.distanceTo(camera.position));
+        spot.project(camera);
+        strand(i, ((spot.x + 1) / 2) * w, ((1 - spot.y) / 2) * h, unit, ease(0.55 + i * 0.03, 0.66 + i * 0.03, p));
+      });
+
+      for (const m of [brass, glass, halos, bloom, pools, sparks, stars]) {
         m.instanceMatrix.needsUpdate = true;
         if (m.instanceColor) m.instanceColor.needsUpdate = true;
       }
