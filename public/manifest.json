@@ -1,7 +1,7 @@
 {
   "name": "HolyQuran AI",
   "short_name": "HolyQuran AI",
-  "description": "Read and listen to the Holy Quran with Malayalam translation support",
+  "description": "Read, hear and memorise the Quran, with its meaning in 25 languages",
   "start_url": "/home",
   "display": "standalone",
   "background_color": "#f1f2f5",

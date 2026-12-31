@@ -11,6 +11,7 @@ import { surahHref } from "@/lib/search";
 import { HOME } from "@/lib/site";
 import { MANY } from "@/lib/languages";
 import { EDITIONS } from "@/lib/translations";
+import App from "./App";
 import Bar from "./Bar";
 import End from "./End";
 import Front from "./Front";
@@ -44,13 +45,15 @@ interface Props {
   /** How many pairs of ayahs are easily mixed up. */
   pairs: number;
   cover: string;
-  /** The ayah that is asked again and again in Ar-Rahman. */
-  blessings: string;
+  /** The ayahs that are recited or shown on the way, by their number. */
+  heard: Record<string, { arabic: string; en: string }>;
+  /** What is said from memory on one of the cards. */
+  said: string[];
   opening: { name: string; ayahs: string[] }[];
 }
 
 /** The first page: the film, and then one palace garden from dawn to night, with a part of the site in each hour of it. */
-export default function Landing({ words, easy, pair, pairs, cover, blessings, opening }: Props) {
+export default function Landing({ words, easy, pair, pairs, cover, heard, said, opening }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const [full, setFull] = useMotion();
   const [film, setFilm] = useState<"on" | "parting" | "off">("on");
@@ -107,15 +110,17 @@ export default function Landing({ words, easy, pair, pairs, cover, blessings, op
         <main>
           <Front full={full} shown={film !== "on"} />
 
-          <Parts full={full} shown={film !== "on"} />
+          <Parts beside={heard["17:1"].en} full={full} shown={film !== "on"} />
 
-          <Hifz full={full} shown={film !== "on"} />
+          <Hifz said={said} word={{ arabic: words[1].arabic, means: "with" }} full={full} shown={film !== "on"} />
 
-          <Voices ayah={blessings} full={full} shown={film !== "on"} />
+          <Voices ayahs={heard} full={full} shown={film !== "on"} />
 
           <Words words={words} full={full} shown={film !== "on"} />
 
           <Twins pair={pair} pairs={pairs} full={full} shown={film !== "on"} />
+
+          <App full={full} shown={film !== "on"} />
 
           <End full={full} shown={film !== "on"}>
             <div className="night-in">

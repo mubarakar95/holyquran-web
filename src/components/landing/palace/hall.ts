@@ -78,6 +78,8 @@ export interface HallCast {
   juz: number;
   /** Told when the part that was asked for lies open, and when it goes back. */
   open: (juz: number, open: boolean) => void;
+  /** Where on the page the right leaf of the mushaf lies, and how high it is, by shares of the view. */
+  seat: () => { x: number; y: number; high: number };
 }
 
 export async function hall(canvas: HTMLCanvasElement, cast: HallCast) {
@@ -180,6 +182,7 @@ export async function hall(canvas: HTMLCanvasElement, cast: HallCast) {
   const sway = { x: 0, y: 0 };
   // `at` is where the ring stands, in parts. `out` is how far the part that is asked for may come.
   let covered = false;
+  let seat = cast.seat();
   let [sel, want, at, out, spin, told] = [cast.juz - 1, cast.juz - 1, cast.juz - 1, 1, 0, false];
   const [spot, turn, held, front] = [new THREE.Vector3(), new THREE.Quaternion(), new THREE.Quaternion(), new THREE.Vector3()];
   const near = (from: number, to: number) => from + ((((to - from) % PARTS) + PARTS * 1.5) % PARTS) - PARTS / 2;
@@ -267,8 +270,10 @@ export async function hall(canvas: HTMLCanvasElement, cast: HallCast) {
         let open = 0;
         if (i === sel && forth > 0) {
           // It comes to the reader until its page is as high as the page that takes its place.
-          const off = H / ((tall ? 0.6 : 0.8) * 2 * Math.tan((camera.fov * Math.PI) / 360));
-          front.set(0, tall ? 0.1 * off : -0.035 * off, -off).applyMatrix4(camera.matrixWorld);
+          if (forth < 0.98 || calm) seat = cast.seat();
+          const half = Math.tan((camera.fov * Math.PI) / 360);
+          const off = H / (seat.high * 2 * half);
+          front.set((seat.x * 2 - 1) * half * camera.aspect * off, (1 - seat.y * 2) * half * off, -off).applyMatrix4(camera.matrixWorld);
           ring.updateMatrixWorld();
           ring.worldToLocal(front);
           const lift = Math.sin(forth * Math.PI) * 0.5;

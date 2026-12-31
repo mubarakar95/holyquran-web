@@ -18,6 +18,7 @@ const CHAPTERS: [Place, string][] = [
   ["court", "Recitation"],
   ["terrace", "Word by word"],
   ["arches", "Similar verses"],
+  ["garden", "The app"],
   ["lake", "Good to know"],
 ];
 

@@ -544,7 +544,6 @@ html.dark .front-open::before {
 
 /* A round hall that the thirty parts of the mushaf turn in: palace/hall.ts draws it. */
 .scene-parts {
-  --page: calc(80svh * 0.6367 + 122px);
   height: 380svh;
 }
 .scene-parts .scene-view {
@@ -583,12 +582,7 @@ html.dark .front-open::before {
 }
 /* The page takes the place of the one that hall.ts opens, and is as high. */
 .parts-page {
-  --h: 80svh;
   position: absolute;
-  top: 53.5%;
-  left: 50%;
-  width: min(calc(var(--h) * 0.6367 + 122px), 100vw);
-  height: var(--h);
   translate: -50% -50%;
   opacity: 0;
   visibility: hidden;
@@ -599,39 +593,21 @@ html.dark .front-open::before {
   visibility: visible;
   transition: opacity 0.5s;
 }
+/* The pages are laid out in one size, and made larger or smaller as a whole. So every line and mark stays as it is printed. */
 .live-page {
-  width: 100%;
-  height: 100%;
-}
-/* Which it is, on the other side of the page. */
-.parts-juz {
-  --on: clamp(0, calc((var(--p, 0) - 0.3) * 8), 1);
   position: absolute;
-  top: 53.5%;
-  left: calc(50% + var(--page) / 2 + max(24px, 4vw));
-  display: grid;
-  justify-items: start;
-  gap: 4px;
-  color: #fff6ea;
-  opacity: var(--on);
-  translate: calc((1 - var(--on)) * var(--k) * 70px) -50%;
+  top: 50%;
+  left: 50%;
+  width: 1004px;
+  height: 690px;
+  transform: translate(-50%, -50%) scale(tan(atan2(var(--h), 690px)));
+  /* It is drawn once, and then only moved. */
+  will-change: transform;
+  contain: layout style;
 }
-.parts-juz::before {
-  content: "";
-  position: absolute;
-  inset: -90px -120px;
-  z-index: -1;
-  background: radial-gradient(closest-side, #04211fd9 25%, #04211f00);
+:is(.parts-page, .hifz-page) .book {
+  --stack: 52px;
 }
-.parts-juz > b {
-  margin-top: 16px;
-  font-size: 24px;
-  letter-spacing: -0.03em;
-}
-.parts-juz > span {
-  font-size: 16px;
-}
-
 /* ------------------------------------------------------------- what is said */
 
 /* Beside what a scene shows, in few words, with one way on. */
@@ -674,13 +650,13 @@ html.dark .front-open::before {
 /* A school with a lamp for every juz: palace/lamps.ts draws them. */
 .scene-hifz {
   --ink: #170b1f;
-  height: 520svh;
+  height: 720svh;
 }
 .scene-hifz .scene-view {
   isolation: isolate;
 }
 .hifz-first {
-  --gone: clamp(0, calc((var(--p, 0) - 0.05) * 11), 1);
+  --gone: clamp(0, calc((var(--p, 0) - 0.03) * 13), 1);
   position: absolute;
   inset: 0 0 auto;
   display: grid;
@@ -713,12 +689,8 @@ html.dark .front-open::before {
 }
 /* First the page is here, and then what the app does. */
 .hifz-tell,
-.hifz-page,
-.hifz-count {
-  --on: clamp(0, min((var(--p, 0) - 0.13) * 12, (0.5 - var(--p, 0)) * 14), 1);
-}
-.scene-hifz .say:not(.hifz-tell) {
-  --on: clamp(0, calc((var(--p, 0) - 0.51) * 10), 1);
+.hifz-page {
+  --on: clamp(0, min((var(--p, 0) - 0.09) * 12, (0.46 - var(--p, 0)) * 16), 1);
 }
 .scene-hifz .say::before {
   background: radial-gradient(closest-side, color-mix(in srgb, var(--ink) 88%, transparent) 30%, color-mix(in srgb, var(--ink) 58%, transparent) 62%, transparent);
@@ -733,15 +705,182 @@ html.dark .front-open::before {
   }
 }
 .hifz-page {
-  --h: 80svh;
   position: absolute;
-  top: 53.5%;
-  left: 50%;
-  width: min(calc(var(--h) * 0.6367 + 122px), 100vw);
-  height: var(--h);
+  opacity: var(--on);
   translate: -50% calc(-50% + (1 - var(--on)) * var(--k) * 60px);
   scale: calc(0.94 + var(--on) * 0.06);
-  opacity: var(--on);
+}
+/* Two pages of the mushaf, open, with their edges. */
+:is(.parts-page, .hifz-page) {
+  --h: min(74svh, (63vw - 110px) / 1.2734);
+  top: 48%;
+  left: 66%;
+  width: min(calc(var(--h) * 1.2734 + 114px), 100vw);
+  height: var(--h);
+}
+.hifz-page {
+  --h: min(78svh, (63vw - 110px) / 1.2734);
+  top: 53%;
+}
+.spread {
+  display: flex;
+  height: 100%;
+  perspective: 2600px;
+}
+.spread > * {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.spread .quran-single-page-container {
+  border-radius: 0;
+  box-shadow: none;
+}
+.leaf-right,
+.leaf-left > div {
+  box-shadow: 0 24px 50px -16px #0009;
+}
+/* The fold between them. */
+.leaf-right::after,
+.leaf-left > div::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to right, #1a0a2a4d, #1a0a2a14 5%, transparent 13%);
+  pointer-events: none;
+}
+.leaf-left > div::after {
+  background: linear-gradient(to left, #1a0a2a4d, #1a0a2a14 5%, transparent 13%);
+}
+.leaf-left {
+  transform-origin: 100% 50%;
+  transform-style: preserve-3d;
+}
+.leaf-left > * {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+}
+/* The other side of it, while it is turned. */
+.leaf-left > i {
+  background: linear-gradient(to left, #e9dfcb, #fffdf9 14%);
+  transform: rotateY(180deg);
+}
+html.dark .leaf-left > i {
+  background: linear-gradient(to left, #05080d, #0f141c 14%);
+}
+/* The part opens at its right page, and then the leaf over it goes to the left. */
+.parts-page .leaf-left {
+  transform: rotateY(180deg);
+}
+.parts-page .edge.ahead {
+  opacity: 0;
+}
+[data-open] .parts-page .leaf-left {
+  transform: none;
+  transition: transform calc(var(--k) * 1.1s) 0.45s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+[data-open] .parts-page .edge.ahead {
+  opacity: 1;
+  transition: opacity 0.4s 1.2s;
+}
+/* What a word means, over it. */
+.page-tip {
+  position: absolute;
+  z-index: 3;
+  width: 0;
+  transition: left 0.35s, top 0.35s;
+}
+.page-tip > b {
+  position: absolute;
+  bottom: 9px;
+  left: 0;
+  padding: 9px 17px;
+  border-radius: 100px;
+  color: #fff6ea;
+  font-size: clamp(15px, 1.2vw, 18px);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  background: linear-gradient(120deg, #35093a, #8a1f55);
+  box-shadow: 0 12px 26px -8px #1a0618, inset 0 0 0 1px #ffb68a80;
+  translate: -50% 0;
+  animation: tip-in 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes tip-in {
+  from {
+    opacity: 0;
+    scale: 0.8;
+  }
+}
+/* The tabs, when they are what is spoken of. */
+[data-motion="full"] .parts-page[data-shows="go"] .thumb {
+  animation: tab-lit 2.4s ease-in-out infinite;
+}
+/* The tools of the mushaf under it, with what each does. */
+.page-dock {
+  position: absolute;
+  top: calc(48% + min(74svh, (63vw - 110px) / 1.2734) / 2 + 12px);
+  left: 66%;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  width: max-content;
+  max-width: min(58vw, 760px);
+  min-height: 74px;
+  padding: 9px 28px 9px 11px;
+  border-radius: 38px;
+  color: #2a0f33;
+  background: linear-gradient(#fffaf5f2, #ffe6dceb);
+  box-shadow: 0 22px 44px -16px #04110f, inset 0 0 0 1px #fff;
+  opacity: 0;
+  translate: -50% 20px;
+  transition: opacity 0.5s, translate 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+[data-inside][data-open] .page-dock {
+  opacity: 1;
+  translate: -50% 0;
+  transition-delay: 0.9s;
+}
+html.dark .page-dock {
+  color: #fff6ea;
+  background: linear-gradient(#33203cf2, #21122beb);
+  box-shadow: 0 22px 44px -16px #000, inset 0 0 0 1px #ffffff2e;
+}
+.page-dock-tools {
+  display: flex;
+  gap: 2px;
+}
+.page-dock-tools > i {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  transition: background 0.4s, color 0.4s;
+}
+.page-dock-tools > [data-on] {
+  color: #fff;
+  background: linear-gradient(120deg, #35093a, #c2461f);
+}
+.page-dock-told {
+  display: grid;
+  gap: 2px;
+  animation: word-in 0.6s;
+}
+.page-dock-told > b {
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+.page-dock-told > small {
+  font-size: 14px;
+  line-height: 1.35;
+}
+.hifz-page[data-gone] {
+  visibility: hidden;
 }
 .hifz-page {
   z-index: 1;
@@ -774,22 +913,15 @@ html.dark .hifz-page [data-now] {
   text-shadow: 0 0 0.5em #ff8095;
 }
 .hifz-count {
-  position: absolute;
-  top: 53.5%;
-  left: calc(50% + (80svh * 0.6367 + 122px) / 2 + max(24px, 4vw));
   display: grid;
-  justify-items: start;
-  gap: 14px;
-  color: #fff6ea;
-  opacity: var(--on);
-  translate: calc((1 - var(--on)) * var(--k) * 70px) -50%;
+  grid-template-columns: auto auto;
+  align-items: center;
+  justify-content: start;
+  gap: 12px 18px;
+  margin-top: 26px;
 }
-.hifz-count::before {
-  content: "";
-  position: absolute;
-  inset: -90px -120px -90px -30px;
-  z-index: -1;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--ink) 84%, transparent) 25%, transparent);
+.hifz-count > .hifz-wave {
+  grid-column: 1 / -1;
 }
 .hifz-count > b {
   font-size: 18px;
@@ -822,137 +954,348 @@ html.dark .hifz-page [data-now] {
     scale: 1 0.95;
   }
 }
-/* The app on a phone, with a body of its own, and the lessons of the day as they rise from its screen. */
+/* What one keeps: a row of cards, each a room of the palace with a piece of the app in it. */
 .keep {
-  --own: clamp(0, calc((var(--p, 0) - 0.53) * 9), 1);
-  --out: clamp(0, calc((var(--p, 0) - 0.585) * 9), 1);
-  --tall: min(76svh, 62vw);
-  --wide: calc(var(--tall) * 0.4621);
+  --own: clamp(0, calc((var(--p, 0) - 0.46) * 12), 1);
+  --gap: clamp(14px, 1.5vw, 24px);
   position: absolute;
-  top: calc(50svh + 26px);
-  left: 66%;
-  width: var(--wide);
-  height: var(--tall);
-  translate: -50% -50%;
-  perspective: 1500px;
-  opacity: clamp(0, calc(var(--own) * 5), 1);
+  inset: max(92px, 11svh) 0 max(24px, 3.4svh);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: clamp(18px, 3svh, 34px);
+  isolation: isolate;
+  color: #fff6ea;
+  opacity: var(--own);
+  visibility: hidden;
   pointer-events: none;
 }
-.keep-phone {
+/* What is not seen does not move. */
+.keep:not([data-on]) *,
+.keep-card[data-off] * {
+  animation-play-state: paused !important;
+}
+.keep[data-on] {
+  visibility: visible;
+  pointer-events: auto;
+}
+.keep::before {
+  content: "";
   position: absolute;
-  inset: 0;
-  transform-style: preserve-3d;
-  transform: translateY(calc((1 - var(--own)) * var(--k) * 95svh)) rotateY(calc(-17deg - (1 - var(--own)) * var(--k) * 80deg)) rotateX(5deg) rotateZ(1.5deg);
+  inset: -30svh 0;
+  z-index: -1;
+  background: linear-gradient(color-mix(in srgb, var(--ink) 80%, transparent), color-mix(in srgb, var(--ink) 58%, transparent) 60%, color-mix(in srgb, var(--ink) 78%, transparent));
 }
-[data-motion="full"] .keep-phone {
-  animation: keep-sways 11s ease-in-out infinite;
+.keep-say {
+  display: grid;
+  grid-template-columns: auto minmax(0, 27em) auto;
+  align-items: end;
+  gap: 8px clamp(24px, 3.4vw, 60px);
+  padding-inline: max(28px, 5vw);
 }
-@keyframes keep-sways {
-  0%,
-  100% {
-    rotate: y -5deg;
-  }
-  50% {
-    rotate: y 7deg;
-  }
+.landing .keep-say > h2 {
+  margin: 0;
+  font: 700 min(4.6vw, 8.6svh) / 0.96 var(--font-sans, system-ui), sans-serif;
+  letter-spacing: -0.052em;
+  color: inherit;
 }
-/* Its body: sheets of metal one behind another. */
-.keep-side {
-  position: absolute;
-  inset: calc(var(--tall) * -0.0125);
-  border-radius: calc(var(--wide) * 0.178);
-  background: linear-gradient(100deg, #6d5a55, #e9d3bd 9%, #a58b7c 22%, #57464a 60%, #d8bda6 93%, #7b655e);
-  transform: translateZ(calc(var(--n) * var(--tall) * -0.0052));
+.landing .keep-say > p {
+  margin: 0;
+  font-size: clamp(16px, 1.25vw, 19px);
+  line-height: 1.45;
+  text-wrap: pretty;
+  color: inherit;
 }
-.keep-side:nth-child(1) {
-  background: #0c080d;
-  box-shadow: inset 0 0 0 2.5px #dfc7b1, inset 0 0 0 4px #6e5a54;
+.keep-say > .lit-btn {
+  justify-self: end;
 }
-.keep-side:nth-child(7) {
-  box-shadow: 0 60px 90px -20px #000c, 0 0 120px 10px #ff9a3d3d;
+.keep-rail {
+  display: flex;
+  gap: var(--gap);
+  overflow: auto hidden;
+  padding: 6px max(28px, 5vw) 22px;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  translate: calc((1 - var(--own)) * var(--k) * 34vw) 0;
 }
-.keep-screen {
-  position: absolute;
-  inset: 0;
-  width: auto;
-  height: auto;
-  border-radius: calc(var(--wide) * 0.15);
-  transform: translateZ(1px);
+.keep-rail::-webkit-scrollbar {
+  display: none;
 }
-.keep-screen::after {
+.keep-rail:focus-visible {
+  outline: 2px solid #ffc06a;
+  outline-offset: -4px;
+}
+.keep-card {
+  will-change: transform;
+  contain: layout paint style;
+  --tall: min(56svh, 540px);
+  --wide: calc(var(--tall) * 0.74);
+  position: relative;
+  isolation: isolate;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  width: min(var(--wide), 82vw);
+  height: 100%;
+  overflow: hidden;
+  border-radius: 34px;
+  color: #fff6ea;
+  background: #2a0f33;
+  box-shadow: inset 0 0 0 1px #ffe3b83d, 0 26px 50px -22px #000c;
+}
+.keep-card > img {
+  z-index: -2;
+  object-fit: cover;
+  object-position: var(--at);
+  scale: 1.5;
+  transform-origin: var(--at);
+}
+html.dark .keep-card > .by-day,
+html:not(.dark) .keep-card > .by-night {
+  display: none;
+}
+.keep-card::before {
   content: "";
   position: absolute;
   inset: 0;
-  z-index: 3;
-  border-radius: inherit;
-  background: linear-gradient(112deg, #fff4 0, #ffffff1a 26%, transparent 26.4%);
+  z-index: -1;
+  background: linear-gradient(#2a0f3338, #2a0f3300 30%, #2a0f33c2 62%, #1e0a26 88%);
 }
-/* A lesson, as the app draws it. It is over its place on the screen first, and then it comes out. */
+.keep-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px #ffe3b83d, inset 0 1px 0 #fff6;
+  pointer-events: none;
+}
+.keep-told {
+  position: relative;
+  z-index: 1;
+  margin-top: -56px;
+  padding: 60px 26px 26px;
+  background: linear-gradient(#1e0a2600, #1e0a26e6 58px, #1e0a26);
+}
+.landing .keep-told > h3 {
+  margin: 0;
+  font: 700 clamp(22px, 1.9vw, 30px) / 1.05 var(--font-sans, system-ui), sans-serif;
+  letter-spacing: -0.04em;
+  color: inherit;
+}
+.landing .keep-told > p {
+  min-height: 4.2em;
+  margin: 9px 0 0;
+  font-size: 16px;
+  line-height: 1.4;
+  color: #fff6eae0;
+}
+.keep-art {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  perspective: 900px;
+}
+/* A lesson by itself, and the three of them one over another. */
+.keep-art > .lesson {
+  --s: calc(var(--wide) * 0.76);
+  grid-area: 1 / 1;
+  width: var(--s);
+  transform: rotateX(5deg) rotateY(-11deg) rotateZ(-2deg);
+}
+.keep-art > .lesson:not(:only-child) {
+  --s: calc(var(--wide) * 0.62);
+}
+.keep-art > .lesson-0:not(:only-child) {
+  transform: translate3d(-10%, 24%, 90px) rotateY(-9deg);
+}
+.keep-art > .lesson-1 {
+  transform: translate3d(2%, -4%, 20px) rotateY(-9deg);
+}
+.keep-art > .lesson-2 {
+  transform: translate3d(13%, -32%, -60px) rotateY(-9deg);
+}
+.keep-art > .lesson-2 {
+  order: -1;
+}
+[data-motion="full"] .keep-art > * {
+  animation: keep-floats 7s ease-in-out infinite alternate;
+}
+[data-motion="full"] .keep-card:nth-child(even) .keep-art > * {
+  animation-delay: -3.4s;
+}
+@keyframes keep-floats {
+  from {
+    translate: 0 -5px;
+  }
+  to {
+    translate: 0 6px;
+  }
+}
+/* The words come as they are said, and one of them is wrong. */
+.keep-recite {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  width: calc(100% - 44px);
+  padding: 20px 18px 18px;
+  border-radius: 28px;
+  color: #35093a;
+  background: linear-gradient(#fffaf5, #ffe2d6);
+  box-shadow: 0 24px 40px -18px #1e0a26, inset 0 0 0 1px #fff;
+  transform: rotateX(5deg) rotateY(9deg);
+}
+.keep-recite > .arabic {
+  font-size: calc(var(--wide) * 0.088);
+  line-height: 1.9;
+  text-align: center;
+}
+[data-motion="full"] .keep-recite > .arabic > span {
+  animation: keep-said 7s calc(var(--i) * 0.5s) infinite;
+}
+@keyframes keep-said {
+  0%,
+  3% {
+    opacity: 0.12;
+  }
+  6%,
+  88% {
+    opacity: 1;
+  }
+  94%,
+  100% {
+    opacity: 0.12;
+  }
+}
+.keep-recite [data-slip] {
+  color: #c9213f;
+  background: linear-gradient(#e2445c 0 0) 50% 84% / 80% 2.5px no-repeat;
+}
+.keep-recite > .hifz-wave {
+  height: 34px;
+}
+.keep-phone {
+  --wide: calc(var(--tall) * 0.44);
+  align-self: start;
+  width: var(--wide);
+  margin-top: 30px;
+  padding: 5px;
+  border-radius: calc(var(--wide) * 0.17);
+  background: linear-gradient(120deg, #6d5a55, #f3dfca 16%, #a58b7c 40%, #57464a 66%, #e0c5ae);
+  box-shadow: inset 0 0 0 1.5px #0c080d, -26px 36px 46px -14px #14061bcc;
+  transform: rotateX(8deg) rotateY(-17deg) rotateZ(3deg);
+}
+.keep-card:nth-child(4n) .keep-phone {
+  transform: rotateX(8deg) rotateY(16deg) rotateZ(-3deg);
+}
+/* Rings that go out, as often as it is heard. */
+.keep-again {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 8px;
+  width: calc(var(--wide) * 0.5);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 22%, #ffd9b0 0, #f0713c 26%, #a3264f 62%, #430c2e 100%);
+  box-shadow: inset 0 2px 3px #fffa, 0 26px 44px -14px #14061b;
+}
+.keep-again > i {
+  position: absolute;
+  width: calc(var(--wide) * 0.5);
+  aspect-ratio: 1;
+  border: 2px solid #ffd58c;
+  border-radius: 50%;
+  scale: calc(1.16 + var(--i) * 0.22);
+  opacity: calc(0.7 - var(--i) * 0.17);
+}
+[data-motion="full"] .keep-again > i {
+  animation: keep-rings 4s calc(var(--i) * -1s) linear infinite;
+}
+@keyframes keep-rings {
+  from {
+    scale: 1;
+    opacity: 0.85;
+  }
+  to {
+    scale: 1.95;
+    opacity: 0;
+  }
+}
+.keep-again > b {
+  font-size: 16px;
+}
+/* A card with a word on one side, and what it means on the other. */
+.keep-flip {
+  width: calc(var(--wide) * 0.56);
+  aspect-ratio: 0.86;
+}
+.keep-flip > span {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transform: rotateY(-14deg);
+}
+[data-motion="full"] .keep-flip > span {
+  animation: keep-turns 7s ease-in-out infinite;
+}
+@keyframes keep-turns {
+  0%,
+  38% {
+    transform: rotateY(-14deg);
+  }
+  50%,
+  88% {
+    transform: rotateY(166deg);
+  }
+  100% {
+    transform: rotateY(346deg);
+  }
+}
+.keep-flip > span > * {
+  grid-area: 1 / 1;
+  display: grid;
+  place-items: center;
+  border-radius: 30px;
+  backface-visibility: hidden;
+  box-shadow: inset 0 0 0 1.5px #ffffffb3;
+}
+.keep-flip .arabic {
+  color: #fff;
+  font-size: calc(var(--wide) * 0.17);
+  background: radial-gradient(ellipse 58% 40%, #35093a 50%, #e62e92 88%, transparent 130%), linear-gradient(150deg, #cfc4ff, #f3b4dc);
+}
+.keep-flip b {
+  color: #0b2b25;
+  font-size: calc(var(--wide) * 0.13);
+  letter-spacing: -0.04em;
+  background: linear-gradient(150deg, #c2e3fa, #a5dfc4);
+  transform: rotateY(180deg);
+}
+
+/* A lesson, as the app draws it. */
 .lesson {
+  --s: 260px;
   --tone: #ec3e9c;
   --pale: #f7c6ea;
-  --to-x: 0;
-  --to-y: 0;
-  --to-z: 0;
-  position: absolute;
-  top: 38.6%;
-  left: 3.6%;
-  width: 92.8%;
-  transform: translate3d(calc(var(--out) * var(--to-x) * var(--wide)), calc(var(--out) * var(--to-y) * var(--tall)), calc(2px + var(--out) * var(--to-z) * var(--tall))) rotateY(calc(var(--out) * var(--lean, 0deg))) scale(calc(1 - var(--out) * var(--less, 0)));
-  opacity: clamp(0, calc(var(--out) * 6), 1);
-}
-.lesson > div {
   display: grid;
-  gap: calc(var(--wide) * 0.03);
-  padding: calc(var(--wide) * 0.055);
-  border-radius: calc(var(--wide) * 0.1);
+  gap: calc(var(--s) * 0.03);
+  padding: calc(var(--s) * 0.055);
+  border-radius: calc(var(--s) * 0.1);
   color: #23102b;
-  font-size: calc(var(--wide) * 0.052);
+  font-size: calc(var(--s) * 0.056);
   letter-spacing: -0.02em;
   background: radial-gradient(ellipse 78% 62% at 50% 50%, var(--tone) 34%, transparent 78%), linear-gradient(160deg, #fff, var(--pale));
-  box-shadow: inset 0 0 0 1.5px #ffffffb3, 0 calc(var(--wide) * 0.12) calc(var(--wide) * 0.2) calc(var(--wide) * -0.08) #1a0618cc;
-}
-[data-motion="full"] .lesson > div {
-  animation: lesson-floats calc(6s + var(--i) * 1.3s) ease-in-out calc(var(--i) * -2s) infinite;
-}
-@keyframes lesson-floats {
-  0%,
-  100% {
-    transform: translateY(calc(var(--out) * -2.5%));
-  }
-  50% {
-    transform: translateY(calc(var(--out) * 2.5%));
-  }
-}
-.lesson-0 {
-  --to-x: -0.06;
-  --to-y: 0;
-  --to-z: 0.13;
-}
-.lesson-0 .lesson-name {
-  height: calc(var(--wide) * 0.46);
-}
-/* The other two come from behind the first. */
-:is(.lesson-1, .lesson-2) {
-  opacity: clamp(0, calc((var(--out) - 0.22) * 5), 1);
+  box-shadow: inset 0 0 0 1.5px #ffffffb3, 0 calc(var(--s) * 0.12) calc(var(--s) * 0.2) calc(var(--s) * -0.08) #1a0618cc;
 }
 .lesson-1 {
   --tone: #ff8a3d;
   --pale: #ffdcb8;
-  --to-x: 0.9;
-  --to-y: -0.3;
-  --to-z: 0.06;
-  --lean: -7deg;
-  --less: 0.14;
 }
 .lesson-2 {
   --tone: #2fae86;
   --pale: #c9f0dc;
-  --to-x: 0.94;
-  --to-y: 0.24;
-  --to-z: 0.1;
-  --lean: -9deg;
-  --less: 0.14;
 }
 .lesson-head,
 .lesson-foot {
@@ -976,17 +1319,17 @@ html.dark .hifz-page [data-now] {
 .lesson-name {
   display: grid;
   place-items: center;
-  height: calc(var(--wide) * 0.3);
+  height: calc(var(--s) * 0.4);
   color: #fff;
   background: radial-gradient(closest-side, #2d0a35 42%, #2d0a35b3 66%, transparent);
 }
 .lesson-name > .arabic {
-  font-size: calc(var(--wide) * 0.125);
+  font-size: calc(var(--s) * 0.125);
   line-height: 1.6;
 }
 .lesson-foot {
   padding: 0.7em 0.9em 0.7em 1.1em;
-  border-radius: calc(var(--wide) * 0.07);
+  border-radius: calc(var(--s) * 0.07);
   font-weight: 600;
   background: #ffffff8c;
 }
@@ -1004,7 +1347,7 @@ html.dark .hifz-page [data-now] {
 .lesson-foot circle + circle {
   stroke: #2d0a35;
   stroke-linecap: round;
-  stroke-dasharray: calc(var(--kept) * var(--out)) 1;
+  stroke-dasharray: var(--kept) 1;
 }
 
 /* -------------------------------------------------------------- the voices */
@@ -1047,12 +1390,47 @@ html.dark .hifz-page [data-now] {
   line-height: 1.5;
   color: #fff6ea;
 }
+/* What is recited now, beside its lantern. */
 .voices-ayah {
   position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
+  bottom: max(26px, 4svh);
+  left: 66%;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  width: min(54vw, 760px);
+  color: #fff6ea;
+  text-align: center;
+  opacity: clamp(0, calc((var(--p, 0) - 0.24) * 9), 1);
+  translate: -50% 0;
+  animation: word-in 0.9s;
+  pointer-events: none;
+}
+.voices-ayah::before {
+  content: "";
+  position: absolute;
+  inset: -40px -70px -60px;
+  z-index: -1;
+  background: radial-gradient(closest-side, #04211fe0 30%, #04211f8c 66%, #04211f00);
+}
+.landing .voices-ayah > .arabic {
+  margin: 0;
+  color: #ffe3a8;
+  font-size: calc(min(3vw, 5svh) / (0.62 + var(--long) * 0.38));
+  line-height: 1.8;
+  text-wrap: balance;
+}
+.landing .voices-ayah > p:not(.arabic) {
+  max-width: 34em;
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.4;
+  color: inherit;
+  text-wrap: balance;
+}
+.voices-ayah > small {
+  font-size: 14px;
+  font-weight: 650;
 }
 /* The faces of the reciters float over their lanterns: palace/court.ts tells each where it is. */
 .face,
@@ -1173,13 +1551,6 @@ html.dark .hifz-page [data-now] {
   rotate: -90deg;
   transform-origin: 50% 50%;
 }
-.orb .orb-time {
-  fill: #fff5;
-  stroke: none;
-}
-.orb .orb-time[data-on] {
-  fill: #ffe3a8;
-}
 @media (min-width: 1024px) {
   .landing :is(.scene-voices, .scene-words) .say > p {
     max-width: 16.5em;
@@ -1261,48 +1632,78 @@ html.dark .words-first {
   letter-spacing: -0.052em;
   color: inherit;
 }
-/* The ayah, on the floor before the globe. It goes where the globe does. */
-.globe-ayah {
+/* The ayah as the site lays it out word by word, on a pane under the Earth. */
+.said {
   position: absolute;
-  bottom: max(18px, 2.6svh);
+  bottom: max(22px, 3.2svh);
   left: 50%;
   display: grid;
   justify-items: center;
-  width: max-content;
-  max-width: calc(100vw - 32px);
-  padding: 4px 34px 14px;
-  border-radius: 100px;
-  text-align: center;
-  color: #2a0f33;
-  background: radial-gradient(closest-side, #fff3e6f0 30%, #fff3e6a6 66%, #fff3e600);
+  gap: 10px;
+  translate: -50% 0;
   pointer-events: none;
 }
-html.dark .globe-ayah {
-  color: #fff6ea;
-  background: radial-gradient(closest-side, #0a1228eb 30%, #0a1228a6 66%, #0a122800);
+.said > ol {
+  position: relative;
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-template-columns: repeat(var(--many), clamp(84px, 9.4vw, 146px));
+  margin: 0;
+  padding: 7px;
+  list-style: none;
+  border-radius: 34px;
+  color: #35093a;
+  background: linear-gradient(#fffaf5eb, #ffe6dce0);
+  box-shadow: 0 26px 50px -20px #2a0b33cc, inset 0 0 0 1px #fff;
 }
-.globe-ayah > .arabic {
-  font-size: clamp(26px, 2.6vw, 42px);
+html.dark .said > ol {
+  color: #fff6ea;
+  background: linear-gradient(#33203ceb, #21122be0);
+  box-shadow: 0 26px 50px -20px #000, inset 0 0 0 1px #ffffff2e;
+}
+.said li {
+  gap: 9px;
+  position: relative;
+  display: grid;
+  justify-items: center;
+  padding: 6px 14px 13px;
+  transition: color 0.4s;
+}
+.said .arabic {
+  font-size: clamp(27px, 2.5vw, 40px);
   line-height: 1.75;
 }
-.globe-ayah .arabic > span {
-  transition: color 0.6s;
+.said small {
+  font-size: clamp(13px, 1vw, 16px);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
 }
-.globe-ayah [data-on] {
-  color: #b0480f;
+/* The light under the word that is said goes on to the next. */
+.said > ol > i {
+  position: absolute;
+  inset: 7px 7px 7px auto;
+  width: calc((100% - 14px) / var(--many));
+  border-radius: 27px;
+  background: linear-gradient(120deg, #35093a, #a3264f 60%, #f0713c);
+  box-shadow: 0 10px 24px -8px #a3264f;
+  translate: calc(var(--at) * -100%) 0;
+  transition: translate 0.6s cubic-bezier(0.22, 1, 0.36, 1);
 }
-html.dark .globe-ayah [data-on] {
-  color: #ffc46b;
+.said [data-on] {
+  color: #fff;
 }
-.globe-ayah > p:last-child {
-  font-size: clamp(16px, 1.3vw, 20px);
+.said-name {
+  padding: 6px 15px;
+  border-radius: 100px;
+  color: #fff6ea;
+  font-size: 14px;
   font-weight: 650;
-  animation: word-in 0.6s;
+  background: #35093ad9;
 }
 @media (min-width: 1024px) {
-  .globe-ayah {
+  .said {
     left: calc(50% + clamp(0, var(--p, 0) * 3.2, 1) * 4.6vw);
-    translate: -50% 0;
   }
 }
 @keyframes word-in {
@@ -1310,6 +1711,199 @@ html.dark .globe-ayah [data-on] {
     opacity: 0;
   }
 }
+/* ---------------------------------------------------------------- the app */
+
+/* The gate of the garden, with the app standing in it. */
+.scene-app {
+  height: 300svh;
+}
+.scene-app .scene-view {
+  isolation: isolate;
+  background: #d9a58d;
+}
+.app-ground {
+  position: absolute;
+  inset: -3svh auto -3svh 50%;
+  width: max(128vw, 196svh);
+  translate: calc(-50% + 14vw) 0;
+  scale: calc(1.1 - var(--p, 0) * var(--k) * 0.1);
+}
+.app-ground > img {
+  object-fit: cover;
+}
+html.dark .app-ground > .by-day,
+html:not(.dark) .app-ground > .by-night {
+  display: none;
+}
+.app-phones {
+  --tall: min(74svh, 66vw);
+  --wide: calc(var(--tall) * 0.4621);
+  --up: clamp(0, calc(var(--in, 1) * 1.5 - 0.5 + var(--p, 0) * 2), 1);
+  --out: clamp(0, calc((var(--p, 0) - 0.04) * 5), 1);
+  position: absolute;
+  top: 53%;
+  left: 64%;
+  width: var(--wide);
+  height: var(--tall);
+  perspective: 1700px;
+  translate: -50% calc(-50% + (1 - var(--up)) * var(--k) * 60svh);
+  pointer-events: none;
+}
+.app-phone {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+.app-phone > .phone-glass {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  border-radius: calc(var(--wide) * 0.15);
+  transform: translateZ(1px);
+}
+/* Its body: sheets of metal one behind another. */
+.app-side {
+  position: absolute;
+  inset: calc(var(--tall) * -0.0125);
+  border-radius: calc(var(--wide) * 0.178);
+  background: linear-gradient(100deg, #6d5a55, #e9d3bd 9%, #a58b7c 22%, #57464a 60%, #d8bda6 93%, #7b655e);
+  transform: translateZ(calc(var(--n) * var(--tall) * -0.006));
+}
+.app-side:nth-child(1) {
+  background: #0c080d;
+  box-shadow: inset 0 0 0 2.5px #dfc7b1, inset 0 0 0 4px #6e5a54;
+}
+.app-side:nth-child(6) {
+  box-shadow: 0 50px 70px -22px #2a0f1ecc;
+}
+.app-mid {
+  transform: translateZ(60px) rotateY(calc(-9deg - (1 - var(--up)) * var(--k) * 60deg)) rotateX(3deg);
+}
+.app-left {
+  transform: translate3d(calc(var(--out) * -82%), 5%, calc(var(--out) * -150px)) rotateY(calc(var(--out) * 24deg)) rotateZ(calc(var(--out) * -3deg));
+}
+.app-right {
+  transform: translate3d(calc(var(--out) * 84%), 5%, calc(var(--out) * -150px)) rotateY(calc(var(--out) * -28deg)) rotateZ(calc(var(--out) * 3deg));
+}
+[data-motion="full"] .app-phone {
+  animation: keep-floats 6s ease-in-out infinite alternate;
+}
+[data-motion="full"] .app-left {
+  animation-delay: -2.4s;
+}
+[data-motion="full"] .app-right {
+  animation-delay: -4.4s;
+}
+.app-tag {
+  position: absolute;
+  bottom: -2.5%;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 20px 7px 7px;
+  border-radius: 100px;
+  color: #2a0f33;
+  font-size: clamp(15px, 1.15vw, 18px);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  background: linear-gradient(#fffaf5f5, #ffe6dcf0);
+  box-shadow: 0 20px 36px -14px #2a0f1ecc, inset 0 0 0 1px #fff;
+  opacity: var(--out);
+  transform: translate3d(-50%, 0, 110px);
+  animation: word-in 0.6s;
+}
+html.dark .app-tag {
+  color: #fff6ea;
+  background: linear-gradient(#33203cf5, #21122bf0);
+  box-shadow: 0 20px 36px -14px #000, inset 0 0 0 1px #ffffff2e;
+}
+.app-tag > i {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  color: #fff;
+  background: linear-gradient(120deg, #35093a, #c2461f);
+}
+.app-tag-0 {
+  top: 15%;
+  bottom: auto;
+  left: -46%;
+}
+.app-tag-1 {
+  top: 62%;
+  bottom: auto;
+  left: 148%;
+}
+.app-say::before {
+  background: radial-gradient(closest-side, #2a0f33e6 30%, #2a0f3399 62%, #2a0f3300);
+}
+.app-say {
+  --on: clamp(0, calc((var(--p, 0) - 0.03) * 7), 1);
+}
+.get {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 22px;
+}
+.landing .get-try {
+  padding: 10px 0;
+  color: inherit;
+  font-size: 16px;
+  font-weight: 650;
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 5px;
+}
+.get-how {
+  position: absolute;
+  bottom: calc(100% + 14px);
+  left: 0;
+  z-index: 3;
+  width: min(340px, 86vw);
+  padding: 20px 22px;
+  border-radius: 28px;
+  color: #2a0f33;
+  text-align: start;
+  background: linear-gradient(#fffaf5, #ffe6dc);
+  box-shadow: 0 26px 50px -16px #1a0618, inset 0 0 0 1px #fff;
+  animation: tip-in 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+html.dark .get-how {
+  color: #fff6ea;
+  background: linear-gradient(#33203c, #21122b);
+  box-shadow: 0 26px 50px -16px #000, inset 0 0 0 1px #ffffff2e;
+}
+.get-how > ol {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding-left: 1.3em;
+  font-size: 16px;
+  line-height: 1.35;
+  list-style: decimal;
+}
+.app-petals > i {
+  position: absolute;
+  top: -4%;
+  width: calc(9px + var(--i) * 0.5px);
+  height: calc(12px + var(--i) * 0.5px);
+  border-radius: 80% 10% 70% 30%;
+  background: linear-gradient(140deg, #ffd9dc, #f39ab0);
+  animation: petal calc(11s + var(--i) * 0.7s) linear calc(var(--i) * -2.3s) infinite;
+}
+@keyframes petal {
+  to {
+    transform: translate(-16vw, 110svh) rotate(680deg);
+  }
+}
+
 /* -------------------------------------------------------------- the twins */
 
 /* A hall of many arches, with two panes of glass in it: palace/panes.ts draws it. */
@@ -1595,10 +2189,10 @@ body:has(.site-player) .landing-foot {
 
 /* It is a journey on every screen, so it keeps its height and holds the window. */
 @media (max-width: 1023px), (max-height: 619px) {
-  .landing .scene:is(.scene-front, .scene-parts, .scene-hifz, .scene-voices, .scene-words, .scene-twins) {
+  .landing .scene:is(.scene-front, .scene-parts, .scene-hifz, .scene-voices, .scene-words, .scene-app, .scene-twins) {
     height: 340svh;
   }
-  .landing :is(.scene-front, .scene-parts, .scene-hifz, .scene-voices, .scene-words, .scene-twins, .scene-end) > .scene-view {
+  .landing :is(.scene-front, .scene-parts, .scene-hifz, .scene-voices, .scene-words, .scene-app, .scene-twins, .scene-end) > .scene-view {
     position: sticky;
     height: 100svh;
   }
@@ -1654,12 +2248,10 @@ body:has(.site-player) .landing-foot {
 
 /* ------------------------------------------- the hall and the pool, on less room */
 
-@media (max-width: 1240px) {
-  .parts-juz {
-    display: none;
-  }
-  .scene-parts .parts-page {
-    left: 68%;
+/* The row of cards needs its way on every screen. */
+@media (max-width: 1023px), (max-height: 619px) {
+  .landing .scene.scene-hifz {
+    height: 640svh;
   }
 }
 /* What is said goes under what is shown. */
@@ -1687,22 +2279,86 @@ body:has(.site-player) .landing-foot {
     margin: 10px 0 16px;
     font-size: 16px;
   }
+  :is(.parts-page, .hifz-page) {
+    --h: min(50svh, (100vw - 6px) / 1.456);
+    top: calc(92px + 25svh);
+    left: 50%;
+    width: 100vw;
+  }
+  .page-dock {
+    top: calc(92px + 25svh + min(50svh, (100vw - 6px) / 1.456) / 2 + 12px);
+    left: 50%;
+    gap: 12px;
+    max-width: calc(100vw - 24px);
+    padding-right: 22px;
+  }
+  .page-dock-tools > i {
+    width: 40px;
+    height: 40px;
+  }
+  .page-dock-tools > :not([data-on]) {
+    display: none;
+  }
+  .hifz-count {
+    justify-content: center;
+    margin-top: 0;
+  }
+  .landing .keep-say {
+    grid-template-columns: minmax(0, 1fr);
+    padding-inline: 20px;
+  }
+  .landing .keep-say > h2 {
+    max-width: none;
+    font-size: min(10vw, 60px);
+  }
+  .keep-say > .lit-btn {
+    justify-self: start;
+  }
+  .keep-rail {
+    padding-inline: 20px;
+  }
+  .voices-ayah {
+    bottom: calc(250px + env(safe-area-inset-bottom, 0px));
+    left: 50%;
+    width: calc(100vw - 40px);
+  }
+  .landing .voices-ayah > .arabic {
+    font-size: calc(24px / (0.55 + var(--long) * 0.45));
+    line-height: 1.6;
+  }
+  .landing .voices-ayah > p:not(.arabic) {
+    display: none;
+  }
   /* The ayah stands over what is said. */
-  .globe-ayah {
+  .said {
     translate: -50% calc(clamp(0, var(--p, 0) * 3.2, 1) * -230px);
   }
-  .scene-parts .parts-page,
-  .landing .hifz-page {
-    --h: 60svh;
-    top: calc(84px + 30svh);
+  .app-ground {
+    translate: -50% -9svh;
+  }
+  .app-phones {
+    --tall: min(50svh, 104vw);
+    top: calc(84px + 26svh);
     left: 50%;
+  }
+  .app-left {
+    transform: translate3d(calc(var(--out) * -66%), 5%, calc(var(--out) * -190px)) rotateY(calc(var(--out) * 24deg));
+  }
+  .app-right {
+    transform: translate3d(calc(var(--out) * 66%), 5%, calc(var(--out) * -190px)) rotateY(calc(var(--out) * -24deg));
+  }
+  .app-tag:is(.app-tag-0, .app-tag-1) {
+    display: none;
+  }
+  .get {
+    justify-content: center;
+  }
+  .get-how {
+    left: 50%;
+    translate: -50% 0;
   }
   .scene-hifz .say::before {
     background: linear-gradient(transparent, color-mix(in srgb, var(--ink) 85%, transparent) 38%, color-mix(in srgb, var(--ink) 92%, transparent));
-  }
-  /* The page and the words are enough here. */
-  .hifz-count {
-    display: none;
   }
   [data-state="flat"] .faces {
     top: 104px;
@@ -1710,29 +2366,6 @@ body:has(.site-player) .landing-foot {
   }
   [data-state="flat"] :is(.face, .orb) {
     --size: 60px;
-  }
-  .keep {
-    --tall: min(47svh, 92vw);
-    top: calc(84px + 25svh);
-    left: 50%;
-  }
-  .lesson-0 {
-    --to-x: 0;
-    --to-y: 0.05;
-    --to-z: 0.16;
-  }
-  .lesson-1 {
-    --to-x: -0.46;
-    --to-y: -0.34;
-    --to-z: 0.12;
-    --lean: 8deg;
-    --less: 0.24;
-  }
-  .lesson-2 {
-    --to-x: 0.44;
-    --to-y: -0.24;
-    --to-z: 0.16;
-    --less: 0.24;
   }
 }
 @media (max-aspect-ratio: 1/1) {
@@ -1749,7 +2382,7 @@ body:has(.site-player) .landing-foot {
   }
 }
 @media (min-width: 640px) and (max-width: 1023px) {
-  .globe-ayah {
+  .said {
     translate: -50% calc(clamp(0, var(--p, 0) * 3.2, 1) * -290px);
   }
 }
@@ -1770,5 +2403,31 @@ body:has(.site-player) .landing-foot {
   }
   .landing .end-words > h2 {
     font-size: min(15.4vw, 104px);
+  }
+}
+@keyframes tab-lit {
+  50% {
+    filter: brightness(1.12) saturate(1.6);
+    translate: -3px 0;
+  }
+}
+@media (max-width: 639px) {
+  .hifz-count > .hifz-wave {
+    display: none;
+  }
+  /* The ayah stands where the words about it would. */
+  .scene-voices .say > p {
+    height: 100px;
+    visibility: hidden;
+  }
+  .landing .voices-ayah {
+    bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+    z-index: 4;
+    height: 108px;
+    gap: 2px;
+    align-content: center;
+  }
+  .voices-ayah::before {
+    content: none;
   }
 }

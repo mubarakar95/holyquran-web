@@ -4,6 +4,7 @@ import { useEffect, useState, useSyncExternalStore, type RefObject } from "react
 import { kept } from "@/lib/reading";
 import { RECITERS } from "@/lib/types";
 import { echo, nature, type Kind } from "./nature";
+import { COURT } from "./passages";
 
 /*
  * What is heard on the first page. Every section is a place with sounds of its
@@ -12,13 +13,15 @@ import { echo, nature, type Kind } from "./nature";
  * are never heard at once. Nature grows quiet while the Quran is recited.
  */
 
-export type Place = "palace" | "hall" | "school" | "court" | "terrace" | "arches" | "lake";
+export type Place = "palace" | "hall" | "school" | "court" | "terrace" | "arches" | "garden" | "lake";
 
 interface Heard {
   /** Who recites here, of RECITERS. In the court it is the one that was chosen. */
   by: number | null;
-  /** The ayahs, one after another. */
+  /** The ayahs, one after another. In the court each voice has its own. */
   ayahs: string[];
+  /** Whether it is heard once, and then rests until the page comes back. */
+  once?: true;
   /** How loud each sound is by day and by night. */
   day: Partial<Record<Kind, number>>;
   night: Partial<Record<Kind, number>>;
@@ -31,15 +34,17 @@ export const PLACES: Record<Place, Heard> = {
   // "We have made the Quran easy to remember", which is what the first screen says.
   palace: { by: 4, ayahs: ["54:17"], day: { wind: 0.4, fountain: 0.34, birds: 0.42 }, night: { wind: 0.42, fountain: 0.3, crickets: 0.22 }, echo: [1.3, 0.5, 0.14] },
   // The first page of the mushaf, which lies open there.
-  hall: { by: 3, ayahs: run(1, 1, 7), day: { room: 0.42, fountain: 0.2, birds: 0.1 }, night: { room: 0.42, fountain: 0.2 }, echo: [3, 0.42, 0.24] },
+  hall: { by: 3, ayahs: run(1, 1, 7), once: true, day: { room: 0.42, fountain: 0.2, birds: 0.1 }, night: { room: 0.42, fountain: 0.2 }, echo: [3, 0.42, 0.24] },
   // The page that is said from memory. Its words come back as they are recited.
   school: { by: 6, ayahs: [...run(112, 1, 4), ...run(113, 1, 5), ...run(114, 1, 6)], day: { room: 0.36, wind: 0.2, birds: 0.14 }, night: { room: 0.36, wind: 0.2, crickets: 0.22 }, echo: [2.6, 0.4, 0.22] },
-  // The ayah that is asked again and again in its surah.
-  court: { by: null, ayahs: ["55:13"], day: { lapping: 0.5, fountain: 0.3, birds: 0.3 }, night: { lapping: 0.55, fountain: 0.26, crickets: 0.22 }, echo: [1.8, 0.5, 0.17] },
+  // Every voice in its turn, each with an ayah of its own.
+  court: { by: null, ayahs: [], day: { lapping: 0.5, fountain: 0.3, birds: 0.3 }, night: { lapping: 0.55, fountain: 0.26, crickets: 0.22 }, echo: [1.8, 0.5, 0.17] },
   // The words that are on the Earth.
   terrace: { by: 9, ayahs: ["94:5"], day: { wind: 0.55, birds: 0.42 }, night: { wind: 0.5, crickets: 0.3 }, echo: [0.9, 0.5, 0.1] },
   // The two that are nearly the same.
   arches: { by: 8, ayahs: ["12:22", "28:14"], day: { room: 0.4, fountain: 0.22, birds: 0.12 }, night: { room: 0.4, fountain: 0.2, crickets: 0.12 }, echo: [2.8, 0.42, 0.22] },
+  // "Recite the Quran in a measured way", wherever one is.
+  garden: { by: 2, ayahs: ["73:4"], day: { birds: 0.5, wind: 0.3, fountain: 0.2 }, night: { crickets: 0.34, wind: 0.3, fountain: 0.2 }, echo: [0.8, 0.5, 0.09] },
   // The night, until the break of dawn.
   lake: { by: 1, ayahs: run(97, 1, 5), day: { lapping: 0.6, crickets: 0.32, wind: 0.25 }, night: { lapping: 0.6, crickets: 0.32, wind: 0.25 }, echo: [1.7, 0.45, 0.16] },
 };
@@ -58,18 +63,19 @@ const VOICES: [base: string, face: string | null][] = [
   ["https://verses.quran.com/Shuraym/mp3", "shuraim"],
   ["https://everyayah.com/data/Abdullah_Matroud_128kbps", "matroud"],
 ];
+const next = (voice: number) => (voice + 1) % VOICES.length;
 export const faceOf = (voice: number) => VOICES[voice][1];
 
 /** Said by the reader once, and kept. It is on until then. */
 const wish = kept<"on" | "off" | null>("landing-sound", null);
-/** How many times an ayah is heard in the court before it rests. */
-export const TIMES = 5;
 /** How loud the voice is, how loud nature is beside it, and how much of nature is left while it recites. */
 const [VOICE, NATURE, UNDER] = [0.85, 0.5, 0.36];
 /** The breath between two ayahs, and between two times that a passage is heard, in seconds. */
 const [BREATH, REST] = [0.45, 3.5];
 /** How long one has to stay in a place before its voice begins. One who only passes hears nothing of it. */
 const STAYS = 0.3;
+/** How many windows a second is a hurry. */
+const FAST = 1.4;
 
 interface Now {
   /** Whether anything is heard. */
@@ -85,10 +91,8 @@ interface Now {
   voice: number;
   /** Which of them is heard here. */
   by: number;
-  /** How many times the ayah has been heard here. */
-  heard: number;
 }
-const START: Now = { on: false, reciting: false, held: false, failed: false, key: PLACES.palace.ayahs[0], voice: 0, by: PLACES.palace.by!, heard: 0 };
+const START: Now = { on: false, reciting: false, held: false, failed: false, key: PLACES.palace.ayahs[0], voice: 0, by: PLACES.palace.by! };
 
 let now = START;
 const listeners = new Set<() => void>();
@@ -135,6 +139,8 @@ let place: Place = "palace";
 /** Where the page stands: how much of the voice and of the sounds of each place is heard. */
 let shares: { voice: number; nature: number }[] = ORDER.map((_, i) => ({ voice: +!i, nature: +!i }));
 let loud = 0;
+/** Until when the page counts as hurrying by. */
+let hurry = 0;
 /** What was last made ready. */
 let ready = "";
 
@@ -147,6 +153,7 @@ const to = (gain: AudioParam, value: number, over: number) => {
   gain.setTargetAtTime(value, engine!.ctx.currentTime, over / 3);
 };
 const reciter = (of: Place) => PLACES[of].by ?? now.voice;
+const ayahsOf = (of: Place, by = now.voice) => (of === "court" ? COURT[by] : PLACES[of].ayahs);
 
 function build(): Engine {
   const ctx = new AudioContext();
@@ -178,9 +185,9 @@ function channel(of: Place): Channel {
   return made;
 }
 
-const urlOf = (of: Place, i: number) => {
-  const [s, a] = PLACES[of].ayahs[i].split(":").map((n) => n.padStart(3, "0"));
-  return `${VOICES[reciter(of)][0]}/${s}${a}.mp3`;
+const urlOf = (of: Place, i: number, by = reciter(of)) => {
+  const [s, a] = ayahsOf(of, by)[i].split(":").map((n) => n.padStart(3, "0"));
+  return `${VOICES[by][0]}/${s}${a}.mp3`;
 };
 /** Has an ayah ready before it is wanted. */
 function bring(url: string) {
@@ -207,7 +214,7 @@ function still(of: Channel, over = 0.25) {
 async function recite(of: Place) {
   const mine = engine!;
   const c = channel(of);
-  const { ayahs } = PLACES[of];
+  const ayahs = ayahsOf(of);
   const [i, url] = [c.at, urlOf(of, c.at)];
   c.waits = true;
   try {
@@ -226,17 +233,26 @@ async function recite(of: Place) {
       c.source = c.edge = null;
       c.at = (c.at + 1) % ayahs.length;
       const whole = c.at === 0;
-      if (whole && place === of) tell({ heard: now.heard >= TIMES ? 1 : now.heard + 1 });
-      // In the court it is heard again and again, and then rests.
-      c.after = ctx.currentTime + (!whole ? BREATH : of === "court" && now.heard < TIMES ? 1.1 : REST);
+      c.after = !whole ? ctx.currentTime + BREATH : PLACES[of].once ? Infinity : ctx.currentTime + REST;
+      // In the court the next voice begins with its own.
+      if (whole && of === "court") {
+        c.after = ctx.currentTime + 1.6;
+        tell({ voice: next(now.voice) });
+      }
       mix();
     };
     source.start();
     tell({ failed: false });
-    void bring(urlOf(of, (i + 1) % ayahs.length)).catch(() => {});
+    if (i + 1 < ayahs.length) void bring(urlOf(of, i + 1)).catch(() => {});
   } catch {
     if (engine !== mine) return;
     c.after = mine.ctx.currentTime + 6;
+    // One that cannot be reached does not hold up the others.
+    if (of === "court" && url === urlOf(of, i)) {
+      c.at = 0;
+      c.after = mine.ctx.currentTime + 2;
+      tell({ voice: next(now.voice) });
+    }
     if (place === of) tell({ failed: true });
   } finally {
     c.waits = false;
@@ -266,10 +282,10 @@ function mix() {
       return;
     }
     if (c.source) voice = Math.max(voice, share);
-    else if (share > 0.2 && !now.held && !c.waits && t >= c.after && t - c.since > STAYS) void recite(of);
+    else if (share > 0.2 && !now.held && !c.waits && t >= c.after && t - c.since > STAYS && performance.now() > hurry) void recite(of);
   });
   const here = engine.voices.get(place);
-  tell({ reciting: !!here?.source, key: PLACES[place].ayahs[here?.at ?? 0], by: reciter(place) });
+  tell({ reciting: !!here?.source, key: ayahsOf(place)[here?.at ?? 0], by: reciter(place) });
 
   // The sounds of two places run into each other between them.
   const mode = night() ? "night" : "day";
@@ -298,7 +314,12 @@ function mix() {
   const at = ORDER.indexOf(place);
   const near = ORDER.filter((_, i) => Math.abs(i - at) < 2);
   for (const of of near) void bring(urlOf(of, 0)).catch(() => {});
-  const keep = new Set(near.flatMap((of) => PLACES[of].ayahs.map((_, i) => urlOf(of, i))));
+  const keep = new Set(near.flatMap((of) => ayahsOf(of).map((_, i) => urlOf(of, i))));
+  if (place === "court") {
+    const after = urlOf("court", 0, next(now.voice));
+    void bring(after).catch(() => {});
+    keep.add(after);
+  }
   for (const url of ayahs.keys()) if (!keep.has(url)) ayahs.delete(url);
 }
 
@@ -332,11 +353,12 @@ export const sound = {
     mix();
   },
   /** Where the page stands. */
-  stand(next: Place, by: typeof shares) {
+  stand(here: Place, by: typeof shares, speed = 0) {
+    if (speed > FAST) hurry = performance.now() + 260;
     shares = by;
-    if (next !== place) {
-      place = next;
-      tell({ heard: 0, held: false, failed: false });
+    if (here !== place) {
+      place = here;
+      tell({ held: false, failed: false });
     }
     mix();
   },
@@ -358,7 +380,7 @@ export const sound = {
   },
   choose(voice: number) {
     if (voice === now.voice && now.reciting) return;
-    tell({ voice, heard: 0, held: false });
+    tell({ voice, held: false });
     try {
       localStorage.setItem("quran-reciter", RECITERS[voice].id);
     } catch {}
@@ -425,11 +447,15 @@ export function useHeard(root: RefObject<HTMLElement | null>, open: boolean): Pl
     const el = root.current!;
     const places = ORDER.map((p) => el.querySelector<HTMLElement>(`[data-place="${p}"]`)!);
     let [frame, last] = [0, 0];
+    let [y, when] = [window.scrollY, performance.now()];
     const look = () => {
       // How far down the window each section has its top. It goes up over the one before it.
       const tops = places.map((p) => p.getBoundingClientRect().top / window.innerHeight);
       const at = Math.max(0, tops.findLastIndex((t) => t < 0.52));
       setHere(ORDER[at]);
+      const [toY, now] = [window.scrollY, performance.now()];
+      const speed = Math.abs(toY - y) / window.innerHeight / Math.max(0.016, (now - when) / 1000);
+      [y, when] = [toY, now];
       sound.stand(ORDER[at], tops.map((t, i) => {
         const next = tops[i + 1] ?? 9;
         const come = i ? 1 - between(0.2, 0.5, t) : 1;
@@ -438,7 +464,7 @@ export function useHeard(root: RefObject<HTMLElement | null>, open: boolean): Pl
           voice: come * between(0.54, 0.9, next),
           nature: (i ? 1 - between(0.15, 0.9, t) : 1) * between(0.15, 0.9, next),
         };
-      }));
+      }), speed);
     };
     const scroll = () => sound.now.on || look();
     look();

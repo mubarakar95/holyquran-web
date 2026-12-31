@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Landing from "@/components/landing/Landing";
+import { COURT } from "@/components/landing/passages";
 import { arabicOf, getAyahs, getWords, PAIRS } from "@/lib/quran";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 import { SURAHS } from "@/lib/surahs";
@@ -27,6 +28,11 @@ const one = async (surah: number, number: number) => {
 
 export default async function FirstPage() {
   const [easy, fatihah, baqarah] = await Promise.all([one(54, 17), getAyahs(1), getAyahs(2, 1, 5)]);
+  const heard = Object.fromEntries(await Promise.all([...COURT.flat(), "17:1"].map(async (key) => {
+    const [surah, ayah] = key.split(":").map(Number);
+    const { arabic, en } = await one(surah, ayah);
+    return [key, { arabic, en }] as const;
+  })));
   const words = getWords(...WORDS) ?? [];
   const texts = PAIR.map(([surah, number]) => arabicOf(surah, number).split(" "));
   const pair = PAIR.map(([surah, number], i) => {
@@ -55,7 +61,8 @@ export default async function FirstPage() {
         pair={pair}
         pairs={PAIRS}
         cover={arabicOf(56, 77)}
-        blessings={arabicOf(55, 13)}
+        heard={heard}
+        said={[1, 2].map((n) => arabicOf(112, n))}
         opening={[fatihah, baqarah].map((ayahs, i) => ({ name: SURAHS[i].arabic, ayahs: ayahs.map((a) => a.arabic) }))}
       />
     </>

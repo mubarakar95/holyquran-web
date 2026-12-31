@@ -4,10 +4,10 @@ import { ease, lerp, some } from "@/components/journey/film/time";
 import { MOST, clear, depths, drawn, GRID, picture, VERTEX, view, WIDE, type Drawn } from "./view";
 
 /*
- * The open terrace of the palace, with the Earth on its stand: seas of dark
- * glass, and land of gold points. What an ayah means is written round it, in a
- * line for each language, and turns with it. The word that is said is lit in
- * all of them at once.
+ * The open terrace of the palace, with the Earth on its stand: seas of the
+ * site's own evening glass, and land of gold points. What the words of an ayah
+ * mean floats over it on panes, one for each language, which turn with it. The
+ * word on all of them is the one that is said.
  */
 
 /** Where the pictures were taken from: tools/palace/terrace.ts. */
@@ -19,9 +19,12 @@ const { tan: TAN, sheet } = view(EYE, LOOK, FOV);
 const [STAND, HEART, R] = [1.02, 3.86, 2.1];
 /** Where the arm rests on its foot. */
 const SEAT = STAND + 0.5;
-/** The latitudes that are written on, and how many languages there is room for between them. */
-const [TOP, ROWS] = [57, 9];
-const HIGH = (TOP * 2) / ROWS;
+/** How far over the Earth the panes float, and how wide and high they are. */
+const [OVER, WIDTH, HEIGHT] = [1.2, 1.9, 0.676];
+/** The panes, in rows round it: how far north each row is, how many are in it, and where the first of them is. */
+const PANES = [[36, 6, 0], [2, 7, 24], [-32, 6, 34]] as const;
+/** The picture of what is on them: a column for each word, and a row for each language. */
+const [CELL_W, CELL_H] = [540, 192];
 
 const FAR = `varying vec2 v; uniform sampler2D map; uniform float time, night;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -33,23 +36,26 @@ void main() {
 const STONE = `varying vec2 v; uniform sampler2D map, masks; void main() { gl_FragColor = vec4(texture2D(map, v).rgb, texture2D(masks, v).r); }`;
 
 const ROUND_V = `varying vec3 n, e, at; void main() { vec4 p = modelViewMatrix * vec4(position, 1.0); at = normalize(position); n = normalize(normalMatrix * normal); e = normalize(-p.xyz); gl_Position = projectionMatrix * p; }`;
-/** The seas: dark glass that is lit at its edge, with the lines of a chart on it. */
-const SEA = `varying vec3 n, e, at; uniform vec3 deep, shallow, rim; uniform float voice;
+/** The seas: glass with the colours of the site in it, from peach where it is lit to plum, and the lines of a chart in gold. */
+const SEA = `varying vec3 n, e, at; uniform vec3 deep, shallow, warm, rim; uniform float voice, time;
 float line(float x) { float f = abs(fract(x) - 0.5); return 1.0 - smoothstep(0.0, fwidth(x) * 1.4, 0.5 - f); }
 void main() {
-  float face = max(dot(normalize(n), normalize(e)), 0.0);
-  float lit = 0.5 + 0.5 * dot(normalize(n), normalize(vec3(-0.5, 0.72, 0.5)));
-  vec3 c = mix(deep, shallow, lit * lit);
-  float lon = atan(at.x, at.z);
-  c += rim * 0.08 * line(lon / 0.2618) * step(abs(at.y), 0.97) * face;
-  c += rim * pow(1.0 - face, 3.2) * (0.9 + voice * 0.5);
-  c += vec3(1.0, 0.94, 0.84) * pow(max(dot(reflect(-normalize(e), normalize(n)), normalize(vec3(-0.5, 0.66, 0.56))), 0.0), 70.0) * 0.4;
+  vec3 m = normalize(n), to = normalize(e);
+  float face = max(dot(m, to), 0.0);
+  float flow = 0.09 * sin(at.y * 5.0 + time * 0.25 + 2.0 * sin(at.x * 2.4 - time * 0.17)) + 0.06 * sin(at.z * 7.0 - time * 0.2);
+  float lit = clamp(0.46 + 0.54 * dot(m, normalize(vec3(-0.46, 0.76, 0.46))) + flow, 0.0, 1.0);
+  vec3 c = mix(deep, shallow, smoothstep(0.12, 0.72, lit));
+  c = mix(c, warm, smoothstep(0.66, 1.05, lit) * 0.85);
+  float lon = atan(at.x, at.z), lat = asin(clamp(at.y, -1.0, 1.0));
+  c += rim * 0.11 * max(line(lon / 0.2618) * step(abs(at.y), 0.97), line(lat / 0.2618)) * face;
+  c += rim * pow(1.0 - face, 2.6) * (0.62 + voice * 0.5);
+  c += vec3(1.0, 0.95, 0.88) * pow(max(dot(reflect(-to, m), normalize(vec3(-0.5, 0.66, 0.56))), 0.0), 60.0) * 0.5;
   gl_FragColor = vec4(c, 1.0);
 }`;
 /** The air round it. */
 const AIR = `varying vec3 n, e, at; uniform vec3 rim; uniform float voice; void main() {
   float k = clamp(-dot(normalize(n), normalize(e)), 0.0, 1.0);
-  gl_FragColor = vec4(rim * pow(k * 1.45, 3.4) * (0.75 + voice * 0.9), 1.0);
+  gl_FragColor = vec4(rim * pow(k * 1.45, 3.4) * (0.5 + voice * 0.9), 1.0);
 }`;
 const LAND_V = `attribute float own; uniform float time, size; varying float gleam;
 void main() {
@@ -57,24 +63,14 @@ void main() {
   gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position * size * (0.86 + own * 0.2), 1.0);
 }`;
 const LAND = `uniform vec3 low, high; varying float gleam; void main() { gl_FragColor = vec4(mix(low, high, gleam * 0.45), 0.62); }`;
-/** What is written on it. In the picture red is the lettering, and green tells which word of the ayah it is, from a quarter up. What has none is the name of the language. */
-const SAID_V = `varying vec2 v; varying vec3 n, e; void main() { v = uv; vec4 p = modelViewMatrix * vec4(position, 1.0); n = normalize(normalMatrix * normal); e = normalize(-p.xyz); gl_Position = projectionMatrix * p; }`;
-const SAID = `varying vec2 v; varying vec3 n, e; uniform sampler2D map; uniform vec4 lit; uniform float voice, on;
+/** A pane, with one word that goes over into the next. */
+const PANE_V = `varying vec2 v; varying float to; void main() { v = uv; vec4 p = modelViewMatrix * vec4(position, 1.0); to = dot(normalize(normalMatrix * vec3(0.0, 0.0, 1.0)), normalize(-p.xyz)); gl_Position = projectionMatrix * p; }`;
+const PANE = `varying vec2 v; varying float to; uniform sampler2D map; uniform vec3 step_; uniform float on, voice;
 void main() {
-  vec4 t = texture2D(map, v);
-  float word = t.g / max(t.r, 0.02) * 5.0;
-  float is = word < 0.5 ? 0.0 : word < 1.5 ? lit.x : word < 2.5 ? lit.y : word < 3.5 ? lit.z : lit.w;
-  float name = 1.0 - step(0.5, word);
-  // The land grows dim behind the letters, and they shine when they are said.
-  float dim = smoothstep(0.02, 0.3, texture2D(map, v, 3.2).r), near = texture2D(map, v, 2.2).r;
-  vec3 c = mix(vec3(0.95, 0.97, 1.0), vec3(1.0, 0.68, 0.36), name);
-  c = mix(c, vec3(1.0, 0.84, 0.36), is);
-  float face = smoothstep(0.08, 0.45, dot(normalize(n), normalize(e)));
-  float ink = t.r * mix(0.92, 1.0, is);
-  float glow = near * is * (0.55 + voice * 0.6);
-  vec3 all = mix(vec3(0.02, 0.05, 0.16), vec3(1.0, 0.55, 0.16), clamp(glow, 0.0, 1.0));
-  float back = max(dim * 0.78, glow);
-  gl_FragColor = vec4(mix(all, c, ink), max(back, ink) * face * on);
+  vec4 was = texture2D(map, v + vec2(step_.x * 0.25, 0.0)), now = texture2D(map, v + vec2(step_.y * 0.25, 0.0));
+  vec4 c = mix(was, now, step_.z);
+  float a = c.a * smoothstep(0.02, 0.42, to) * on;
+  gl_FragColor = vec4(c.rgb / max(c.a, 0.001) * (1.0 + voice * 0.06), a);
 }`;
 
 export interface GlobeCast {
@@ -84,52 +80,48 @@ export interface GlobeCast {
   loud: () => number;
 }
 
-/** A line for each language, one under another, as they go round the Earth. */
-const written = (tongues: GlobeCast["tongues"], w: number) => {
-  // As wide as the Earth is round, and as high as the part of it that is written on.
-  const h = Math.round((w * TOP * 2) / 360);
-  const map = drawn(w, h, (pen) => {
-    pen.fillStyle = "#000";
-    pen.fillRect(0, 0, w, h);
+/** What is on every pane. Each word is as wide as it is, on glass that is as wide as the word. */
+const written = (tongues: GlobeCast["tongues"]) => {
+  const map = drawn(CELL_W * 4, CELL_H * tongues.length, (pen) => {
+    pen.textAlign = "center";
     pen.textBaseline = "middle";
-    pen.textAlign = "left";
-    const row = h / ROWS;
-    tongues.forEach(({ name, says, rtl, font }, i) => {
-      const lat = (TOP - (i + 0.5) * HIGH) * RAD;
-      // Round the Earth it is shorter up there, so the letters are made wider here by as much.
-      const wide = 1 / Math.cos(lat);
-      const size = row * 0.66;
-      const parts = [{ text: name, n: 0 }, ...says.map((text, k) => ({ text, n: k + 1 }))];
-      const face = (n: number) => `${n ? 650 : 600} ${n ? size : size * 0.62}px ${font}`;
-      const long = parts.map(({ text, n }) => ((pen.font = face(n)), pen.measureText(text).width));
-      const need = (long.reduce((a, b) => a + b, 0) + parts.length * size * 0.8) * wide;
-      // As often as there is room for, with the same space everywhere.
-      const times = Math.max(1, Math.floor(w / need));
-      const [squeeze, space] = [Math.min(1, w / need), Math.max(0, w / times - need) / parts.length];
-      pen.direction = rtl ? "rtl" : "ltr";
-      for (let k = 0; k < times; k++) {
-        // Each line begins somewhere else, so a word that is lit can be seen from every side.
-        let x = ((k + ((i * 0.41) % 1)) / times) * w;
-        (rtl ? parts.map((_, p) => parts.length - 1 - p) : parts.map((_, p) => p)).forEach((p) => {
-          const { text, n } = parts[p];
-          const room = (long[p] + size * 0.8) * wide * squeeze + space;
-          pen.font = face(n);
-          pen.fillStyle = `rgb(255 ${n * 51} 0)`;
-          // What goes over the edge comes in at the other.
-          for (const round of [0, -w]) {
-            pen.save();
-            pen.translate(x + round + (room - long[p] * wide * squeeze) / 2, (i + 0.5) * row);
-            pen.scale(wide * squeeze, 1);
-            pen.fillText(text, 0, 0);
-            pen.restore();
-          }
-          x += room;
-        });
+    tongues.forEach(({ name, says, rtl, font }, row) => says.forEach((text, col) => {
+      const [x, y] = [(col + 0.5) * CELL_W, (row + 0.5) * CELL_H];
+      let size = 66;
+      const face = () => `650 ${size}px ${font}`;
+      pen.font = face();
+      while (pen.measureText(text).width > CELL_W - 110 && size > 30) {
+        size -= 2;
+        pen.font = face();
       }
-    });
+      const w = Math.max(210, pen.measureText(text).width + 84);
+      const [left, top, high] = [x - w / 2, y - 78, 150];
+      const glass = pen.createLinearGradient(0, top, 0, top + high);
+      glass.addColorStop(0, "#fffaf5");
+      glass.addColorStop(1, "#ffe2d6");
+      pen.save();
+      pen.shadowColor = "#2a0b3399";
+      pen.shadowBlur = 14;
+      pen.shadowOffsetY = 6;
+      pen.fillStyle = glass;
+      pen.beginPath();
+      pen.roundRect(left, top, w, high, 54);
+      pen.fill();
+      pen.restore();
+      pen.strokeStyle = "#e9b56d";
+      pen.lineWidth = 3;
+      pen.stroke();
+      pen.direction = "ltr";
+      pen.fillStyle = "#b0480f";
+      pen.font = `650 25px ${font}`;
+      pen.fillText(name, x, top + 34);
+      pen.direction = rtl ? "rtl" : "ltr";
+      pen.fillStyle = "#35093a";
+      pen.font = face();
+      pen.fillText(text, x, top + 92);
+    }));
   });
   map.anisotropy = 8;
-  map.wrapS = THREE.RepeatWrapping;
   return map;
 };
 
@@ -198,7 +190,7 @@ export async function globe(canvas: HTMLCanvasElement, cast: GlobeCast) {
   const whole = new THREE.Group();
   whole.position.y = HEART;
   scene.add(whole);
-  const LEAN = -0.36;
+  const LEAN = -0.17;
   const arm = new THREE.Group();
   arm.rotation.z = LEAN;
   whole.add(arm);
@@ -219,7 +211,7 @@ export async function globe(canvas: HTMLCanvasElement, cast: GlobeCast) {
   arm.add(earth);
   const voice_ = { value: 0 };
   const rim = { value: new THREE.Color() };
-  const sea = new THREE.ShaderMaterial({ transparent: true, vertexShader: ROUND_V, fragmentShader: SEA, uniforms: { voice: voice_, rim, deep: { value: new THREE.Color() }, shallow: { value: new THREE.Color() } } });
+  const sea = new THREE.ShaderMaterial({ transparent: true, vertexShader: ROUND_V, fragmentShader: SEA, uniforms: { voice: voice_, rim, time: shared.time, deep: { value: new THREE.Color() }, warm: { value: new THREE.Color() }, shallow: { value: new THREE.Color() } } });
   put(new THREE.SphereGeometry(R, 72, 48), sea, earth, 3.1);
   const air = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.BackSide, blending: THREE.AdditiveBlending, vertexShader: ROUND_V, fragmentShader: AIR, uniforms: { rim, voice: voice_ } });
   put(new THREE.SphereGeometry(R * 1.16, 48, 32), air, whole, 2.9);
@@ -242,11 +234,28 @@ export async function globe(canvas: HTMLCanvasElement, cast: GlobeCast) {
   }
   dot.setAttribute("own", new THREE.InstancedBufferAttribute(own, 1));
 
-  // The lines of the languages, over the land and the seas.
-  const lines = new THREE.SphereGeometry(R * 1.014, 96, 48, 0, Math.PI * 2, (90 - TOP) * RAD, TOP * 2 * RAD);
-  const lit = new THREE.Vector4(1, 0, 0, 0);
-  const said = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: SAID_V, fragmentShader: SAID, uniforms: { map: { value: written(cast.tongues, small ? 3072 : 4096) }, lit: { value: lit }, voice: voice_, on: { value: 0 } } });
-  put(lines, said, earth, 3.4);
+  // The panes, each on a thread of gold from the place under it.
+  const step = new THREE.Vector3(0, 0, 1);
+  const pane = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: PANE_V, fragmentShader: PANE, uniforms: { map: { value: written(cast.tongues) }, step_: { value: step }, voice: voice_, on: { value: 0 } } });
+  const thread = new THREE.CylinderGeometry(0.006, 0.006, 1, 6).rotateX(Math.PI / 2);
+  const gold = new THREE.MeshBasicMaterial({ color: "#ffd58c", transparent: true, toneMapped: false });
+  const many_ = cast.tongues.length;
+  let nth = 0;
+  const panes = PANES.flatMap(([lat, count, from]) => Array.from({ length: count }, (_, i) => {
+    const row = nth++ % many_;
+    const shape = new THREE.PlaneGeometry(WIDTH, HEIGHT, 12, 1);
+    const { position, uv } = shape.attributes;
+    for (let k = 0; k < position.count; k++) {
+      // It bends with the Earth.
+      position.setZ(k, -(position.getX(k) ** 2) / (2 * R * OVER));
+      uv.setXY(k, uv.getX(k) / 4, 1 - (row + 1 - uv.getY(k)) / many_);
+    }
+    const group = new THREE.Group();
+    earth.add(group);
+    put(shape, pane, group, 3.6);
+    const line = put(thread, gold, group, 3.3);
+    return { group, line, way: on(lat, from + (i * 360) / count), i: nth };
+  }));
 
   const sun = new THREE.DirectionalLight("#ffd9ae", 2.4);
   sun.position.set(-7, 6, 8);
@@ -265,15 +274,16 @@ export async function globe(canvas: HTMLCanvasElement, cast: GlobeCast) {
   scene.add(sparks);
 
   let kept: THREE.Texture[] = [];
-  let [asked, tall, sel, turn] = [0, false, 0, 0];
+  let [asked, tall, turn] = [0, false, 0];
   const sway = { x: 0, y: 0 };
 
   const it = {
     /** Which word of the ayah is lit. */
     say(i: number) {
-      sel = i;
+      if (i === step.y) return;
+      step.set(step.y, i, 0);
     },
-    busy: () => lit.getComponent(sel) < 1,
+    busy: () => step.z < 1,
 
     async theme() {
       const mine = ++asked;
@@ -292,13 +302,14 @@ export async function globe(canvas: HTMLCanvasElement, cast: GlobeCast) {
       sky.intensity = dark ? 0.7 : 1.2;
       scene.environmentIntensity = dark ? 0.65 : 1;
       const paint = (u: THREE.IUniform, c: string) => u.value.set(c).convertLinearToSRGB();
-      paint(sea.uniforms.deep, dark ? "#050a26" : "#0a1436");
-      paint(sea.uniforms.shallow, dark ? "#14265c" : "#1d4a78");
-      paint(rim, dark ? "#6f9cff" : "#8fd0ff");
-      paint(land.material.uniforms.low, dark ? "#d79a4c" : "#f0b765");
-      paint(land.material.uniforms.high, dark ? "#ffdca0" : "#fff0cc");
+      paint(sea.uniforms.deep, dark ? "#1b0630" : "#3a0b3f");
+      paint(sea.uniforms.shallow, dark ? "#7a1f5c" : "#a82f52");
+      paint(sea.uniforms.warm, dark ? "#e0693f" : "#ff9a62");
+      paint(rim, dark ? "#ff9a7a" : "#ffc59a");
+      paint(land.material.uniforms.low, dark ? "#e9a858" : "#ffd08a");
+      paint(land.material.uniforms.high, dark ? "#ffe6b4" : "#fff4d8");
       pool.material.opacity = dark ? 0.6 : 0.3;
-      heart.material.opacity = dark ? 0.5 : 0.42;
+      heart.material.opacity = dark ? 0.42 : 0.2;
     },
 
     size(w: number, h: number) {
@@ -319,11 +330,11 @@ export async function globe(canvas: HTMLCanvasElement, cast: GlobeCast) {
       // It comes nearer, and leaves room for what is said beside it, or under it on a phone.
       camera.position.set(sway.x * 0.45, EYE.y - sway.y * 0.16 + go * 0.3, EYE.z + (1 - come) * 0.4 - go * (tall ? 0.3 : 1.6));
       const aside = tall || camera.aspect < 1.2 ? 0 : -0.85 * go;
-      camera.lookAt(LOOK.x + sway.x * 0.2 + aside, LOOK.y + (tall ? -0.62 * go : go * 0.12), LOOK.z);
+      camera.lookAt(LOOK.x + sway.x * 0.2 + aside, LOOK.y + (tall ? -1.45 * go : go * -0.28), LOOK.z);
       camera.updateProjectionMatrix();
 
       // It never stops turning, and grows as the page comes to it.
-      turn = calm ? 58 : (turn + past * (4.5 + (1 - come) * 60)) % 360;
+      turn = calm ? 58 : (turn + past * (5 + (1 - come) * 60)) % 360;
       const large = (tall ? 0.74 : 1) * lerp(0.8, 1, go) * lerp(0.92, 1, come);
       whole.scale.setScalar(large);
       // It stays on its foot, however large it is.
@@ -331,11 +342,16 @@ export async function globe(canvas: HTMLCanvasElement, cast: GlobeCast) {
       whole.rotation.x = 0.16 + (calm ? 0 : sway.y * 0.06);
       earth.rotation.y = -turn * RAD - sway.x * 0.12;
       voice_.value = voice;
-      said.uniforms.on.value = calm ? 1 : ease(0.02, 0.2, p) * 0.75 + 0.25 * come;
-      for (let i = 0; i < 4; i++) {
-        const to = +(i === sel);
-        const was = lit.getComponent(i);
-        lit.setComponent(i, calm ? to : was + (to - was) * Math.min(1, past * 5));
+      pane.uniforms.on.value = calm ? 1 : ease(0, 0.16, p) * 0.7 + 0.3 * come;
+      step.z = calm ? 1 : Math.min(1, step.z + past * 2.6);
+      for (const { group, line, way, i } of panes) {
+        const over = R * (OVER + (calm ? 0 : Math.sin(now * 0.7 + i * 1.9) * 0.018) + voice * 0.02);
+        group.position.copy(way).multiplyScalar(over);
+        group.rotation.set(-Math.asin(way.y), Math.atan2(way.x, way.z), 0, "YXZ");
+        group.scale.setScalar(1 + Math.sin(step.z * Math.PI) * 0.07);
+        const long = over - R - 0.02;
+        line.scale.z = long;
+        line.position.z = -long / 2 - 0.02;
       }
       heart.position.set(0, whole.position.y, -0.8);
       heart.quaternion.copy(camera.quaternion);
@@ -356,7 +372,7 @@ export async function globe(canvas: HTMLCanvasElement, cast: GlobeCast) {
     dispose() {
       asked = -1;
       kept.forEach((x) => x.dispose());
-      said.uniforms.map.value.dispose();
+      pane.uniforms.map.value.dispose();
       clear(scene);
       masks.dispose();
       room.dispose();

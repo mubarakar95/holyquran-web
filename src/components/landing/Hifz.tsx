@@ -1,13 +1,13 @@
 "use client";
 
 import Image from "next/image";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import DotNumber from "@/components/glass/DotNumber";
 import { prefetchPage } from "@/lib/qcf4";
-import LivePage from "./LivePage";
+import LivePages from "./LivePage";
 import type { Drawn } from "./palace/view";
 import { useNear, useScene } from "./palace/useScene";
-import Say from "./Say";
+import { Go } from "./Say";
 import { SURAHS } from "@/lib/surahs";
 import { sound } from "./sound";
 
@@ -19,6 +19,8 @@ const LESSONS = [
   { kind: "Recent", own: "Sabqi", surah: 105, told: "Still settling", kept: 0.55 },
   { kind: "Older", own: "Manzil", surah: 112, told: "Held by heart", kept: 0.92 },
 ] as const;
+/** Between these the row of cards goes from its first to its last. */
+const [FROM, TO] = [0.54, 0.82];
 const THEMES = ["light", "creme", "dark"];
 /** How long a word takes to say, and how long the whole page is looked at. */
 const [WORD, REST] = [430, 2600];
@@ -28,10 +30,11 @@ const HOLDS = 4600;
 const SLIP = "113:4:2";
 
 /** The school. The words of a page go, and come back as they are said from memory. Then a lamp is lit for every juz. */
-export default function Hifz({ full, shown }: { full: boolean; shown: boolean }) {
+export default function Hifz({ said: spoken, word, full, shown }: { said: string[]; word: { arabic: string; means: string }; full: boolean; shown: boolean }) {
   const root = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLDivElement>(null);
   const page = useRef<HTMLDivElement>(null);
+  const rail = useRef<HTMLDivElement>(null);
   const near = useNear(root);
   const [ready, setReady] = useState(false);
   const [said, setSaid] = useState(0);
@@ -39,12 +42,40 @@ export default function Hifz({ full, shown }: { full: boolean; shown: boolean })
     const { lamps } = await import("./palace/lamps");
     return lamps(view, () => sound.level());
   }, []);
-  const { state, inside } = useScene({ scene: root, canvas, full, wanted: shown, make, half: 0.56 });
+  const { state, inside } = useScene({ scene: root, canvas, full, wanted: shown, make, half: 0.5 });
+
+  // The row of cards goes along with the page, from wherever it was left by hand.
+  useEffect(() => {
+    if (!near) return;
+    const [el, scene] = [rail.current!, root.current!];
+    let [frame, was, at] = [0, -1, -1];
+    const go = () => {
+      frame = requestAnimationFrame(go);
+      if (!el.parentElement!.hasAttribute("data-on") && was >= 0) return;
+      const gone = Math.min(1, Math.max(0, (+scene.style.getPropertyValue("--p") - FROM) / (TO - FROM)));
+      if (gone === was) return;
+      const all = el.scrollWidth - el.clientWidth;
+      // A hand may have moved it since.
+      if (was < 0 || Math.abs(el.scrollLeft - at) > 2) at = was < 0 ? gone * all : el.scrollLeft;
+      else at += (gone - was) * all;
+      if (gone === 0 || gone === 1) at = gone * all;
+      at = Math.min(all, Math.max(0, at));
+      el.scrollLeft = at;
+      was = gone;
+    };
+    frame = requestAnimationFrame(go);
+    const seen = new IntersectionObserver((all) => all.forEach((e) => (e.target as HTMLElement).toggleAttribute("data-off", !e.isIntersecting)), { root: el });
+    for (const card of el.children) seen.observe(card);
+    return () => {
+      cancelAnimationFrame(frame);
+      seen.disconnect();
+    };
+  }, [near]);
 
   useEffect(() => {
     if (!near) return;
     let gone = false;
-    prefetchPage(PAGE).catch(() => {}).then(() => gone || setReady(true));
+    Promise.allSettled([PAGE - 1, PAGE].map(prefetchPage)).then(() => gone || setReady(true));
     return () => {
       gone = true;
     };
@@ -54,7 +85,7 @@ export default function Hifz({ full, shown }: { full: boolean; shown: boolean })
   useEffect(() => {
     if (!ready || !full) return;
     const box = page.current!;
-    const words = () => [...box.querySelectorAll<HTMLElement>("[data-word]")];
+    const words = () => [...box.querySelectorAll<HTMLElement>(".leaf-left [data-word]")];
     let [at, next] = [-1, 0];
     const recited = (all: HTMLElement[]) => {
       const { reciting, key } = sound.now;
@@ -74,7 +105,7 @@ export default function Hifz({ full, shown }: { full: boolean; shown: boolean })
     };
     const step = () => {
       const gone = +root.current!.style.getPropertyValue("--p");
-      if (document.hidden || gone < 0.15 || gone > 0.52) return;
+      if (document.hidden || gone < 0.1 || gone > 0.46) return;
       const all = words();
       if (!all.length) return;
       // While it is recited, the words follow the voice.
@@ -141,43 +172,95 @@ export default function Hifz({ full, shown }: { full: boolean; shown: boolean })
         <div className="say hifz-tell">
           <h2>Say it <br />from <br />memory.</h2>
           <p>The words hide, and come back one by one as you recite. A slip is shown right where it happens.</p>
+          {/* Without motion the pages are only shown, and nothing is counted. */}
+          {full && <div aria-hidden className="hifz-count">
+            <span className="hifz-wave">{Array.from({ length: 15 }, (_, i) => <i key={i} style={{ animationDelay: `${-(i * 7) % 11 * 0.13}s` }} />)}</span>
+            <DotNumber text={String(said)} height={64} />
+            <b>words from memory</b>
+          </div>}
         </div>
-        <div ref={page} className="hifz-page" inert><LivePage page={PAGE} ready={ready} /></div>
-        {/* Without motion the page is only shown, and nothing is counted. */}
-        {full && <div aria-hidden className="hifz-count">
-          <span className="hifz-wave">{Array.from({ length: 15 }, (_, i) => <i key={i} style={{ animationDelay: `${-(i * 7) % 11 * 0.13}s` }} />)}</span>
-          <DotNumber text={String(said)} height={84} />
-          <b>words from memory</b>
-        </div>}
-
-        {/* The app itself. The lessons of the day rise out of its screen. */}
-        <div aria-hidden className="keep">
-          <div className="keep-phone">
-            {Array.from({ length: 7 }, (_, i) => <i key={i} className="keep-side" style={{ "--n": i } as React.CSSProperties} />)}
-            <span className="keep-screen phone-glass">
-              <span className="phone-screen" data-on>
-                {near && THEMES.map((t) => <Image key={t} src={`/landing/hifz/lessons-${t}.webp`} alt="" fill sizes="420px" className={`in-${t}`} draggable={false} />)}
+        <div ref={page} className="hifz-page" data-gone={inside || undefined} inert><LivePages first={PAGE - 1} ready={ready} /></div>
+        {/* What one keeps by heart, card by card. The row goes on as the page does, and can be moved by hand. */}
+        <div className="keep" data-on={inside || undefined} inert={!inside}>
+          <div className="keep-say">
+            <h2>Keep what you learn.</h2>
+            <p>What is learned fades, unless it is gone over. The hifz app brings each lesson back before you would lose it.</p>
+            <Go href="/demo">Try the hifz app</Go>
+          </div>
+          <div ref={rail} className="keep-rail" tabIndex={inside ? 0 : -1} role="group" aria-label="What the hifz app does">
+            <Card image="school" at="46% 40%" title="A little every day" text="A lesson is a few ayahs, half a page at most. You choose how many a day.">
+              <Lesson n={0} />
+            </Card>
+            <Card image="court" at="50% 60%" title="New, recent, older" text="Three strands, as a hifz teacher keeps them: sabaq, sabqi and manzil.">
+              {LESSONS.map((l, i) => <Lesson key={l.kind} n={i} />)}
+            </Card>
+            <Card image="arches" at="30% 40%" title="Recite, and be heard" text="Each word is checked as you say it. A slip is marked right where it happens.">
+              <span className="keep-recite">
+                <span lang="ar" dir="rtl" className="arabic">{spoken.join(" ").split(" ").map((w, i) => <span key={i} style={{ "--i": i } as CSSProperties} data-slip={i === 5 || undefined}>{w} </span>)}</span>
+                <span className="hifz-wave">{Array.from({ length: 21 }, (_, i) => <i key={i} style={{ animationDelay: `${-(i * 7) % 11 * 0.13}s` }} />)}</span>
               </span>
-              <span className="phone-top"><b>9:41</b><i /><em /></span>
-            </span>
-            {LESSONS.map(({ kind, own, surah, told, kept }, i) => (
-              <div key={kind} className={`lesson lesson-${i}`} style={{ "--i": i, "--kept": kept } as React.CSSProperties}>
-                <div>
-                  <span className="lesson-head"><b>{SURAHS[surah - 1].name}</b><small>{kind}, {own}</small></span>
-                  <span className="lesson-name"><span lang="ar" dir="rtl" className="arabic">{SURAHS[surah - 1].arabic}</span></span>
-                  <span className="lesson-foot">
-                    <span>{told}</span>
-                    <svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17" /><circle cx="20" cy="20" r="17" pathLength="1" /></svg>
-                  </span>
-                </div>
-              </div>
-            ))}
+            </Card>
+            <Card image="terrace" at="78% 50%" title="A plan with an end" text="A surah, a juz or the whole Quran, and the day you would finish at your pace.">
+              {near && <Screen of="plan" />}
+            </Card>
+            <Card image="hall" at="50% 30%" title="Go over it again" text="Hear an ayah as many times as you need, from ten reciters, as slowly as you like.">
+              <span className="keep-again">
+                {[0, 1, 2, 3].map((i) => <i key={i} style={{ "--i": i } as CSSProperties} />)}
+                <DotNumber text="7" height={74} /><b>times</b>
+              </span>
+            </Card>
+            <Card image="court" at="14% 40%" title="A path to walk" text="Surah by surah, from the last four, where most people begin.">
+              {near && <Screen of="path" />}
+            </Card>
+            <Card image="lake" at="50% 46%" title="Test yourself" text="Cards and a quiz for the words of the Quran, until you know them on sight.">
+              <span className="keep-flip"><span><span lang="ar" dir="rtl" className="arabic">{word.arabic}</span><b>{word.means}</b></span></span>
+            </Card>
+            <Card image="school" at="70% 30%" title="See it grow" text="Every ayah you hold is counted, and every day that you came back.">
+              {near && <Screen of="hifz" from="/landing/hifz/lessons" />}
+            </Card>
           </div>
         </div>
-        <Say title={<>Keep what <br />you learn.</>} href="/demo" go="Try the hifz app" inert={!inside}>
-          What is learned fades, unless it is gone over. So each day brings something new, something recent and something older, at the time you would begin to lose it.
-        </Say>
       </div>
     </section>
+  );
+}
+
+/** A lesson, as the app draws it. */
+function Lesson({ n }: { n: number }) {
+  const { kind, own, surah, told, kept } = LESSONS[n];
+  return (
+    <span className={`lesson lesson-${n}`} style={{ "--kept": kept } as CSSProperties}>
+      <span className="lesson-head"><b>{SURAHS[surah - 1].name}</b><small>{kind}, {own}</small></span>
+      <span className="lesson-name"><span lang="ar" dir="rtl" className="arabic">{SURAHS[surah - 1].arabic}</span></span>
+      <span className="lesson-foot">
+        <span>{told}</span>
+        <svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17" /><circle cx="20" cy="20" r="17" pathLength="1" /></svg>
+      </span>
+    </span>
+  );
+}
+
+/** A picture of the app, on a phone. */
+function Screen({ of, from = `/landing/app/${of}` }: { of: string; from?: string }) {
+  return (
+    <span className="keep-phone">
+      <span className="phone-glass">
+        <span className="phone-screen" data-on>
+          {THEMES.map((t) => <Image key={t} src={`${from}-${t}.webp`} alt="" fill sizes="300px" className={`in-${t}`} draggable={false} />)}
+        </span>
+        <span className="phone-top"><b>9:41</b><i /><em /></span>
+      </span>
+    </span>
+  );
+}
+
+/** One thing that the app does, in a room of the palace. */
+function Card({ image, at, title, text, children }: { image: string; at: string; title: string; text: string; children: ReactNode }) {
+  return (
+    <article className="keep-card" style={{ "--at": at } as CSSProperties}>
+      {(image === "lake" ? ["night"] : ["day", "night"]).map((t) => <Image key={t} src={`/landing/${image}/${t}.webp`} alt="" fill sizes="760px" className={image === "lake" ? "" : `by-${t}`} draggable={false} />)}
+      <span aria-hidden className="keep-art">{children}</span>
+      <div className="keep-told"><h3>{title}</h3><p>{text}</p></div>
+    </article>
   );
 }

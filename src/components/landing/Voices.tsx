@@ -1,17 +1,21 @@
 "use client";
 
 import Image from "next/image";
-import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import Qalam from "@/components/glass/Qalam";
 import { surahHref } from "@/lib/search";
+import { SURAHS } from "@/lib/surahs";
 import { RECITERS } from "@/lib/types";
 import type { Court } from "./palace/court";
 import { useNear, useScene } from "./palace/useScene";
 import Say from "./Say";
-import { faceOf, sound, TIMES, useSound } from "./sound";
+import { COURT } from "./passages";
+import { faceOf, sound, useSound } from "./sound";
 
 /** How long an ayah lasts on the water while nothing is heard, in seconds. */
 const LASTS = 3.2;
+/** How many rings an ayah leaves on the water while it is recited. */
+const RINGS = 5;
 
 /** How loud a voice is as it goes along an ayah: a few phrases, and a breath at the end. */
 const voice = (at: number) => {
@@ -21,7 +25,7 @@ const voice = (at: number) => {
 };
 
 /** The water court. Every voice is a lantern on the pool, with the face of its reciter over it. The one that is chosen comes near. */
-export default function Voices({ ayah, full, shown }: { ayah: string; full: boolean; shown: boolean }) {
+export default function Voices({ ayahs, full, shown }: { ayahs: Record<string, { arabic: string; en: string }>; full: boolean; shown: boolean }) {
   const root = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLDivElement>(null);
   const faces = useRef<(HTMLButtonElement | null)[]>([]);
@@ -33,7 +37,12 @@ export default function Voices({ ayah, full, shown }: { ayah: string; full: bool
   const [picked, setPicked] = useState(false);
   const own = real.on || picked;
   const chosen = own ? real.voice : turn.chosen;
-  const heard = real.on ? real.heard : turn.heard;
+  const [rings, setRings] = useState(0);
+  const heard = real.on ? rings : turn.heard;
+  // The ayah that is recited, or the first of those that this voice has.
+  const has = COURT[chosen];
+  const key = real.reciting && has.includes(real.key) ? real.key : has[0];
+  const [surah, number] = key.split(":").map(Number);
 
   const make = useCallback(async (view: HTMLCanvasElement): Promise<Court> => {
     const { court } = await import("./palace/court");
@@ -64,13 +73,20 @@ export default function Voices({ ayah, full, shown }: { ayah: string; full: bool
     it.hear(() => (sound.now.on ? sound.level() : voice((performance.now() - begun) / 1000)));
     const next = setInterval(() => {
       if (document.hidden || sound.now.on) return;
-      setTurn((n) => (n.heard < TIMES ? { ...n, heard: n.heard + 1 } : { chosen: (n.chosen + 1) % RECITERS.length, heard: 0 }));
+      setTurn((n) => (n.heard < 2 ? { ...n, heard: n.heard + 1 } : { chosen: (n.chosen + 1) % RECITERS.length, heard: 0 }));
     }, LASTS * 1000);
     return () => {
       it.hear(null);
       clearInterval(next);
     };
   }, [full, inside, live, state]);
+
+  // The rings gather as the ayah goes on.
+  useEffect(() => {
+    if (!real.on || !inside) return;
+    const count = setInterval(() => sound.now.reciting && setRings(1 + Math.min(RINGS - 1, Math.floor(sound.far() * RINGS))), 200);
+    return () => clearInterval(count);
+  }, [real.on, inside]);
 
   const move = (e: PointerEvent) => {
     if (e.pointerType !== "mouse" || !full) return;
@@ -116,18 +132,17 @@ export default function Voices({ ayah, full, shown }: { ayah: string; full: bool
             <svg viewBox="0 0 100 100" aria-hidden>
               <circle cx="50" cy="50" r="46" />
               <circle cx="50" cy="50" r="46" pathLength="1" className="orb-far" />
-              {/* One for each time it has been heard. */}
-              {Array.from({ length: TIMES }, (_, i) => {
-                const a = ((i - (TIMES - 1) / 2) * 19 * Math.PI) / 180;
-                return <circle key={i} cx={50 + Math.sin(a) * 36} cy={50 + Math.cos(a) * 36} r="2.6" className="orb-time" data-on={i < heard || undefined} />;
-              })}
             </svg>
             <Qalam name={real.reciting ? "pause" : "play"} size={46} />
           </button>
         </div>
-        <p lang="ar" dir="rtl" className="arabic voices-ayah">{ayah}</p>
-        <Say title={<>Once more. <br />And again.</>} href={surahHref(55)} go="Start listening" inert={!inside}>
-          {real.failed ? "The recitation could not be reached. Try another voice." : "Choose a voice, and stay with an ayah for as long as you need. Each time leaves its ring."}
+        <div key={key} className="voices-ayah">
+          <p lang="ar" dir="rtl" className="arabic" style={{ "--long": Math.min(3, Math.max(1, ayahs[key].arabic.length / 90)) } as CSSProperties}>{ayahs[key].arabic}</p>
+          {ayahs[key].en.length < 190 && <p>{ayahs[key].en}</p>}
+          <small>{SURAHS[surah - 1].name} {surah}:{number}</small>
+        </div>
+        <Say title={<>Ten voices. <br />One Quran.</>} href={surahHref(surah)} go="Start listening" inert={!inside}>
+          {real.failed ? "The recitation could not be reached. Try another voice." : "Each reciter has an ayah of their own. When one ends, the next begins. Touch a face to hear them now."}
         </Say>
       </div>
     </section>

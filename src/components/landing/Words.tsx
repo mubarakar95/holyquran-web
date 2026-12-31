@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { LANGUAGES, MANY } from "@/lib/languages";
 import { surahHref } from "@/lib/search";
 import type { Globe } from "./palace/globe";
@@ -20,8 +20,8 @@ const MEANINGS: Record<string, string[]> = {
   hi: ["पस यक़ीनन", "साथ", "तंगी के", "आसानी है"],
   ta: ["ஆகவே,நிச்சயமாக", "உடன்", "சிரமம்", "இலேசு"],
 };
-/** From the top of the Earth to its foot. Those with the shortest lines are where it is narrow. */
-const TONGUES = ["id", "tr", "fa", "en", "hi", "ur", "bn", "ml", "ta"];
+/** As they come round the Earth. */
+const TONGUES = ["en", "id", "ur", "tr", "bn", "fa", "hi", "ta", "ml"];
 const RTL = ["ur", "fa"];
 const NAMES: Record<string, string> = { en: "English", ml: "മലയാളം", ...Object.fromEntries(LANGUAGES.map((l) => [l.code, l.name])) };
 /** How long each word has. */
@@ -29,7 +29,7 @@ const STAYS = 2600;
 /** How far along the recitation each word of the ayah begins. */
 const SAID = [0, 0.32, 0.46, 0.72];
 
-/** The open terrace. What an ayah means is written round the Earth in many languages, and each word is lit in all of them as it is said. */
+/** The open terrace. What the words of an ayah mean floats over the Earth in many languages, and goes on with the voice. */
 export default function Words({ words, full, shown }: { words: { arabic: string; ml: string | null }[]; full: boolean; shown: boolean }) {
   const root = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLDivElement>(null);
@@ -76,11 +76,15 @@ export default function Words({ words, full, shown }: { words: { arabic: string;
         <div className="words-first">
           <h2>Know what each word says.</h2>
         </div>
-        <div className="globe-ayah">
-          <p lang="ar" dir="rtl" className="arabic">
-            {words.map((w, i) => <span key={i} data-on={i === at || undefined}>{w.arabic} </span>)}
-          </p>
-          <p key={at}>{MEANINGS.en[at]}</p>
+        {/* The ayah, word by word as the site shows it. */}
+        <div className="said" style={{ "--at": at, "--many": words.length } as CSSProperties}>
+          <span className="said-name">Ash-Sharh 94:5</span>
+          <ol dir="rtl">
+            <i aria-hidden />
+            {words.map((w, i) => (
+              <li key={i} data-on={i === at || undefined}><span lang="ar" className="arabic">{w.arabic}</span><small dir="ltr">{MEANINGS.en[i]}</small></li>
+            ))}
+          </ol>
         </div>
         <Say title={<>In your <br />own <br />language.</>} href={surahHref(94)} go="Read in your language" inert={!inside}>
           The Quran in {MANY} languages, with a meaning for every word in {Object.keys(MEANINGS).length + 1} of them.
