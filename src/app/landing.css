@@ -86,7 +86,7 @@ html.creme .landing .by-day {
   --on: clamp(0, calc((var(--in, 1) - 0.55) * 2.6), 1);
 }
 .lead,
-.landing .scene-near :is(.garden-words, .pool-words, .orange-words, .doors-words) > p {
+.landing .scene-near :is(.pool-words, .orange-words, .doors-words) > p {
   margin-top: 16px;
   max-width: 44ch;
   font-size: clamp(15px, 1.15vw, 18px);
@@ -453,141 +453,140 @@ html.dark .front-open::before {
   }
 }
 
-/* ---------------------------------------------------------------- morning */
+/* -------------------------------------------------------------- the thirty */
 
-/* A wall with an arch in it comes up, and you go through the arch. */
-.scene-garden {
-  --through: clamp(0, calc(var(--p, 1) * 2.6), 1);
-  --on: clamp(0, calc((var(--p, 1) - 0.24) * 5), 1);
-  height: 350svh;
+/* A round hall that the thirty parts of the mushaf turn in: palace/hall.ts draws it. */
+.scene-parts {
+  --page: calc(80svh * 0.6367 + 122px);
+  height: 380svh;
 }
-.landing[data-motion="calm"] .scene-garden {
-  --through: 1;
-  --on: 1;
-  height: 230svh;
+.scene-parts .scene-view {
+  isolation: isolate;
 }
-.arch {
+/* The words stand on the dome, which is dark by day as well. */
+.parts-first {
+  --gone: clamp(0, calc((var(--p, 0) - 0.08) * 7), 1);
   position: absolute;
-  top: 0;
-  left: 50%;
-  z-index: 3;
-  width: var(--wide);
-  aspect-ratio: 16 / 9;
-  translate: -50% 0;
-  transform-origin: 50% 70%;
-  transform: scale(calc(1 + var(--through) * var(--through) * 3));
-  opacity: calc((1 - var(--through)) * 6);
+  inset: 0 0 auto;
+  display: grid;
+  justify-items: center;
+  padding: max(104px, 13svh) 24px 90px;
+  text-align: center;
+  color: #fff6ea;
+  background: radial-gradient(ellipse 62% 78% at 50% 42%, #04211fc7, #04211f8a 48%, transparent 76%);
+  opacity: calc(1 - var(--gone));
+  translate: 0 calc(var(--gone) * var(--k) * -70px);
   pointer-events: none;
-  will-change: transform;
 }
-/* What a tall window sees over the wall is more of it. */
-.arch::before {
-  content: "";
-  position: absolute;
-  inset: auto 0 calc(100% - 2px);
-  height: 100svh;
-  background: #e8c0b1;
+.landing .parts-first > h2 {
+  margin: 0;
+  font: 700 min(6.4vw, 10.5svh) / 0.98 var(--font-sans, system-ui), sans-serif;
+  letter-spacing: -0.052em;
+  color: inherit;
 }
-.landing[data-motion="calm"] .arch {
+.landing .parts-first > h2 > br {
   display: none;
 }
-html.creme .arch {
-  filter: sepia(0.22) saturate(1.05);
+.landing .parts-first > p {
+  max-width: 35em;
+  margin: 16px 0 0;
+  font-size: clamp(16px, 1.25vw, 20px);
+  line-height: 1.5;
+  color: #fff6ea;
 }
-html.dark .arch {
-  filter: brightness(0.44) saturate(1.15) hue-rotate(-52deg);
-}
-.scene-garden .scene-far {
-  --w: calc(var(--wide) * 1.14);
-  top: 0;
-  width: var(--w);
-  translate: -50% -5%;
-  transform-origin: 50% 50%;
-  transform: scale(calc(0.9 + var(--through) * 0.1 + (1 - var(--k)) * (1 - var(--through)) * 0.1));
-}
-.garden-page {
-  --w: calc(var(--wide) * 1.14);
+.parts-second {
+  --on: clamp(0, calc((var(--p, 0) - 0.32) * 8), 1);
   position: absolute;
-  top: calc(var(--w) * 0.5625 * 0.445);
+  inset: 0;
+}
+.parts-second[inert] {
+  pointer-events: none;
+}
+/* The page takes the place of the one that hall.ts opens, and is as high. */
+.parts-page {
+  --h: 80svh;
+  position: absolute;
+  top: 53.5%;
   left: 50%;
-  width: calc(var(--w) * 0.262);
-  height: calc(var(--w) * 0.36);
+  width: min(calc(var(--h) * 0.6367 + 122px), 100vw);
+  height: var(--h);
   translate: -50% -50%;
-  opacity: clamp(0, calc((var(--through) - 0.3) * 3), 1);
-  transform: perspective(1600px) translate3d(0, calc((1 - var(--on)) * var(--k) * 9svh), 0) rotateX(calc((1 - var(--on)) * var(--k) * 26deg));
-  filter: drop-shadow(0 26px 34px #3b0d4259);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.35s, visibility 0s 0.35s;
+}
+[data-open] .parts-second:not([inert]) > .parts-page {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.5s;
 }
 .live-page {
   width: 100%;
   height: 100%;
 }
-.garden-words,
-.garden-side {
+.parts-pick,
+.parts-hint {
   position: absolute;
-  top: 54%;
-  width: clamp(280px, 24vw, 420px);
-  translate: 0 -50%;
-}
-.garden-words {
-  left: max(24px, 3vw);
-  padding: 30px 28px 28px;
+  top: 53.5%;
   opacity: var(--on);
-  transform: translate3d(calc((1 - var(--on)) * var(--k) * -60px), 0, 0);
 }
-.landing .garden-words .great {
-  font-size: clamp(38px, min(4vw, 8svh), 76px);
-}
-.landing .garden-words .little {
-  margin-left: 0;
-  font-size: clamp(22px, min(2.1vw, 4.4svh), 40px);
-}
-.garden-words .lit-btn {
-  margin-top: 22px;
-}
-.garden-side {
-  right: max(24px, 3vw);
+.parts-pick {
+  left: max(24px, calc(25vw - var(--page) / 4 - 170px));
   display: grid;
-  gap: 16px;
+  gap: 20px;
+  width: 340px;
+  padding: 24px;
+  translate: calc((1 - var(--on)) * var(--k) * -70px) -50%;
 }
-.garden-side > * {
-  --late: clamp(0, calc((var(--p, 1) - 0.27) * 6), 1);
-  opacity: var(--late);
-  transform: translate3d(calc((1 - var(--late)) * var(--k) * 70px), 0, 0);
-}
-.garden-side > :last-child {
-  --late: clamp(0, calc((var(--p, 1) - 0.32) * 6), 1);
-}
-.landing[data-motion="calm"] .garden-side > * {
-  --late: 1;
-}
-.landing .garden-first {
-  display: grid;
-  gap: 4px;
-  padding: 20px 24px 22px;
-  font-size: 15px;
-  line-height: 1.5;
-}
-.garden-first > span,
-.garden-first > small {
-  position: relative;
-}
-.garden-first > small {
-  font-size: 13px;
-  font-weight: 700;
-}
-.garden-first .arabic {
-  font-size: clamp(27px, 2.3vw, 38px);
-  line-height: 1.9;
-}
-.garden-kept {
+.parts-name {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 12px 20px 12px 12px;
+  gap: 18px;
+  min-height: 74px;
 }
-.garden-kept :is(b, small) {
+.parts-name :is(b, small) {
   display: block;
-  line-height: 1.35;
+  line-height: 1.4;
+}
+.parts-name b {
+  font-size: 21px;
+  letter-spacing: -0.02em;
+}
+.parts-all {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 5px;
+}
+.parts-all > button {
+  min-height: 44px;
+  border-radius: 14px;
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  background: var(--track);
+  transition: background 0.2s, color 0.2s;
+}
+.parts-all > button:hover {
+  background: color-mix(in srgb, var(--track), currentColor 12%);
+}
+.parts-all > [aria-pressed="true"] {
+  color: var(--on-pill);
+  background: var(--pill);
+}
+.landing .parts-hint {
+  right: max(24px, calc(25vw - var(--page) / 4 - 150px));
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 300px;
+  margin: 0;
+  padding: 16px 20px 16px 16px;
+  translate: calc((1 - var(--on)) * var(--k) * 70px) -50%;
+}
+.parts-hint :is(b, small) {
+  display: block;
+  line-height: 1.4;
 }
 
 /* -------------------------------------------------------------- afternoon */
@@ -1139,39 +1138,12 @@ body:has(.site-player) .landing-foot {
   .landing .scene-near > * {
     flex: none;
   }
-  .landing :is(.garden-words, .garden-side, .garden-page, .pool-words, .twins) {
+  .landing :is(.pool-words, .twins) {
     position: relative;
     inset: auto;
     width: 100%;
     max-width: 560px;
     translate: none;
-  }
-
-  /* The wall is gone through as it comes up. */
-  .landing .scene-garden {
-    --through: clamp(0, calc((var(--in, 1) - 0.32) * 1.6), 1);
-  }
-  .landing .scene-garden .scene-near {
-    gap: 22px;
-    padding-top: 64px;
-  }
-  .landing .arch {
-    width: max(100vw, 178svh);
-  }
-  .landing .scene-garden .scene-far {
-    --w: max(230vw, 178svh);
-    translate: -50% 0;
-    transform-origin: 50% 40%;
-  }
-  .landing .garden-page {
-    order: -1;
-    width: min(88vw, 560px);
-    height: min(131vw, 830px);
-    transform: none;
-    opacity: 1;
-  }
-  .landing .garden-side > * {
-    --late: 1;
   }
 
   .landing .scene-pool {
@@ -1311,9 +1283,6 @@ body:has(.site-player) .landing-foot {
     -webkit-mask-image: linear-gradient(#000 70%, transparent 96%);
     mask-image: linear-gradient(#000 70%, transparent 96%);
   }
-  .landing .scene-garden .scene-near {
-    padding-top: 88px;
-  }
 }
 @media (max-width: 639px) {
   /* One of the doors, rather than the wall between them. */
@@ -1341,10 +1310,10 @@ body:has(.site-player) .landing-foot {
 
 /* It is a journey on every screen, so it keeps its height and holds the window. */
 @media (max-width: 1023px), (max-height: 619px) {
-  .landing .scene.scene-front {
+  .landing .scene:is(.scene-front, .scene-parts) {
     height: 340svh;
   }
-  .landing .scene-front > .scene-view {
+  .landing :is(.scene-front, .scene-parts) > .scene-view {
     position: sticky;
     height: 100svh;
   }
@@ -1427,5 +1396,67 @@ body:has(.site-player) .landing-foot {
   }
   .landing .front-open > h2 {
     margin-bottom: 20px;
+  }
+}
+
+/* ------------------------------------------------- the thirty, on less room */
+
+@media (max-width: 1240px) {
+  .landing .parts-hint {
+    display: none;
+  }
+  .scene-parts .parts-page {
+    left: calc(50% + 160px);
+  }
+}
+@media (max-width: 1023px) {
+  .scene-parts .parts-page {
+    left: 50%;
+  }
+  .landing .parts-pick {
+    top: auto;
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    left: 50%;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 12px;
+    width: min(560px, 100vw - 24px);
+    padding: 14px;
+    border-radius: 30px;
+    translate: -50% calc((1 - var(--on)) * var(--k) * 60px);
+  }
+  .landing .parts-name {
+    gap: 14px;
+    min-height: 0;
+  }
+  .landing .parts-name > svg {
+    width: auto;
+    height: 34px;
+  }
+  .landing .parts-name small:last-child {
+    display: none;
+  }
+  /* One row, that slides. */
+  .landing .parts-all {
+    order: 3;
+    grid-column: 1 / -1;
+    grid-template-columns: none;
+    grid-auto-columns: 48px;
+    grid-auto-flow: column;
+    overflow-x: auto;
+    margin-inline: -14px;
+    padding-inline: 14px;
+    scrollbar-width: none;
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  .scene-parts .parts-page {
+    --h: 62svh;
+    top: 45%;
+  }
+  .landing .parts-first > h2 {
+    font-size: min(15.4vw, 112px);
+  }
+  .landing .parts-first > h2 > br {
+    display: inline;
   }
 }

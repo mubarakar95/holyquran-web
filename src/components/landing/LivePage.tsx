@@ -1,42 +1,27 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import Book from "@/components/mushaf/Book";
-import { prefetchPage } from "@/lib/qcf4";
 
 const MushafPage = dynamic(() => import("@/components/MushafPage"), { ssr: false });
-/** Al-Ikhlas, Al-Falaq and An-Nas, which many know by heart. */
-const FIRST = 604;
+
+interface Props {
+  page: number;
+  /** Whether its lettering has come. */
+  ready: boolean;
+  onPage: (page: number) => void;
+}
 
 /** A page of the mushaf itself, between its edges. */
-export default function LivePage({ onPage }: { onPage?: (page: number) => void }) {
-  const place = useRef<HTMLDivElement>(null);
-  const [near, setNear] = useState(false);
-  const [page, setPage] = useState(FIRST);
+export default function LivePage({ page, ready, onPage }: Props) {
   const [lit, setLit] = useState<string | null>(null);
-
-  // It brings its own lettering, which is fetched on the way here. The page is
-  // laid out once that has come, or it would show empty boxes at first.
-  useEffect(() => {
-    const seen = new IntersectionObserver(([e]) => {
-      if (!e.isIntersecting) return;
-      seen.disconnect();
-      prefetchPage(FIRST).then(() => setNear(true));
-    }, { rootMargin: "200%" });
-    seen.observe(place.current!);
-    return () => seen.disconnect();
-  }, []);
-
   return (
-    <div ref={place} data-view="one" className="live-page">
-      <Book page={page} last={page} onTurn={(n) => {
-        setPage(n);
-        onPage?.(n);
-      }}>
+    <div data-view="one" className="live-page">
+      <Book page={page} last={page} onTurn={onPage}>
         <div className="quran-single-page-wrapper">
           <div className="quran-single-page-container">
-            {near && (
+            {ready && (
               <MushafPage
                 key={page}
                 currentPage={page}

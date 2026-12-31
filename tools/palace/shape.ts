@@ -11,9 +11,9 @@ export const EYE = { at: [0, 2.7, 17], to: [0, 3.35, 0], fov: 40, wide: 16 / 9 }
 /** The top of the stand, where the mushaf is. */
 export const STAND: [x: number, y: number, z: number] = [0, 1.62, 0];
 
-type Part = [name: string, colour: string, geometry: THREE.BufferGeometry];
+export type Part = [name: string, colour: string, geometry: THREE.BufferGeometry];
 
-const moved = (g: THREE.BufferGeometry, x: number, y: number, z: number, turn = 0) => g.rotateY(turn).translate(x, y, z);
+export const moved = (g: THREE.BufferGeometry, x: number, y: number, z: number, turn = 0) => g.rotateY(turn).translate(x, y, z);
 
 /** The outline of a pointed arch, from the foot on one side to the other. */
 function arch(half: number, spring: number, apex: number, steps = 14): THREE.Vector2[] {
@@ -31,32 +31,32 @@ function arch(half: number, spring: number, apex: number, steps = 14): THREE.Vec
 }
 
 /** A wall with an arch through it. */
-function wall(wide: number, tall: number, deep: number, half: number, spring: number, apex: number) {
+export function wall(wide: number, tall: number, deep: number, half: number, spring: number, apex: number) {
   const shape = new THREE.Shape([new THREE.Vector2(-wide / 2, 0), ...arch(half, spring, apex).reverse(), new THREE.Vector2(wide / 2, 0), new THREE.Vector2(wide / 2, tall), new THREE.Vector2(-wide / 2, tall)]);
   return new THREE.ExtrudeGeometry(shape, { depth: deep, bevelEnabled: false }).translate(0, 0, -deep / 2);
 }
 
 /** A band that stands out round an arch. */
-function band(half: number, spring: number, apex: number, thick: number, deep: number) {
+export function band(half: number, spring: number, apex: number, thick: number, deep: number) {
   const shape = new THREE.Shape([...arch(half + thick, spring, apex + thick * 1.25), ...arch(half - 0.03, spring, apex - 0.04).reverse()]);
   return new THREE.ExtrudeGeometry(shape, { depth: deep, bevelEnabled: false }).translate(0, 0, -deep / 2);
 }
 
-function column(h: number, r: number) {
+export function column(h: number, r: number) {
   return new THREE.LatheGeometry([[0, 0], [r * 1.7, 0], [r * 1.7, h * 0.04], [r * 1.25, h * 0.08], [r, h * 0.11], [r * 0.88, h * 0.86], [r * 1.15, h * 0.89], [r * 1.75, h * 0.96], [r * 1.75, h], [0, h]].map(([x, y]) => new THREE.Vector2(x, y)), 12);
 }
 
-function dome(r: number) {
+export function dome(r: number) {
   const line = [[1, 0], [1.08, 0.28], [1.02, 0.6], [0.78, 0.95], [0.42, 1.24], [0.12, 1.46], [0.03, 1.72], [0, 1.95]];
   return new THREE.LatheGeometry(line.map(([x, y]) => new THREE.Vector2(x * r, y * r)), 20);
 }
 
 /** The same lumps each time. */
-function lots(seed: number) {
+export function lots(seed: number) {
   let s = seed;
   return () => (s = (s * 16807) % 2147483647) / 2147483647;
 }
-function lump(r: number, detail: number, seed: number, flat = 1) {
+export function lump(r: number, detail: number, seed: number, flat = 1) {
   const any = lots(seed);
   const g = new THREE.IcosahedronGeometry(r, detail);
   const at = g.attributes.position;
@@ -70,10 +70,10 @@ function lump(r: number, detail: number, seed: number, flat = 1) {
   return g;
 }
 
-const STONE = "#efc7b2";
-const PALE = "#f8dfcf";
-const TILE = "#3f8f86";
-const GOLD = "#e0a24e";
+export const STONE = "#efc7b2";
+export const PALE = "#f8dfcf";
+export const TILE = "#3f8f86";
+export const GOLD = "#e0a24e";
 
 export function palace(): Part[] {
   const parts: Part[] = [];

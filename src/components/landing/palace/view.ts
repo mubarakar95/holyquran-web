@@ -1,0 +1,87 @@
+import * as THREE from "three";
+import { lerp } from "@/components/journey/film/time";
+
+/*
+ * The pictures of the palace were made from a plain model of it, and
+ * tools/palace cut them into layers and measured how far off each part is.
+ * Every layer is laid over a grid that has that depth, so the camera goes about
+ * in the picture as it would in the place.
+ */
+export const GRID = [192, 108] as const;
+export const WIDE = 16 / 9;
+export const VERTEX = `varying vec2 v; void main() { v = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+
+/** Where a picture was taken from. */
+export function view(at: THREE.Vector3, to: THREE.Vector3, fov: number) {
+  const eye = new THREE.PerspectiveCamera(fov, WIDE);
+  eye.position.copy(at);
+  eye.lookAt(to);
+  eye.updateMatrixWorld();
+  const tan = Math.tan((fov * Math.PI) / 360);
+  const [across, up, ahead] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  eye.matrixWorld.extractBasis(across, up, ahead);
+  ahead.negate();
+  /** What is so far behind a point of the picture, which is measured from its lower left. */
+  const behind = (u: number, v: number, far: number) =>
+    at.clone().addScaledVector(ahead, far).addScaledVector(across, (u * 2 - 1) * tan * WIDE * far).addScaledVector(up, (v * 2 - 1) * tan * far);
+  /** A sheet through the picture, from v0 to v1, with a depth of its own at each point. */
+  const sheet = (nx: number, ny: number, depth: (x: number, y: number, v: number) => number, v0 = 0, v1 = 1, u0 = 0, u1 = 1) => {
+    const g = new THREE.PlaneGeometry(1, 1, nx - 1, ny - 1);
+    const [place, uv] = [g.attributes.position, g.attributes.uv];
+    for (let y = 0; y < ny; y++)
+      for (let x = 0; x < nx; x++) {
+        const [u, v] = [lerp(u0, u1, x / (nx - 1)), lerp(v1, v0, y / (ny - 1))];
+        const p = behind(u, v, depth(x, y, v));
+        place.setXYZ(y * nx + x, p.x, p.y, p.z);
+        uv.setXY(y * nx + x, u, v);
+      }
+    return g;
+  };
+  return { tan, up, behind, sheet, turn: eye.quaternion };
+}
+
+const loader = new THREE.TextureLoader();
+export async function picture(path: string) {
+  const t = await loader.loadAsync(`/landing/${path}.webp`);
+  t.anisotropy = 4;
+  t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping;
+  return t;
+}
+/** How far off each layer is, on the grid. */
+export async function depths(path: string) {
+  const got = await fetch(`/landing/${path}/depth.bin`);
+  if (!got.ok) throw new Error("No depth");
+  const all = new Uint16Array(await got.arrayBuffer());
+  return (layer: number) => (x: number, y: number) => all[(layer * GRID[1] + y) * GRID[0] + x] / 256;
+}
+
+export function drawn(w: number, h: number, draw: (pen: CanvasRenderingContext2D) => void) {
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  draw(canvas.getContext("2d")!);
+  return new THREE.CanvasTexture(canvas);
+}
+
+/** Lets go of everything in a scene. */
+export function clear(scene: THREE.Scene) {
+  scene.traverse((o) => {
+    if (!(o instanceof THREE.Mesh || o instanceof THREE.Points)) return;
+    o.geometry.dispose();
+    for (const m of [o.material].flat() as THREE.Material[]) {
+      for (const v of Object.values(m)) if (v instanceof THREE.Texture) v.dispose();
+      m.dispose();
+    }
+  });
+}
+
+/** What useScene draws. */
+export interface Drawn {
+  theme(): Promise<void>;
+  size(w: number, h: number): void;
+  /** One moment: `p` is how far the page has gone in it, and `come` how far it has arrived. */
+  draw(p: number, come: number, now: number, x: number, y: number, past: number, calm: boolean): void;
+  /** Whether a calm page has something to move all the same. */
+  busy?(): boolean;
+  dispose(): void;
+}

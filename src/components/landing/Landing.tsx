@@ -23,8 +23,8 @@ import { EDITIONS } from "@/lib/translations";
 import { RECITERS } from "@/lib/types";
 import Front from "./Front";
 import Letters from "./Letters";
-import LivePage from "./LivePage";
 import { useMotion, useTracks } from "./motion";
+import Parts from "./Parts";
 
 const STARTS: { icon: QalamName; aura: AuraName; name: string; note: string; href: string }[] = [
   { icon: "star", aura: "clay", name: "Juz 30", note: "Short surahs, a good place to start memorising", href: "/juz/30" },
@@ -50,7 +50,6 @@ interface Verse { key: string; arabic: string; en: string; ml: string }
 interface Props {
   words: { arabic: string; ml: string | null }[];
   ayah: Verse;
-  first: Verse;
   easy: Verse;
   pair: { surah: number; ayah: number; words: { text: string; only: boolean }[] }[];
   /** How many pairs of ayahs are easily mixed up. */
@@ -60,7 +59,7 @@ interface Props {
 }
 
 /** The first page: the film, and then one palace garden from dawn to night, with a part of the site in each hour of it. */
-export default function Landing({ words, ayah, first, easy, pair, pairs, cover, opening }: Props) {
+export default function Landing({ words, ayah, easy, pair, pairs, cover, opening }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const [full, setFull] = useMotion();
   const [film, setFilm] = useState<"on" | "parting" | "off">("on");
@@ -129,23 +128,7 @@ export default function Landing({ words, ayah, first, easy, pair, pairs, cover, 
         <main>
           <Front full={full} shown={film !== "on"} cover={cover} opening={opening} />
 
-          <Scene name="garden" over={<span aria-hidden className="arch"><Picture name="arch" sizes="(max-aspect-ratio: 1/1) 220vw, 100vw" /></span>}>
-            <div className="garden-words glass-card">
-              <Pair first="A page that" then="stays put." />
-              <p>Fifteen lines, ending where the lines of the Madinah mushaf end, so an ayah keeps its place on the page and in your memory. Turn it here, or press an ayah.</p>
-              <Go href="/mushaf">Open the mushaf</Go>
-            </div>
-            <div className="garden-page"><LivePage /></div>
-            <div className="garden-side">
-              <AuraCard aura="sage" radius={28} className="garden-first" href={surahHref(112)}>
-                <small>{SURAHS[111].name} {first.key}</small>
-                <span lang="ar" className="arabic">{first.arabic}</span>
-                <span>{first.en}</span>
-                <span lang="ml">{first.ml}</span>
-              </AuraCard>
-              <p className="garden-kept glass-card"><Bead icon="bookmark" size={42} /><span><b>Your place is kept</b><small>On this device, with no account</small></span></p>
-            </div>
-          </Scene>
+          <Parts full={full} shown={film !== "on"} />
 
           <Scene name="pool" under={<Ripples />}>
             <Spring />

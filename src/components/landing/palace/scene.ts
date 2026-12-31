@@ -2,26 +2,19 @@ import * as THREE from "three";
 import { studio } from "@/components/journey/film/kit";
 import { mushaf, type Lettering } from "@/components/journey/film/mushaf";
 import { clamp, ease, lerp, some } from "@/components/journey/film/time";
+import { clear, depths, drawn, GRID, picture, VERTEX, view, WIDE, type Drawn } from "./view";
 
-/*
- * The palace over the clouds. Its pictures were made from a plain model of it,
- * and tools/palace cut them into layers and measured how far off each part is.
- * Here every layer is laid over a grid that has that depth, so the camera goes
- * about in the picture as it would in the place.
- */
+/* The palace over the clouds: see view.ts for how its pictures come to have depth. */
 
 /** Where the pictures were taken from: tools/palace/shape.ts. */
 const EYE = new THREE.Vector3(0, 2.7, 17);
 const LOOK = new THREE.Vector3(0, 3.35, 0);
-const TAN = Math.tan((20 * Math.PI) / 180);
-const WIDE = 16 / 9;
-const GRID = [192, 108] as const;
+const { tan: TAN, up: UP, behind, sheet, turn: TURN } = view(EYE, LOOK, 40);
 /** The middle of the mushaf, which stands over the carved stand. */
 const BOOK = new THREE.Vector3(0, 2.62, 0);
 /** On a tall screen the picture is the lower part of it, with more sky over it. */
 const TALL = 0.72;
 
-const VERTEX = `varying vec2 v; void main() { v = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
 const FAR = `varying vec2 v; uniform sampler2D map; uniform float time, night;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 void main() {
@@ -56,42 +49,6 @@ void main() {
   gl_FragColor = vec4(texture2D(map, v + to).rgb, a);
 }`;
 
-const eye = new THREE.PerspectiveCamera(40, WIDE);
-eye.position.copy(EYE);
-eye.lookAt(LOOK);
-eye.updateMatrixWorld();
-const [ACROSS, UP, AHEAD] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
-eye.matrixWorld.extractBasis(ACROSS, UP, AHEAD);
-AHEAD.negate();
-
-/** What is so far behind a point of the picture, which is measured from its lower left. */
-function behind(u: number, v: number, far: number) {
-  return EYE.clone().addScaledVector(AHEAD, far).addScaledVector(ACROSS, (u * 2 - 1) * TAN * WIDE * far).addScaledVector(UP, (v * 2 - 1) * TAN * far);
-}
-
-/** A sheet through the picture, from v0 to v1, with a depth of its own at each point. */
-function sheet(nx: number, ny: number, depth: (x: number, y: number, v: number) => number, v0 = 0, v1 = 1, u0 = 0, u1 = 1) {
-  const g = new THREE.PlaneGeometry(1, 1, nx - 1, ny - 1);
-  const [at, uv] = [g.attributes.position, g.attributes.uv];
-  for (let y = 0; y < ny; y++)
-    for (let x = 0; x < nx; x++) {
-      const [u, v] = [lerp(u0, u1, x / (nx - 1)), lerp(v1, v0, y / (ny - 1))];
-      const p = behind(u, v, depth(x, y, v));
-      at.setXYZ(y * nx + x, p.x, p.y, p.z);
-      uv.setXY(y * nx + x, u, v);
-    }
-  g.computeBoundingSphere();
-  return g;
-}
-
-function drawn(w: number, h: number, draw: (pen: CanvasRenderingContext2D) => void) {
-  const canvas = document.createElement("canvas");
-  canvas.width = w;
-  canvas.height = h;
-  draw(canvas.getContext("2d")!);
-  return new THREE.CanvasTexture(canvas);
-}
-
 /** A soft bank of cloud, which is many puffs. */
 const cloud = (seed: number) =>
   drawn(512, 256, (pen) => {
@@ -119,16 +76,9 @@ export async function palace(canvas: HTMLCanvasElement, cast: Cast) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   renderer.toneMapping = THREE.NeutralToneMapping;
   const ratio = Math.min(window.devicePixelRatio || 1, small ? 2 : 1.5);
-  const loader = new THREE.TextureLoader();
-  const picture = async (name: string) => {
-    const t = await loader.loadAsync(`/landing/palace/${name}.webp`);
-    t.anisotropy = 4;
-    t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping;
-    return t;
-  };
   const [masks, depth] = await Promise.all([
-    picture("masks"),
-    fetch("/landing/palace/depth.bin").then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error("No depth")))).then((b) => new Uint16Array(b)),
+    picture("palace/masks"),
+    depths("palace"),
     document.fonts.load(`60px ${cast.family}`, cast.cover).catch(() => []),
   ]);
 
@@ -138,7 +88,6 @@ export async function palace(canvas: HTMLCanvasElement, cast: Cast) {
   const night = { value: 0 };
   const share = { value: 1 };
   const [gw, gh] = GRID;
-  const deep = (layer: number) => (x: number, y: number) => depth[layer * gw * gh + y * gw + x] / 256;
   const layer = (order: number, geometry: THREE.BufferGeometry, fragmentShader: string, uniforms: Record<string, THREE.IUniform>) => {
     const own: Record<string, THREE.IUniform> = { map: { value: null }, masks: { value: masks }, time, ...uniforms };
     const mesh = new THREE.Mesh(geometry, new THREE.ShaderMaterial({ vertexShader: VERTEX, fragmentShader, uniforms: own, transparent: order > 0, depthTest: false, depthWrite: false, side: THREE.DoubleSide }));
@@ -149,14 +98,14 @@ export async function palace(canvas: HTMLCanvasElement, cast: Cast) {
   };
   // The sky goes on over the picture and to both sides of it.
   const far = layer(0, sheet(25, 40, (_, __, v) => lerp(44, 130, clamp((v - 0.2) / 0.4)), 0, 1.95, -0.3, 1.3), FAR, { night });
-  const stone = layer(3, sheet(gw, gh, deep(0)), PALACE, {});
-  const middle = layer(5, sheet(gw, gh, deep(1)), FRONT, { part: { value: new THREE.Vector3(0, 1, 0) }, share: { value: 1 } });
-  const gate = layer(9, sheet(gw, gh, deep(2)), FRONT, { part: { value: new THREE.Vector3(0, 0, 1) }, share });
+  const stone = layer(3, sheet(gw, gh, depth(0)), PALACE, {});
+  const middle = layer(5, sheet(gw, gh, depth(1)), FRONT, { part: { value: new THREE.Vector3(0, 1, 0) }, share: { value: 1 } });
+  const gate = layer(9, sheet(gw, gh, depth(2)), FRONT, { part: { value: new THREE.Vector3(0, 0, 1) }, share });
 
   // The title stands in the sky, with the dome before it.
   const title = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false, toneMapped: false, opacity: 0 }));
   title.renderOrder = 1;
-  title.quaternion.copy(eye.quaternion);
+  title.quaternion.copy(TURN);
   scene.add(title);
   let ink = "#2a0f2e";
   let tall = false;
@@ -286,14 +235,17 @@ export async function palace(canvas: HTMLCanvasElement, cast: Cast) {
   const sway = { x: 0, y: 0 };
   const spot = new THREE.Vector3();
 
-  const it = {
+  const it: Drawn = {
     /** Puts on the hour that goes with the theme. */
     async theme() {
       const mine = ++asked;
       const dark = document.documentElement.classList.contains("dark");
       const [t, sharp] = [dark ? "night" : "day", small ? "-small" : ""];
-      const [a, b, c] = await Promise.all([picture(`${t}-far`), picture(`${t}-palace${sharp}`), picture(`${t}-front${sharp}`)]);
-      if (mine !== asked) return [a, b, c].forEach((x) => x.dispose());
+      const [a, b, c] = await Promise.all([picture(`palace/${t}-far`), picture(`palace/${t}-palace${sharp}`), picture(`palace/${t}-front${sharp}`)]);
+      if (mine !== asked) {
+        [a, b, c].forEach((x) => x.dispose());
+        return;
+      }
       Object.values(kept).forEach((x) => x.dispose());
       kept = { a, b, c };
       far.map.value = a;
@@ -331,8 +283,7 @@ export async function palace(canvas: HTMLCanvasElement, cast: Cast) {
       if (kept.a && was !== `${tall}${h < 700}`) write();
     },
 
-    /** One moment: `p` is how far the page has gone in it, and `come` how far it has arrived. */
-    draw(p: number, come: number, now: number, x: number, y: number, past: number, calm: boolean) {
+    draw(p, come, now, x, y, past, calm) {
       time.value = now;
       const k = calm ? 1 : Math.min(1, past * 3);
       sway.x += ((calm ? 0 : x) - sway.x) * k;
@@ -387,14 +338,7 @@ export async function palace(canvas: HTMLCanvasElement, cast: Cast) {
     dispose() {
       asked = -1;
       Object.values(kept).forEach((x) => x.dispose());
-      scene.traverse((o) => {
-        if (!(o instanceof THREE.Mesh)) return;
-        o.geometry.dispose();
-        for (const m of [o.material].flat() as THREE.Material[]) {
-          for (const v of Object.values(m)) if (v instanceof THREE.Texture) v.dispose();
-          m.dispose();
-        }
-      });
+      clear(scene);
       masks.dispose();
       room.dispose();
       renderer.dispose();
@@ -405,4 +349,3 @@ export async function palace(canvas: HTMLCanvasElement, cast: Cast) {
   await renderer.compileAsync(scene, camera).catch(() => {});
   return it;
 }
-export type Palace = Awaited<ReturnType<typeof palace>>;
