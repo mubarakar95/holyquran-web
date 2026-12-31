@@ -19,7 +19,6 @@ html[data-film="off"] .film-over {
   --ink: #3b0d42;
   --ink-2: #c12a5c;
   --display: "El Messiri", Georgia, serif;
-  --lead: #4b2350;
   --wide: max(100vw, 178svh);
   position: relative;
   flex: 1;
@@ -29,13 +28,11 @@ html[data-film="off"] .film-over {
 html.creme .landing {
   --ink: #45170c;
   --ink-2: #c2461f;
-  --lead: #56301f;
 }
 html.dark .landing,
-.landing :is(.scene-doors, .night) {
+.landing .night {
   --ink: #fff;
   --ink-2: #ffd9a0;
-  --lead: #f3e6ff;
 }
 .landing[data-motion="calm"] {
   --k: 0;
@@ -69,7 +66,7 @@ html.creme .landing .by-day {
   letter-spacing: -0.02em;
   line-height: 0.96;
 }
-.landing :is(.doors-words, .night-end) > h2 {
+.landing .night-end > h2 {
   margin: 0;
   color: var(--ink);
   font: 700 min(6.2vw, 10.5svh) / 0.98 var(--font-sans, system-ui), sans-serif;
@@ -80,14 +77,6 @@ html.creme .landing .by-day {
 }
 .scene {
   --on: clamp(0, calc((var(--in, 1) - 0.55) * 2.6), 1);
-}
-.lead,
-.landing .scene-near .doors-words > p {
-  margin-top: 16px;
-  max-width: 44ch;
-  font-size: clamp(15px, 1.15vw, 18px);
-  font-weight: 500;
-  line-height: 1.5;
 }
 .landing .lit-btn {
   width: max-content;
@@ -177,19 +166,6 @@ html.dark .scene-view {
 .scene + .night {
   border-radius: calc(clamp(0, (1 - var(--in, 1)) * 6, 1) * 64px) calc(clamp(0, (1 - var(--in, 1)) * 6, 1) * 64px) 0 0;
   box-shadow: 0 -30px 80px -20px #1a0a3a59;
-}
-.scene-far {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: calc(var(--wide) * 1.06);
-  aspect-ratio: 16 / 9;
-  translate: -50% -50%;
-  will-change: transform;
-}
-.scene-near {
-  position: relative;
-  height: 100%;
 }
 .glass-card {
   display: block;
@@ -535,9 +511,6 @@ html.dark .front-open::before {
 
 /* ---------------------------------------------------------------- evening */
 
-.landing .doors-words > p {
-  color: var(--lead);
-}
 /* --------------------------------------------------------------- the words */
 
 /* A terrace open to the sky, with a globe on it: palace/globe.ts draws it. */
@@ -616,56 +589,54 @@ html.dark .globe-ayah [data-on] {
     opacity: 0;
   }
 }
-/* ------------------------------------------------------------------- dusk */
+/* -------------------------------------------------------------- the twins */
 
-.scene-doors .scene-far {
-  top: auto;
-  bottom: 0;
-  width: var(--wide);
-  translate: -50% 0;
-  transform-origin: 50% 70%;
-  transform: scale(calc(1.16 - var(--in, 1) * var(--k) * 0.16));
+/* A hall of many arches, with two panes of glass in it: palace/panes.ts draws it. */
+.scene-twins {
+  height: 380svh;
 }
-.scene-doors .scene-view::before {
-  content: "";
+.scene-twins .scene-view {
+  isolation: isolate;
+}
+.twins-first {
+  --gone: clamp(0, calc((var(--p, 0) - 0.05) * 9), 1);
   position: absolute;
-  inset: 0;
-  z-index: 1;
-  background: linear-gradient(#2b1758a6, #2b175800 52%);
-}
-.scene-doors .scene-near {
-  z-index: 2;
-}
-.doors-words {
-  display: grid;
-  justify-items: center;
-  padding: calc(88px + 2.4svh) 20px 0;
+  inset: 0 0 auto;
+  padding: calc(84px + 2.4svh) 20px 90px;
   text-align: center;
+  color: #fff6ea;
+  background: radial-gradient(ellipse 58% 76% at 50% 40%, #2a0f1ec7, #2a0f1e80 50%, transparent 76%);
+  opacity: calc(1 - var(--gone));
+  translate: 0 calc(var(--gone) * var(--k) * -60px);
+  pointer-events: none;
 }
-.landing .doors-words > p {
-  margin-top: 10px;
+.landing .twins-first > h2 {
+  margin: 0;
+  font: 700 min(5.6vw, 9svh) / 0.98 var(--font-sans, system-ui), sans-serif;
+  letter-spacing: -0.052em;
+  color: inherit;
 }
-.doors-words > .lit-btn {
-  margin-top: 18px;
+.landing .twins-first > h2 > br {
+  display: none;
 }
-/* One at each door. */
 .twins {
   position: absolute;
   bottom: clamp(20px, 5svh, 56px);
   left: 50%;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: calc(var(--wide) * 0.045);
-  width: min(calc(var(--wide) * 0.635), calc(100vw - 48px));
+  gap: 20px;
+  width: min(860px, calc(100vw - 32px));
   translate: -50% 0;
+  opacity: calc(1 - clamp(0, var(--p, 0) * 6, 1));
+}
+[data-state="live"] .twins {
+  opacity: 0;
+  pointer-events: none;
 }
 .twins > div {
   padding: 16px 24px 14px;
   border-top: 5px solid var(--mid);
-  transform: translate3d(0, calc((1 - var(--in, 1)) * var(--k) * 26svh), 0);
-}
-.twins > div:last-child {
-  transform: translate3d(0, calc((1 - var(--in, 1)) * var(--k) * 44svh), 0);
 }
 .twins-head {
   display: flex;
@@ -685,11 +656,6 @@ html.dark .globe-ayah [data-on] {
 .twins mark {
   padding: 0 0.12em;
   border-radius: 0.3em;
-  color: inherit;
-  background: none;
-  transition: background 0.5s, color 0.5s;
-}
-.twins[data-told] mark {
   color: color-mix(in srgb, var(--mid) 78%, var(--foreground));
   background: linear-gradient(color-mix(in srgb, var(--mid) 24%, transparent) 0 0) center / 100% 66% no-repeat;
 }
@@ -855,11 +821,6 @@ html.dark .globe-ayah [data-on] {
 body:has(.site-player) .landing-foot {
   padding-bottom: 110px;
 }
-@media (min-width: 1024px) and (min-height: 620px) {
-  body:has(.site-player) .landing .scene-near {
-    height: calc(100% - 74px);
-  }
-}
 
 /* ------------------------------------------------------------ small windows */
 
@@ -884,51 +845,7 @@ body:has(.site-player) .landing-foot {
   .landing .scene + .night {
     border-radius: 44px 44px 0 0;
   }
-  .landing .scene-near {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    height: auto;
-    min-height: 100svh;
-    padding: 72px 20px 100px;
-  }
-  .landing .scene-near > * {
-    flex: none;
-  }
-  .landing .twins {
-    position: relative;
-    inset: auto;
-    width: 100%;
-    max-width: 560px;
-    translate: none;
-  }
 
-  .landing .scene-doors .scene-far {
-    top: 0;
-    bottom: auto;
-    transform-origin: 50% 0;
-  }
-  .landing .scene-doors .scene-near {
-    padding-inline: 16px;
-  }
-  .landing .doors-words {
-    padding: 0;
-  }
-  .landing .twins {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 16px;
-    margin-top: auto;
-    padding-top: 26svh;
-  }
-  .landing .twins > div {
-    transform: none;
-  }
-}
-@media (min-width: 640px) and (max-width: 1023px) {
-  .landing .scene-doors .twins {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    max-width: 760px;
-  }
 }
 @media (max-width: 1023px) {
   .landing-bar {
@@ -947,9 +864,6 @@ body:has(.site-player) .landing-foot {
   }
 }
 @media (max-width: 639px) {
-  .landing .doors-words > h2 {
-    font-size: min(11.6vw, 11svh);
-  }
   .landing .night-end > h2 {
     font-size: min(16vw, 16svh);
   }
@@ -963,20 +877,14 @@ body:has(.site-player) .landing-foot {
     display: none;
   }
 }
-@media (max-width: 639px) {
-  /* One of the doors, rather than the wall between them. */
-  .landing .scene-doors .scene-far {
-    margin-left: calc(var(--wide) * 0.171);
-  }
-}
 /* ------------------------------------------- the first scene, where it is small */
 
 /* It is a journey on every screen, so it keeps its height and holds the window. */
 @media (max-width: 1023px), (max-height: 619px) {
-  .landing .scene:is(.scene-front, .scene-parts, .scene-voices, .scene-words) {
+  .landing .scene:is(.scene-front, .scene-parts, .scene-voices, .scene-words, .scene-twins) {
     height: 340svh;
   }
-  .landing :is(.scene-front, .scene-parts, .scene-voices, .scene-words) > .scene-view {
+  .landing :is(.scene-front, .scene-parts, .scene-voices, .scene-words, .scene-twins) > .scene-view {
     position: sticky;
     height: 100svh;
   }
@@ -1078,7 +986,7 @@ body:has(.site-player) .landing-foot {
   .landing :is(.parts-first, .voices-first) > h2 {
     font-size: min(15.4vw, 112px);
   }
-  .landing :is(.parts-first, .voices-first) > h2 > br {
+  .landing :is(.parts-first, .voices-first, .twins-first) > h2 > br {
     display: inline;
   }
 }
@@ -1090,5 +998,16 @@ body:has(.site-player) .landing-foot {
 @media (min-width: 640px) and (max-width: 1023px) {
   .globe-ayah {
     translate: -50% calc(clamp(0, var(--p, 0) * 3.2, 1) * -290px);
+  }
+}
+@media (max-width: 639px) {
+  .twins {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  .landing .twins-first > h2 {
+    font-size: min(12.4vw, 84px);
   }
 }

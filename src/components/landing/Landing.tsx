@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import DotNumber from "@/components/glass/DotNumber";
 import Qalam from "@/components/glass/Qalam";
 import Journey from "@/components/journey/Journey";
@@ -12,13 +12,13 @@ import { auraStyle } from "@/lib/aura";
 import { ambient } from "@/lib/light";
 import { surahHref } from "@/lib/search";
 import { HOME } from "@/lib/site";
-import { SURAHS } from "@/lib/surahs";
 import { MANY } from "@/lib/languages";
 import { EDITIONS } from "@/lib/translations";
 import Front from "./Front";
 import { useMotion, useTracks } from "./motion";
 import Parts from "./Parts";
 import { Go } from "./Say";
+import Twins from "./Twins";
 import Voices from "./Voices";
 import Words from "./Words";
 
@@ -121,7 +121,7 @@ export default function Landing({ words, easy, pair, pairs, cover, opening }: Pr
 
           <Words words={words} full={full} shown={film !== "on"} />
 
-          <Twins pair={pair} pairs={pairs} />
+          <Twins pair={pair} pairs={pairs} full={full} shown={film !== "on"} />
 
           <section className="night" data-track>
             <div className="night-far" aria-hidden><Picture name="court-night" /></div>
@@ -166,60 +166,4 @@ export default function Landing({ words, easy, pair, pairs, cover, opening }: Pr
 
 function Picture({ name, sizes = "(max-aspect-ratio: 16/9) 178vh, 100vw", className = "" }: { name: string; sizes?: string; className?: string }) {
   return <Image src={`/landing/${name}.webp`} alt="" fill sizes={sizes} className={`picture ${className}`} draggable={false} />;
-}
-
-/** A place that holds the window while you are in it, and that the next one then comes up over. */
-function Scene({ name, children }: { name: string; children: ReactNode }) {
-  return (
-    <section className={`scene scene-${name}`} data-track>
-      <div className="scene-view">
-        <div className="scene-far" aria-hidden>
-          {name === "doors" ? <Picture name="doors" /> : (
-            <>
-              {/* By day and by night. The one that the theme hides is never loaded. */}
-              <Picture name={`${name}-day`} className="by-day" />
-              <Picture name={`${name}-night`} className="by-night" />
-            </>
-          )}
-        </div>
-        <div className="scene-near">{children}</div>
-      </div>
-    </section>
-  );
-}
-
-/** Two doors that are nearly the same, with an ayah at each that are too. What sets them apart is lit after a while. */
-function Twins({ pair, pairs }: Pick<Props, "pair" | "pairs">) {
-  const place = useRef<HTMLDivElement>(null);
-  const [told, setTold] = useState(false);
-  useEffect(() => {
-    let wait = 0;
-    const seen = new IntersectionObserver(([e]) => {
-      clearTimeout(wait);
-      if (e.isIntersecting) wait = window.setTimeout(() => setTold(true), 1500);
-      else setTold(false);
-    }, { threshold: 0.6 });
-    seen.observe(place.current!);
-    return () => {
-      seen.disconnect();
-      clearTimeout(wait);
-    };
-  }, []);
-  return (
-    <Scene name="doors">
-      <div className="doors-words">
-        <h2>Two ayahs, one word apart.</h2>
-        <p>{pairs} pairs that are easily mixed up, side by side, until you can tell them apart.</p>
-        <Go href="/mushtabihat">Practise similar verses</Go>
-      </div>
-      <div ref={place} className="twins" data-told={told || undefined}>
-        {pair.map((p, i) => (
-          <div key={p.surah} className="glass-card" style={auraStyle(i ? "sage" : "clay")}>
-            <span className="twins-head"><b>{SURAHS[p.surah - 1].name}</b> <small className="tabular-nums">{p.surah}:{p.ayah}</small></span>
-            <span lang="ar" className="arabic">{p.words.map((w, k) => <span key={k}>{w.only ? <mark>{w.text}</mark> : w.text} </span>)}</span>
-          </div>
-        ))}
-      </div>
-    </Scene>
-  );
 }

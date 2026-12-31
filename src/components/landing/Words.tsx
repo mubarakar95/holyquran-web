@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { MANY } from "@/lib/languages";
 import { surahHref } from "@/lib/search";
 import type { Globe } from "./palace/globe";
-import { useScene } from "./palace/useScene";
+import { useNear, useScene } from "./palace/useScene";
 import Say from "./Say";
 
 /** The words of 94:5 in each language that Quran.com has their meanings in. Those in Malayalam are the site's own. */
@@ -26,7 +26,7 @@ const STAYS = 3600;
 export default function Words({ words, full, shown }: { words: { arabic: string; ml: string | null }[]; full: boolean; shown: boolean }) {
   const root = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const [near, setNear] = useState(false);
+  const near = useNear(root);
   const [at, setAt] = useState(0);
 
   const make = useCallback(async (view: HTMLCanvasElement, scene: HTMLElement): Promise<Globe> => {
@@ -41,17 +41,12 @@ export default function Words({ words, full, shown }: { words: { arabic: string;
 
   useEffect(() => {
     let next = 0;
-    const seen = new IntersectionObserver(([e]) => {
-      if (e.isIntersecting) setNear(true);
-    }, { rootMargin: "150%" });
     const here = new IntersectionObserver(([e]) => {
       clearInterval(next);
       if (e.isIntersecting && full) next = window.setInterval(() => document.hidden || setAt((n) => (n + 1) % words.length), STAYS);
     }, { rootMargin: "-30%" });
-    seen.observe(root.current!);
     here.observe(root.current!);
     return () => {
-      seen.disconnect();
       here.disconnect();
       clearInterval(next);
     };

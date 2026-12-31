@@ -8,7 +8,7 @@ import { prefetchPage } from "@/lib/qcf4";
 import { JUZ_STARTS, SURAHS } from "@/lib/surahs";
 import LivePage from "./LivePage";
 import type { Hall } from "./palace/hall";
-import { useScene } from "./palace/useScene";
+import { useNear, useScene } from "./palace/useScene";
 import Say from "./Say";
 
 /** The parts that open one after another, and the page that each opens at. The first is what many know by heart. */
@@ -20,7 +20,7 @@ const STAYS = 6000;
 export default function Parts({ full, shown }: { full: boolean; shown: boolean }) {
   const root = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const [near, setNear] = useState(false);
+  const near = useNear(root);
   const [turn, setTurn] = useState(0);
   const [juz, page] = TURNS[turn];
   /** The part that lies open in the hall. */
@@ -32,16 +32,6 @@ export default function Parts({ full, shown }: { full: boolean; shown: boolean }
     return hall(view, { family: getComputedStyle(scene.querySelector(".parts-letters")!).fontFamily, juz: TURNS[0][0], open: (n, is) => setOpen(is ? n : 0) });
   }, []);
   const { state, inside, live } = useScene({ scene: root, canvas, full, wanted: shown && near, make, half: 0.3 });
-
-  useEffect(() => {
-    const seen = new IntersectionObserver(([e]) => {
-      if (!e.isIntersecting) return;
-      seen.disconnect();
-      setNear(true);
-    }, { rootMargin: "150%" });
-    seen.observe(root.current!);
-    return () => seen.disconnect();
-  }, []);
 
   // A page brings its own lettering. It is shown once that has come, or it would be empty boxes at first.
   useEffect(() => {

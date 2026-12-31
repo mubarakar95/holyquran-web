@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState, type PointerEvent } from "rea
 import { surahHref } from "@/lib/search";
 import { RECITERS } from "@/lib/types";
 import type { Court } from "./palace/court";
-import { useScene } from "./palace/useScene";
+import { useNear, useScene } from "./palace/useScene";
 import Say from "./Say";
 
 /** How long an ayah lasts on the water, in seconds, and how often it is heard in one voice. */
@@ -23,7 +23,7 @@ export default function Voices({ full, shown }: { full: boolean; shown: boolean 
   const root = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const label = useRef<HTMLParagraphElement>(null);
-  const [near, setNear] = useState(false);
+  const near = useNear(root);
   const [{ chosen, heard }, setNow] = useState({ chosen: 0, heard: 0 });
 
   const make = useCallback(async (view: HTMLCanvasElement): Promise<Court> => {
@@ -38,16 +38,6 @@ export default function Voices({ full, shown }: { full: boolean; shown: boolean 
     });
   }, []);
   const { state, inside, live } = useScene({ scene: root, canvas, full, wanted: shown && near, make, half: 0.26 });
-
-  useEffect(() => {
-    const seen = new IntersectionObserver(([e]) => {
-      if (!e.isIntersecting) return;
-      seen.disconnect();
-      setNear(true);
-    }, { rootMargin: "150%" });
-    seen.observe(root.current!);
-    return () => seen.disconnect();
-  }, []);
 
   useEffect(() => live.current?.choose(chosen), [chosen, live, state]);
   // A page that keeps still shows an ayah that has been heard a few times.

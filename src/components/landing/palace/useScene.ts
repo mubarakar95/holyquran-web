@@ -103,3 +103,18 @@ export function useScene<T extends Drawn>({ scene, canvas, full, wanted, make, h
 
   return { state, inside, live };
 }
+
+/** Whether a scene is, or has been, within a window and a half of what can be seen. */
+export function useNear(scene: RefObject<HTMLElement | null>) {
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    const seen = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return;
+      seen.disconnect();
+      setNear(true);
+    }, { rootMargin: "150%" });
+    seen.observe(scene.current!);
+    return () => seen.disconnect();
+  }, [scene]);
+  return near;
+}
