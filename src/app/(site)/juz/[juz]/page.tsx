@@ -28,7 +28,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const n = +(await params).juz;
   return {
     title: `Juz ${n}`,
-    description: `Read and listen to juz ${n} of the Quran, ${reach(n)}, with English and Malayalam translations.`,
+    description: `Read and listen to juz ${n} of the Quran, ${reach(n)}, with translations in English and 24 other languages.`,
     alternates: { canonical: `/juz/${n}` },
   };
 }

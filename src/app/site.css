@@ -503,7 +503,7 @@ html.dark .site-footer {
   font-size: var(--meaning-size, 17px);
   line-height: 1.65;
 }
-.ayah-meaning.in-ml {
+.ayah-meaning:is(.in-ml, .in-other) {
   line-height: 1.85;
 }
 
@@ -531,7 +531,7 @@ html.dark .site-footer {
   .ayah-actions {
     margin-right: 0;
   }
-  html[data-en="off"][data-ml="off"] .ayah {
+  html[data-en="off"][data-ml="off"][data-other="off"] .ayah {
     grid-template: "head arabic" auto / 210px minmax(0, 1fr);
   }
 }

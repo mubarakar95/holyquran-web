@@ -24,7 +24,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const s = SURAHS[+(await params).surah - 1];
   return {
     title: `Surah ${s.name} (${s.meaning})`,
-    description: `Read and listen to Surah ${s.name}, ${s.meaning}: all ${s.ayahs} ayahs in Arabic with English and Malayalam translations.`,
+    description: `Read and listen to Surah ${s.name}, ${s.meaning}: all ${s.ayahs} ayahs in Arabic with translations in English and 24 other languages.`,
     alternates: { canonical: surahHref(s.id) },
   };
 }

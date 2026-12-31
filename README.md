@@ -1,6 +1,6 @@
 # HolyQuran
 
-A website for reading, hearing and memorising the Quran, with English and Malayalam translations.
+A website for reading, hearing and memorising the Quran, with translations in 25 languages.
 
 **[Open the site](https://www.holyquran.si)** · **[Try the app in your browser](https://www.holyquran.si/demo)** · **[Watch the 3D film](https://www.holyquran.si/journey)**
 
@@ -8,7 +8,7 @@ A website for reading, hearing and memorising the Quran, with English and Malaya
 
 ## What it does
 
-- **Read** any of the 114 surahs ayah by ayah, with either translation or both.
+- **Read** any of the 114 surahs ayah by ayah, with its meaning in any of 25 languages. A first visit starts in the language of the browser.
 - **Open the mushaf**, all 604 pages in the 15-line layout of the Madinah print, with pages that turn.
 - **Listen** to 10 reciters, with repeat and playback speed. The mushaf also has Malayalam audio.
 - **Recite, and have each word checked.** A speech model runs in the browser, follows the voice across the page and marks words that were left out, added or changed. It can hide the text until it is recited. No sound leaves the device.

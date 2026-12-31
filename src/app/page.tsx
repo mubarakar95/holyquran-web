@@ -26,7 +26,7 @@ const one = async (surah: number, number: number) => {
 };
 
 export default async function FirstPage() {
-  const [ayah, easy, fatihah, baqarah] = await Promise.all([one(...WORDS), one(54, 17), getAyahs(1), getAyahs(2, 1, 5)]);
+  const [easy, fatihah, baqarah] = await Promise.all([one(54, 17), getAyahs(1), getAyahs(2, 1, 5)]);
   const words = getWords(...WORDS) ?? [];
   const texts = PAIR.map(([surah, number]) => arabicOf(surah, number).split(" "));
   const pair = PAIR.map(([surah, number], i) => {
@@ -51,7 +51,6 @@ export default async function FirstPage() {
       <noscript><style>{".film-over{display:none}"}</style></noscript>
       <Landing
         words={words}
-        ayah={ayah}
         easy={easy}
         pair={pair}
         pairs={PAIRS}

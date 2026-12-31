@@ -43,8 +43,8 @@ export default function StudyPanel({
           <ul className="scrolls divide-y divide-[var(--hairline)]">
             {words.map((w) => (
               <li key={w.arabic} className="flex items-center justify-between gap-3 py-1">
-                <span lang="ml" className="min-w-0 text-[13px] leading-snug text-[var(--muted)]">{w.ml}</span>
-                <span className="flex shrink-0 items-center gap-2.5">
+                <span lang="ml" className="in-ml min-w-0 text-[13px] leading-snug text-[var(--muted)]">{w.ml}</span>
+                <span className="ml-auto flex shrink-0 items-center gap-2.5">
                   <span className="text-[12px] text-[var(--muted)] tabular-nums">{w.times > 1 && `${w.times}×`}</span>
                   <span lang="ar" className="arabic text-[22px] leading-[1.7]">{w.arabic}</span>
                 </span>

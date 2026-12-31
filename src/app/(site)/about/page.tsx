@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Sky from "@/components/glass/Sky";
 import { SITE_DESCRIPTION, SITE_NAME } from "@/lib/site";
+import { LANGUAGES } from "@/lib/languages";
 import { EDITIONS } from "@/lib/translations";
 import { RECITERS } from "@/lib/types";
 
@@ -25,8 +26,12 @@ export default function AboutPage() {
       <p>A translation carries meanings of the Quran, not the Quran itself. For rulings or study, ask a qualified teacher.</p>
       <ul>
         {Object.values(EDITIONS).map((e) => <li key={e.id}>{e.name}: {e.by}</li>)}
+        {LANGUAGES.map((l) => <li key={l.code}>{l.english}: {l.by}</li>)}
       </ul>
-      <p>Both are supplied by <a href="https://alquran.cloud">Al Quran Cloud</a>.</p>
+      <p>
+        They are supplied by <a href="https://alquran.cloud">Al Quran Cloud</a>. The meanings of single words come from{" "}
+        <a href="https://quran.com">Quran.com</a>, except those in Malayalam.
+      </p>
 
       </section>
       <section>

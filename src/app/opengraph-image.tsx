@@ -26,7 +26,7 @@ export default function OpenGraphImage() {
         }}
       >
         <img alt="" src={`data:image/svg+xml;utf8,${encodeURIComponent(logo)}`} width={900} height={226} />
-        <div style={{ fontSize: 38, marginTop: 26 }}>Read, search and listen in Arabic, English and Malayalam</div>
+        <div style={{ fontSize: 38, marginTop: 26 }}>Read, listen and memorise, with meanings in 25 languages</div>
       </div>
     ),
     size,

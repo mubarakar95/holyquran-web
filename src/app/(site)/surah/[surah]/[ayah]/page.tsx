@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Sky from "@/components/glass/Sky";
 import Qalam from "@/components/glass/Qalam";
+import { InLanguage, WordsIn } from "@/components/site/InLanguage";
 import AyahActions from "@/components/site/AyahActions";
 import ReadingTracker from "@/components/site/ReadingTracker";
 import StageHead from "@/components/site/StageHead";
@@ -85,29 +86,18 @@ export default async function AyahPage({ params }: Props) {
         </section>
         <section className="card panel" aria-label="Translations">
           <div className="scrolls grid gap-x-8 gap-y-5 py-5 xl:grid-cols-2">
-            <div>
+            <div className="in-en">
               <h2 className="mb-1.5 text-[13px] text-[var(--muted)]">{EDITIONS.en.name}, {EDITIONS.en.by}</h2>
               <p lang="en" data-copy className="ayah-meaning !mt-0">{ayah.en}</p>
             </div>
-            <div>
+            <div className="in-ml">
               <h2 className="mb-1.5 text-[13px] text-[var(--muted)]">{EDITIONS.ml.name}, {EDITIONS.ml.by}</h2>
               <p lang="ml" data-copy className="ayah-meaning !mt-0 !leading-[1.85]">{ayah.ml}</p>
             </div>
+            <InLanguage surah={s.id} ayah={number} named />
           </div>
         </section>
-        {words && (
-          <section className="card panel">
-            <div className="panel-head"><h2>Word by word</h2></div>
-            <ul dir="rtl" className="words scrolls">
-              {words.map((w, i) => (
-                <li key={i}>
-                  <span lang="ar" className="arabic block text-[27px] leading-[1.9]">{w.arabic}</span>
-                  <span lang="ml" dir="ltr" className="block text-[13px] leading-snug text-[var(--muted)]">{w.ml}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
+        <WordsIn surah={s.id} ayah={number} ml={words} />
         <section className="card panel">
           <div className="panel-head"><h2>Similar verses</h2></div>
           {similar.length === 0 ? (

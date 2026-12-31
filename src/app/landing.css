@@ -69,14 +69,11 @@ html.creme .landing .by-day {
   letter-spacing: -0.02em;
   line-height: 0.96;
 }
-.landing :is(.orange-words, .doors-words, .night-end) > h2 {
+.landing :is(.doors-words, .night-end) > h2 {
   margin: 0;
   color: var(--ink);
   font: 700 min(6.2vw, 10.5svh) / 0.98 var(--font-sans, system-ui), sans-serif;
   letter-spacing: -0.052em;
-}
-.landing .orange-words > h2 {
-  font-size: min(4.9vw, 10svh);
 }
 .landing .night-end > h2 {
   font-size: min(9.6vw, 19svh);
@@ -85,7 +82,7 @@ html.creme .landing .by-day {
   --on: clamp(0, calc((var(--in, 1) - 0.55) * 2.6), 1);
 }
 .lead,
-.landing .scene-near :is(.orange-words, .doors-words) > p {
+.landing .scene-near .doors-words > p {
   margin-top: 16px;
   max-width: 44ch;
   font-size: clamp(15px, 1.15vw, 18px);
@@ -538,96 +535,87 @@ html.dark .front-open::before {
 
 /* ---------------------------------------------------------------- evening */
 
-.landing :is(.orange-words, .doors-words) > p {
+.landing .doors-words > p {
   color: var(--lead);
 }
-.scene-orange .scene-far {
-  top: auto;
-  bottom: -4svh;
-  width: calc(var(--wide) * 1.16);
-  translate: -50% 0;
-  transform-origin: 50% 100%;
-  transform: scale(calc(1.14 - var(--in, 1) * var(--k) * 0.14 + var(--p, 0) * var(--k) * 0.08));
+/* --------------------------------------------------------------- the words */
+
+/* A terrace open to the sky, with a globe on it: palace/globe.ts draws it. */
+.scene-words {
+  height: 380svh;
 }
-.scene-orange .scene-near {
+.scene-words .scene-view {
+  isolation: isolate;
+}
+.words-first {
+  --gone: clamp(0, calc((var(--p, 0) - 0.05) * 9), 1);
+  position: absolute;
+  inset: 0 0 auto;
+  padding: calc(84px + 2.4svh) 20px 0;
+  text-align: center;
+  color: var(--front-ink, #2a0f33);
+  opacity: calc(1 - var(--gone));
+  translate: 0 calc(var(--gone) * var(--k) * -60px);
+  pointer-events: none;
+}
+html.dark .words-first {
+  color: #fff6ea;
+}
+.landing .words-first > h2 {
+  margin: 0;
+  font: 700 min(5.6vw, 9svh) / 0.98 var(--font-sans, system-ui), sans-serif;
+  letter-spacing: -0.052em;
+  color: inherit;
+}
+/* The ayah, on the floor before the globe. It goes where the globe does. */
+.globe-ayah {
+  position: absolute;
+  bottom: max(18px, 2.6svh);
+  left: 50%;
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
   justify-items: center;
-  padding: calc(86px + 5svh) 20px clamp(18px, 3svh, 34px);
-}
-.orange-words {
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  padding: 4px 34px 14px;
+  border-radius: 100px;
   text-align: center;
+  color: #2a0f33;
+  background: radial-gradient(closest-side, #fff3e6f0 30%, #fff3e6a6 66%, #fff3e600);
+  pointer-events: none;
 }
-.orange-words > p {
-  margin-inline: auto;
+html.dark .globe-ayah {
+  color: #fff6ea;
+  background: radial-gradient(closest-side, #0a1228eb 30%, #0a1228a6 66%, #0a122800);
 }
-.stones {
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
-  width: 100%;
-  min-width: 0;
-  min-height: 0;
+.globe-ayah > .arabic {
+  font-size: clamp(26px, 2.6vw, 42px);
+  line-height: 1.75;
 }
-.stones-view {
-  position: relative;
-  min-height: 220px;
+.globe-ayah .arabic > span {
+  transition: color 0.6s;
 }
-.stones-view > canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+.globe-ayah [data-on] {
+  color: #b0480f;
 }
-.stones-view > .arabic {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
+html.dark .globe-ayah [data-on] {
+  color: #ffc46b;
 }
-/* Where there is no WebGL 2. */
-.landing [data-flat] > canvas {
-  display: none;
+.globe-ayah > p:last-child {
+  font-size: clamp(16px, 1.3vw, 20px);
+  font-weight: 650;
+  animation: word-in 0.6s;
 }
-.stones-view[data-flat] > .arabic {
-  position: static;
-  width: auto;
-  height: 100%;
-  clip-path: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.24em;
-  color: var(--ink);
-  font-size: clamp(48px, 11vw, 150px);
-  line-height: 2;
-}
-.stones-view [data-on] {
-  color: var(--ink-2);
-}
-.stones-said {
-  width: min(46rem, 100%);
-  margin: 0 auto;
-  padding: 14px 30px 16px;
-  text-align: center;
-  font-size: clamp(14px, 1.05vw, 16px);
-  line-height: 1.55;
-}
-.words-meaning {
-  font-size: clamp(21px, 1.9vw, 30px);
-  font-weight: 700;
-  line-height: 1.45;
-  animation: word-in 0.3s;
+@media (min-width: 1024px) {
+  .globe-ayah {
+    left: calc(50% + clamp(0, var(--p, 0) * 3.2, 1) * 4.6vw);
+    translate: -50% 0;
+  }
 }
 @keyframes word-in {
   from {
     opacity: 0;
   }
 }
-.scene-orange .lit-btn {
-  margin-top: 14px;
-}
-
 /* ------------------------------------------------------------------- dusk */
 
 .scene-doors .scene-far {
@@ -915,21 +903,6 @@ body:has(.site-player) .landing-foot {
     translate: none;
   }
 
-  .landing .scene-orange .scene-far {
-    top: 0;
-    bottom: auto;
-    width: max(150vw, 190svh);
-    transform-origin: 50% 0;
-  }
-  .landing .scene-orange .scene-near {
-    justify-content: space-between;
-    padding-top: 128px;
-  }
-  .landing .stones-view {
-    height: 38svh;
-    min-height: 250px;
-  }
-
   .landing .scene-doors .scene-far {
     top: 0;
     bottom: auto;
@@ -974,7 +947,7 @@ body:has(.site-player) .landing-foot {
   }
 }
 @media (max-width: 639px) {
-  .landing :is(.orange-words, .doors-words) > h2 {
+  .landing .doors-words > h2 {
     font-size: min(11.6vw, 11svh);
   }
   .landing .night-end > h2 {
@@ -1000,10 +973,10 @@ body:has(.site-player) .landing-foot {
 
 /* It is a journey on every screen, so it keeps its height and holds the window. */
 @media (max-width: 1023px), (max-height: 619px) {
-  .landing .scene:is(.scene-front, .scene-parts, .scene-voices) {
+  .landing .scene:is(.scene-front, .scene-parts, .scene-voices, .scene-words) {
     height: 340svh;
   }
-  .landing :is(.scene-front, .scene-parts, .scene-voices) > .scene-view {
+  .landing :is(.scene-front, .scene-parts, .scene-voices, .scene-words) > .scene-view {
     position: sticky;
     height: 100svh;
   }
@@ -1091,6 +1064,10 @@ body:has(.site-player) .landing-foot {
     margin: 10px 0 16px;
     font-size: 16px;
   }
+  /* The ayah stands over what is said. */
+  .globe-ayah {
+    translate: -50% calc(clamp(0, var(--p, 0) * 3.2, 1) * -230px);
+  }
   .scene-parts .parts-page {
     --h: 60svh;
     top: calc(84px + 30svh);
@@ -1103,5 +1080,15 @@ body:has(.site-player) .landing-foot {
   }
   .landing :is(.parts-first, .voices-first) > h2 > br {
     display: inline;
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  .landing .words-first > h2 {
+    font-size: min(13vw, 96px);
+  }
+}
+@media (min-width: 640px) and (max-width: 1023px) {
+  .globe-ayah {
+    translate: -50% calc(clamp(0, var(--p, 0) * 3.2, 1) * -290px);
   }
 }

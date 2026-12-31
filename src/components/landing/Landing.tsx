@@ -13,19 +13,20 @@ import { ambient } from "@/lib/light";
 import { surahHref } from "@/lib/search";
 import { HOME } from "@/lib/site";
 import { SURAHS } from "@/lib/surahs";
+import { MANY } from "@/lib/languages";
 import { EDITIONS } from "@/lib/translations";
 import Front from "./Front";
-import Letters from "./Letters";
 import { useMotion, useTracks } from "./motion";
 import Parts from "./Parts";
 import { Go } from "./Say";
 import Voices from "./Voices";
+import Words from "./Words";
 
-const FIGURES = [["114", "surahs"], ["6,236", "ayahs"], ["604", "pages"], ["10", "recitations"]];
+const FIGURES = [["114", "surahs"], ["6,236", "ayahs"], ["604", "pages"], [`${MANY}`, "languages"]];
 const ANSWERS: [string, string][] = [
   ["Does it cost anything?", "No. Every surah, translation and recitation here is free to use."],
   ["Do I need an account?", "Not to read, listen, search or bookmark. You can sign in under Learn and Similar verses if you want your progress there kept on more than one device."],
-  ["Whose translations are these?", `The English is by ${EDITIONS.en.by} and the Malayalam by ${EDITIONS.ml.by}. A translation carries meanings of the Quran, not the Quran itself.`],
+  ["Whose translations are these?", `The English is by ${EDITIONS.en.by}. There are ${MANY} languages, and the name of each translator is under About and sources. A translation carries meanings of the Quran, not the Quran itself.`],
   ["What do you keep about me?", "Your bookmarks, settings and the place you reached stay in your own browser. They leave it only if you sign in to save your progress."],
 ];
 const FOOT: [string, [string, string][]][] = [
@@ -39,7 +40,6 @@ const SEEN = "film-seen";
 interface Verse { key: string; arabic: string; en: string; ml: string }
 interface Props {
   words: { arabic: string; ml: string | null }[];
-  ayah: Verse;
   easy: Verse;
   pair: { surah: number; ayah: number; words: { text: string; only: boolean }[] }[];
   /** How many pairs of ayahs are easily mixed up. */
@@ -49,7 +49,7 @@ interface Props {
 }
 
 /** The first page: the film, and then one palace garden from dawn to night, with a part of the site in each hour of it. */
-export default function Landing({ words, ayah, easy, pair, pairs, cover, opening }: Props) {
+export default function Landing({ words, easy, pair, pairs, cover, opening }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const [full, setFull] = useMotion();
   const [film, setFilm] = useState<"on" | "parting" | "off">("on");
@@ -119,14 +119,7 @@ export default function Landing({ words, ayah, easy, pair, pairs, cover, opening
 
           <Voices full={full} shown={film !== "on"} />
 
-          <Scene name="orange">
-            <div className="orange-words">
-              <h2>Know what each word says.</h2>
-              <p>The meaning of every word in Malayalam, and of every ayah in English and Malayalam.</p>
-            </div>
-            <Letters words={words} ayah={ayah} full={full} />
-            <Go href="/learn">Learn the words</Go>
-          </Scene>
+          <Words words={words} full={full} shown={film !== "on"} />
 
           <Twins pair={pair} pairs={pairs} />
 
@@ -150,7 +143,7 @@ export default function Landing({ words, ayah, easy, pair, pairs, cover, opening
               <footer className="landing-foot">
                 <div>
                   <Logo className="foot-name" />
-                  <p>The Quran in Arabic, English and Malayalam.</p>
+                  <p>The Quran in Arabic, with its meaning in {MANY} languages.</p>
                   <button type="button" onClick={again}>Watch the film again</button>
                   <button type="button" aria-pressed={full} onClick={() => setFull(!full)}>Motion is {full ? "on" : "off"}</button>
                   <Link href="/journey#city" prefetch={false}>See the city</Link>

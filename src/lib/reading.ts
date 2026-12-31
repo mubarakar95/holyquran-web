@@ -52,6 +52,7 @@ function wear(p: Prefs) {
   const { dataset, style } = document.documentElement;
   dataset.en = p.en ? "on" : "off";
   dataset.ml = p.ml ? "on" : "off";
+  dataset.other = p.other ? "on" : "off";
   dataset.flow = p.flow ? "on" : "off";
   style.setProperty("--arabic-size", `${p.arabic}px`);
   style.setProperty("--meaning-size", `${p.meaning}px`);
