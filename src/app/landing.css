@@ -30,7 +30,7 @@ html.creme .landing {
   --ink-2: #c2461f;
 }
 html.dark .landing,
-.landing .night {
+.landing .scene-end {
   --ink: #fff;
   --ink-2: #ffd9a0;
 }
@@ -65,15 +65,6 @@ html.creme .landing .by-day {
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 0.96;
-}
-.landing .night-end > h2 {
-  margin: 0;
-  color: var(--ink);
-  font: 700 min(6.2vw, 10.5svh) / 0.98 var(--font-sans, system-ui), sans-serif;
-  letter-spacing: -0.052em;
-}
-.landing .night-end > h2 {
-  font-size: min(9.6vw, 19svh);
 }
 .scene {
   --on: clamp(0, calc((var(--in, 1) - 0.55) * 2.6), 1);
@@ -149,7 +140,7 @@ html.creme .landing .by-day {
   position: relative;
   height: 250svh;
 }
-.scene + :is(.scene, .night) {
+.scene + .scene {
   margin-top: -100svh;
 }
 .scene-view {
@@ -162,8 +153,7 @@ html.creme .landing .by-day {
 html.dark .scene-view {
   background: #1a1440;
 }
-.scene + .scene > .scene-view,
-.scene + .night {
+.scene + .scene > .scene-view {
   border-radius: calc(clamp(0, (1 - var(--in, 1)) * 6, 1) * 64px) calc(clamp(0, (1 - var(--in, 1)) * 6, 1) * 64px) 0 0;
   box-shadow: 0 -30px 80px -20px #1a0a3a59;
 }
@@ -660,62 +650,85 @@ html.dark .globe-ayah [data-on] {
   background: linear-gradient(color-mix(in srgb, var(--mid) 24%, transparent) 0 0) center / 100% 66% no-repeat;
 }
 
-/* ------------------------------------------------------------------ night */
+/* ---------------------------------------------------------------- the end */
 
-.night {
-  position: relative;
+/* A lake with a star over it for every surah: palace/stars.ts draws them. */
+.landing .scene-end {
+  height: auto;
   color: #fff;
-  background: #120e3c;
 }
-.night-far {
+.scene-end > .scene-view {
+  margin-bottom: -100svh;
+  background: #17123f;
+}
+.end-hold {
+  position: relative;
+  height: 230svh;
+  view-timeline: --end-hold;
+}
+.end-words {
   position: sticky;
   top: 0;
+  display: grid;
+  align-content: start;
+  justify-items: center;
   height: 100svh;
-  overflow: clip;
-  border-radius: inherit;
+  padding: 19svh 20px 0;
+  text-align: center;
 }
-.night-far::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(#0d0a3300 40%, #0d0a3399);
+/* The words are gone before they come to the stars. */
+@supports (animation-timeline: --end-hold) {
+  .end-words {
+    animation: end-gone linear both;
+    animation-timeline: --end-hold;
+    animation-range: exit 0% exit 24%;
+  }
+}
+@keyframes end-gone {
+  to {
+    opacity: 0;
+  }
+}
+.end-name {
+  display: grid;
+  place-items: center;
+  height: clamp(92px, 14svh, 150px);
+}
+.end-name > p {
+  display: grid;
+  justify-items: center;
+  animation: word-in 0.7s;
+}
+.end-name .arabic {
+  font-size: clamp(32px, 5.4svh, 58px);
+  line-height: 1.85;
+  color: #ffd58a;
+}
+.end-name small {
+  font-size: 15px;
+  font-weight: 600;
+}
+.landing .end-words > h2 {
+  margin: 0;
+  font: 700 min(6.4vw, 11svh) / 0.98 var(--font-sans, system-ui), sans-serif;
+  letter-spacing: -0.052em;
+}
+.end-words > p {
+  max-width: 46em;
+  margin: 18px 0 20px;
+  text-wrap: balance;
+  font-size: clamp(16px, 1.25vw, 20px);
+  font-weight: 500;
+  line-height: 1.5;
 }
 .night-in {
   position: relative;
   display: grid;
   justify-items: center;
   gap: clamp(28px, 6svh, 60px);
-  margin-top: -100svh;
-  padding: 92px max(20px, 4vw) 0;
+  padding: 6svh max(20px, 4vw) 0;
+  background: linear-gradient(#0d0a3300, #0d0a33b3 40svh, #0d0a33eb);
   text-align: center;
-}
-/* The end of the walk, which has the window to itself. */
-.night-end {
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  min-height: calc(100svh - 120px);
-}
-.night-end > p {
-  margin: 26px 0 28px;
-  font-size: clamp(17px, 1.4vw, 22px);
-  font-weight: 500;
-}
-.night-end > dl {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 22px clamp(34px, 6vw, 96px);
-  margin: clamp(40px, 9svh, 96px) 0 0;
-}
-.night-end > dl > div {
-  display: flex;
-  flex-direction: column-reverse;
-  align-items: center;
-  gap: 10px;
-}
-.night-end dt {
-  font-size: 15px;
 }
 .night-know {
   display: grid;
@@ -731,7 +744,8 @@ html.dark .globe-ayah [data-on] {
   backdrop-filter: blur(24px);
 }
 .landing .night-know h2 {
-  font-size: clamp(36px, 4vw, 66px);
+  font: 700 clamp(34px, 3.6vw, 58px) / 1 var(--font-sans, system-ui), sans-serif;
+  letter-spacing: -0.045em;
 }
 .night-know details {
   border-bottom: 1px solid #ffffff2e;
@@ -833,7 +847,7 @@ body:has(.site-player) .landing-foot {
     --on: clamp(0, calc((var(--in, 1) - 0.3) * 2.2), 1);
     height: auto;
   }
-  .landing .scene + :is(.scene, .night) {
+  .landing .scene + .scene {
     margin-top: -44px;
   }
   .landing .scene-view {
@@ -841,8 +855,7 @@ body:has(.site-player) .landing-foot {
     height: auto;
     min-height: 100svh;
   }
-  .landing .scene + .scene > .scene-view,
-  .landing .scene + .night {
+  .landing .scene + .scene > .scene-view {
     border-radius: 44px 44px 0 0;
   }
 
@@ -863,15 +876,6 @@ body:has(.site-player) .landing-foot {
     min-height: 44px;
   }
 }
-@media (max-width: 639px) {
-  .landing .night-end > h2 {
-    font-size: min(16vw, 16svh);
-  }
-  .night-end > dl {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-  }
-}
 @media (max-width: 379px) {
   .landing-open > span {
     display: none;
@@ -884,7 +888,7 @@ body:has(.site-player) .landing-foot {
   .landing .scene:is(.scene-front, .scene-parts, .scene-voices, .scene-words, .scene-twins) {
     height: 340svh;
   }
-  .landing :is(.scene-front, .scene-parts, .scene-voices, .scene-words, .scene-twins) > .scene-view {
+  .landing :is(.scene-front, .scene-parts, .scene-voices, .scene-words, .scene-twins, .scene-end) > .scene-view {
     position: sticky;
     height: 100svh;
   }
@@ -1009,5 +1013,13 @@ body:has(.site-player) .landing-foot {
 @media (max-aspect-ratio: 1/1) {
   .landing .twins-first > h2 {
     font-size: min(12.4vw, 84px);
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  .end-words {
+    padding-top: 20svh;
+  }
+  .landing .end-words > h2 {
+    font-size: min(15.4vw, 104px);
   }
 }

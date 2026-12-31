@@ -1,9 +1,7 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import DotNumber from "@/components/glass/DotNumber";
 import Qalam from "@/components/glass/Qalam";
 import Journey from "@/components/journey/Journey";
 import Logo from "@/components/site/Logo";
@@ -14,15 +12,14 @@ import { surahHref } from "@/lib/search";
 import { HOME } from "@/lib/site";
 import { MANY } from "@/lib/languages";
 import { EDITIONS } from "@/lib/translations";
+import End from "./End";
 import Front from "./Front";
 import { useMotion, useTracks } from "./motion";
 import Parts from "./Parts";
-import { Go } from "./Say";
 import Twins from "./Twins";
 import Voices from "./Voices";
 import Words from "./Words";
 
-const FIGURES = [["114", "surahs"], ["6,236", "ayahs"], ["604", "pages"], [`${MANY}`, "languages"]];
 const ANSWERS: [string, string][] = [
   ["Does it cost anything?", "No. Every surah, translation and recitation here is free to use."],
   ["Do I need an account?", "Not to read, listen, search or bookmark. You can sign in under Learn and Similar verses if you want your progress there kept on more than one device."],
@@ -123,15 +120,8 @@ export default function Landing({ words, easy, pair, pairs, cover, opening }: Pr
 
           <Twins pair={pair} pairs={pairs} full={full} shown={film !== "on"} />
 
-          <section className="night" data-track>
-            <div className="night-far" aria-hidden><Picture name="court-night" /></div>
+          <End full={full} shown={film !== "on"}>
             <div className="night-in">
-              <div className="night-end">
-                <h2>Where will <br />you begin?</h2>
-                <p>Free to use, and no account needed to read or listen.</p>
-                <Go href={HOME}>Open the Quran</Go>
-                <dl>{FIGURES.map(([n, name]) => <div key={name}><dt>{name}</dt><dd><DotNumber text={n} height={34} /></dd></div>)}</dl>
-              </div>
               <div className="night-know">
                 <h2>Good to know</h2>
                 <div>
@@ -157,13 +147,9 @@ export default function Landing({ words, easy, pair, pairs, cover, opening }: Pr
                 ))}
               </footer>
             </div>
-          </section>
+          </End>
         </main>
       </div>
     </>
   );
-}
-
-function Picture({ name, sizes = "(max-aspect-ratio: 16/9) 178vh, 100vw", className = "" }: { name: string; sizes?: string; className?: string }) {
-  return <Image src={`/landing/${name}.webp`} alt="" fill sizes={sizes} className={`picture ${className}`} draggable={false} />;
 }
