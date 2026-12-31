@@ -95,7 +95,7 @@ void main() {
     float away = abs(r + lean.x * 0.5 - (0.98 + float(i) * 0.4) * mix(0.8, 1.0, on));
     rings += on * (smoothstep(0.042, 0.014, away) + 0.4 * smoothstep(0.17, 0.0, away)) * (1.0 - float(i) * 0.07);
   }
-  c = mix(c, mix(vec3(1.0, 0.72, 0.24), vec3(1.0, 0.84, 0.50), night), min(rings, 1.0) * lamp.y * 0.92);
+  c = mix(c, mix(vec3(1.0, 0.72, 0.24), vec3(1.0, 0.84, 0.50), night), min(rings, 1.0) * lamp.y * 0.2);
   // The rim, with its corners cut.
   float side = abs(w.x);
   float in_ = min(min(${(HALF - 0.13).toFixed(2)} - side, w.z - ${(END + 0.12).toFixed(2)}), (${(HALF - END - 2.2 - 0.18).toFixed(2)} - side + w.z) * 0.707);
@@ -163,6 +163,9 @@ export interface CourtCast {
   /** The same for what plays it. */
   orb: (x: number, y: number, size: number, on: number) => void;
 }
+
+/** Where the bar of the page ends on a phone, in pixels. */
+const TOP = 88;
 
 export async function court(canvas: HTMLCanvasElement, cast: CourtCast) {
   const small = Math.min(window.innerWidth, window.innerHeight) < 700;
@@ -368,7 +371,7 @@ export async function court(canvas: HTMLCanvasElement, cast: CourtCast) {
       camera.position.set(sway.x * 0.35, lerp(EYE.y, 2.2, go) - sway.y * 0.12 + (calm ? 0 : Math.sin(now * 0.3) * 0.03), EYE.z + (1 - come) * 0.2 - ease(0, 0.6, p) * 2.6);
       // Beside the lanterns there is room for what is said.
       const aside = tall || camera.aspect < 1.2 ? 0 : 1;
-      camera.lookAt(sway.x * 0.15, lerp(LOOK.y, tall ? -0.75 : 1.1, go), 0);
+      camera.lookAt(sway.x * 0.15, lerp(LOOK.y, tall ? -0.75 : 0.28, go), 0);
       camera.updateProjectionMatrix();
       camera.updateMatrixWorld();
 
@@ -434,7 +437,7 @@ export async function court(canvas: HTMLCanvasElement, cast: CourtCast) {
       // First what is over the water, as it is seen from under it.
       below.copy(camera, false);
       below.position.y *= -1;
-      below.lookAt(sway.x * 0.15, -lerp(LOOK.y, tall ? -0.75 : 1.1, go), 0);
+      below.lookAt(sway.x * 0.15, -lerp(LOOK.y, tall ? -0.75 : 0.28, go), 0);
       below.updateMatrixWorld();
       shared.under.value = 1;
       water.visible = petals.visible = false;
@@ -455,14 +458,30 @@ export async function court(canvas: HTMLCanvasElement, cast: CourtCast) {
         return [((foot.x + 1) / 2) * wide, ((1 - foot.y) / 2) * high, unit] as const;
       };
       const drift = (seed: number, by: number) => (calm ? 0 : Math.sin(now * 0.55 + seed) * by);
+      if (tall) {
+        // There is no room over the lanterns on a phone, so they stand in two rows under the bar, and the one that is chosen beside its lantern.
+        const [small, large] = [Math.min(wide / 6.7, high * 0.07), Math.min(wide * 0.26, high * 0.125)];
+        const [, ly] = put(0, 0.5, 0, lamps[sel].group);
+        const first = Math.ceil((cast.many - 1) / 2);
+        lamps.forEach((l, i) => {
+          const j = i - (i > sel ? 1 : 0);
+          const row = j < first ? 0 : 1;
+          const many = row ? cast.many - 1 - first : first;
+          const [x0, y0] = [wide / 2 + (j - row * first - (many - 1) / 2) * Math.min(small * 1.3, 104), TOP + small * (0.5 + row * 1.16)];
+          const near = ease(0, 1, l.lit);
+          cast.face(i, lerp(x0, wide * 0.8, near) + drift(i, 2), lerp(y0, ly, near) + drift(i * 1.9, 3), lerp(small, large, near), show, drift(i * 2.3, 0.12));
+        });
+        cast.orb(wide * 0.2 + drift(4, 2), ly + drift(7, 3), large * 0.82, show);
+        settled = true;
+        return;
+      }
       lamps.forEach((l, i) => {
         const near = l.lit;
-        const lift = (tall ? 1.85 : 2.05) + (tall && i % 2 ? 0.85 : 0) + drift(i * 1.9, 0.06);
-        const [fx, fy, unit] = put(lerp(0, tall ? 0.72 : 1.72, near) + drift(i, 0.05), lerp(lift, tall ? -0.62 : 0.98, near), near * 0.3, l.group);
-        cast.face(i, fx, fy, unit * lerp(tall ? 0.78 : 0.98, tall ? 0.95 : 1.12, near), show, clampTurn(fx / wide - 0.5) + drift(i * 2.3, 0.12));
+        const [fx, fy, unit] = put(lerp(0, 1.72, near) + drift(i, 0.05), lerp(2.05 + drift(i * 1.9, 0.06), 0.98, near), near * 0.3, l.group);
+        cast.face(i, fx, fy, unit * lerp(0.98, 1.12, near), show, clampTurn(fx / wide - 0.5) + drift(i * 2.3, 0.12));
       });
-      const [ox, oy, unit] = put((tall ? -0.78 : -1.6) + drift(4, 0.05), (tall ? -0.66 : 0.8) + drift(7, 0.06), 0.4, lamps[sel].group);
-      cast.orb(ox, oy, unit * (tall ? 0.72 : 0.78), show);
+      const [ox, oy, unit] = put(-1.6 + drift(4, 0.05), 0.8 + drift(7, 0.06), 0.4, lamps[sel].group);
+      cast.orb(ox, oy, unit * 0.78, show);
       settled = true;
     },
 

@@ -63,9 +63,9 @@ html.dark .phone {
   object-position: 50% 0;
 }
 /* The picture of the theme it is in. The others are never loaded. */
-html:is(.dark, .creme) .phone-screen > .in-light,
-html:not(.creme) .phone-screen > .in-creme,
-html:not(.dark) .phone-screen > .in-dark {
+html:is(.dark, .creme) :is(.phone-screen, .device-screen) > .in-light,
+html:not(.creme) :is(.phone-screen, .device-screen) > .in-creme,
+html:not(.dark) :is(.phone-screen, .device-screen) > .in-dark {
   display: none;
 }
 .phone-top {

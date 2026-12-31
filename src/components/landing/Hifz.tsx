@@ -191,7 +191,7 @@ export default function Hifz({ said: spoken, word, full, shown }: { said: string
             <b>words from memory</b>
           </div>}
         </div>
-        <div ref={page} className="hifz-page" inert><LivePages first={PAGE - 1} ready={ready} /></div>
+        <div ref={page} className="hifz-page" inert><span aria-hidden className="hifz-cover"><i /><i /></span><LivePages first={PAGE - 1} ready={ready} /></div>
         {/* What one keeps by heart, card by card. The row goes on as the page does, and can be moved by hand. */}
         <div className="keep" data-on={inside || undefined} inert={!inside}>
           <div className="keep-say">

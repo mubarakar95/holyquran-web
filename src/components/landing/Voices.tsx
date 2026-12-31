@@ -1,13 +1,13 @@
 "use client";
 
 import Image from "next/image";
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
 import Qalam from "@/components/glass/Qalam";
 import { surahHref } from "@/lib/search";
-import { SURAHS } from "@/lib/surahs";
 import { RECITERS } from "@/lib/types";
 import type { Court } from "./palace/court";
 import { useNear, useScene } from "./palace/useScene";
+import Leaf from "./Leaf";
 import Say from "./Say";
 import { COURT } from "./passages";
 import { faceOf, sound, useSound } from "./sound";
@@ -42,7 +42,7 @@ export default function Voices({ ayahs, full, shown }: { ayahs: Record<string, {
   // The ayah that is recited, or the first of those that this voice has.
   const has = COURT[chosen];
   const key = real.reciting && has.includes(real.key) ? real.key : has[0];
-  const [surah, number] = key.split(":").map(Number);
+  const surah = +key.split(":")[0];
 
   const make = useCallback(async (view: HTMLCanvasElement): Promise<Court> => {
     const { court } = await import("./palace/court");
@@ -136,13 +136,9 @@ export default function Voices({ ayahs, full, shown }: { ayahs: Record<string, {
             <Qalam name={real.reciting ? "pause" : "play"} size={46} />
           </button>
         </div>
-        <div key={key} className="voices-ayah">
-          <p lang="ar" dir="rtl" className="arabic" style={{ "--long": Math.min(3, Math.max(1, ayahs[key].arabic.length / 90)) } as CSSProperties}>{ayahs[key].arabic}</p>
-          {ayahs[key].en.length < 190 && <p>{ayahs[key].en}</p>}
-          <small>{SURAHS[surah - 1].name} {surah}:{number}</small>
-        </div>
+        <Leaf key={key} of={key} {...ayahs[key]} by={RECITERS[chosen].name} full={full} inside={inside} heard={real.on} lasts={LASTS * 3} />
         <Say title={<>Ten voices. <br />One Quran.</>} href={surahHref(surah)} go="Start listening" inert={!inside}>
-          {real.failed ? "The recitation could not be reached. Try another voice." : "Each reciter has an ayah of their own. When one ends, the next begins. Touch a face to hear them now."}
+          {real.failed ? "The recitation could not be reached. Try another voice." : "Each reciter has an ayah of their own, written as it is recited. Touch a face to hear them now."}
         </Say>
       </div>
     </section>

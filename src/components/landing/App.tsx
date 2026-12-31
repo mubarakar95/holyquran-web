@@ -1,89 +1,79 @@
 "use client";
 
 import Image from "next/image";
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import Qalam, { type QalamName } from "@/components/glass/Qalam";
 import { MANY } from "@/lib/languages";
 import { RECITERS } from "@/lib/types";
 import Download from "./Download";
-import type { Phones } from "./palace/phones";
-import { useNear, useScene } from "./palace/useScene";
+import { useInside, useNear } from "./palace/useScene";
 
 const THEMES = ["light", "creme", "dark"];
-/** What the phone in the middle shows, one after another, and what is said of it. */
+/** What the phone shows, one after another, and what is said of it. */
 const SCREENS: { of: string; icon: QalamName; name: string }[] = [
-  { of: "/landing/app/mushaf", icon: "mic", name: "Recite, and be checked" },
-  { of: "/landing/hifz/lessons", icon: "ornament", name: "Today’s lessons" },
-  { of: "/landing/app/words", icon: "headphones", name: `${RECITERS.length} reciters` },
+  { of: "front-mushaf", icon: "mic", name: "Recite, and be checked" },
+  { of: "front-lessons", icon: "ornament", name: "Today’s lessons" },
+  { of: "front-words", icon: "headphones", name: `${RECITERS.length} reciters` },
 ];
+/** What the one that opens shows, as wide as a mushaf is. */
+const WIDE = ["duo-pages", "duo-surah"];
 /** And what goes with it. */
 const MORE: [QalamName, string][] = [["globe", `${MANY} languages`], ["download", "Recitations kept offline"]];
 const STAYS = 4200;
+const SIZES = { front: "(min-width: 1024px) 20vw, 42vw", back: "(min-width: 1024px) 19vw, 40vw", duo: "(min-width: 1024px) 46vw, 92vw" };
 
-/** What the two beside it show. */
-const [LEFT, RIGHT] = ["/landing/app/plan", "/landing/app/path"];
-
-/** The garden gate. The app stands in it, on three phones, to be taken along: palace/phones.ts draws them. */
+/** The garden gate. The app stands in it, on a phone and on one that opens like a book, to be taken along: tools/palace/bake-devices.mjs makes them. */
 export default function App({ full, shown }: { full: boolean; shown: boolean }) {
   const root = useRef<HTMLElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
   const near = useNear(root);
+  const inside = useInside(root, 0.05);
   const [at, setAt] = useState(0);
-  const canvas = useRef<HTMLDivElement>(null);
-  const place = useRef<HTMLDivElement>(null);
-
-  const make = useCallback(async (view: HTMLCanvasElement, scene: HTMLElement): Promise<Phones> => {
-    const { phones } = await import("./palace/phones");
-    return phones(view, {
-      mid: SCREENS.map((s) => s.of),
-      left: LEFT,
-      right: RIGHT,
-      face: getComputedStyle(scene).fontFamily,
-      seat: () => {
-        const el = place.current!;
-        const [all, it] = [view.getBoundingClientRect(), el.getBoundingClientRect()];
-        return { x: (it.left + it.width / 2 - all.left) / all.width, y: (it.top + it.height / 2 - all.top) / all.height, high: el.offsetHeight / all.height };
-      },
-    });
-  }, []);
-  const { state, inside, live } = useScene({ scene: root, canvas, full, wanted: shown, make, half: 0.05 });
-  useEffect(() => live.current?.show(at), [at, live, state]);
   useEffect(() => {
     if (!inside || !full || !shown) return;
-    const next = setInterval(() => document.hidden || setAt((n) => (n + 1) % SCREENS.length), STAYS);
+    const next = setInterval(() => document.hidden || setAt((n) => n + 1), STAYS);
     return () => clearInterval(next);
   }, [inside, full, shown]);
+  // They lean a little after the mouse.
+  useEffect(() => {
+    if (!inside || !full) return;
+    const lean = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse") return;
+      stage.current!.style.setProperty("--mx", ((e.clientX / window.innerWidth) * 2 - 1).toFixed(3));
+      stage.current!.style.setProperty("--my", ((e.clientY / window.innerHeight) * 2 - 1).toFixed(3));
+    };
+    window.addEventListener("pointermove", lean, { passive: true });
+    return () => window.removeEventListener("pointermove", lean);
+  }, [inside, full]);
 
-  const phone = (place: string, of: string[], on = 0) => (
-    <span className={`app-phone ${place}`}>
-      {Array.from({ length: 6 }, (_, i) => <i key={i} className="app-side" style={{ "--n": i } as CSSProperties} />)}
-      <span className="phone-glass">
+  /** One of them: what it shows, and over that its picture, in which the glass is left out. */
+  const device = (name: "front" | "back" | "duo", of: string[] = [], on = 0) => (
+    <span className={`device device-${name}`}>
+      <span className="device-body">
         {near && of.map((s, i) => (
-          <span key={s} className="phone-screen" data-on={i === on || undefined}>
-            {THEMES.map((t) => <Image key={t} src={`${s}-${t}.webp`} alt="" fill sizes="420px" className={`in-${t}`} draggable={false} />)}
+          <span key={s} className="device-screen" data-on={i === on || undefined}>
+            {THEMES.map((t) => <Image key={t} src={`/landing/devices/${s}-${t}.webp`} alt="" fill sizes={SIZES[name]} className={`in-${t}`} draggable={false} />)}
           </span>
         ))}
-        <span className="phone-top"><b>9:41</b><i /><em /></span>
+        {near && <Image src={`/landing/devices/${name}.webp`} alt="" fill sizes={SIZES[name]} className="device-shell" draggable={false} />}
       </span>
     </span>
   );
+  const screen = SCREENS[at % SCREENS.length];
 
   return (
-    <section ref={root} className="scene scene-app" data-place="garden" data-track data-state={state}>
+    <section ref={root} className="scene scene-app" data-place="garden" data-track>
       <div className="scene-view">
         <div className="app-ground">
           {["day", "night"].map((t) => <Image key={t} src={`/landing/garden-${t}.webp`} alt="" fill sizes="(min-width: 1024px) 130vw, 180vh" loading={near ? "eager" : "lazy"} className={`by-${t}`} draggable={false} />)}
         </div>
         {full && <div aria-hidden className="app-petals">{Array.from({ length: 12 }, (_, i) => <i key={i} style={{ "--i": i, left: `${(i * 37) % 100}%` } as CSSProperties} />)}</div>}
 
-        <div ref={canvas} aria-hidden className="front-live" />
-        <div ref={place} aria-hidden className="app-phones">
-          {/* Where there is no 3D, they are drawn by the page. */}
-          {state === "flat" && <>
-            {phone("app-left", [LEFT])}
-            {phone("app-right", [RIGHT])}
-            {phone("app-mid", SCREENS.map((s) => s.of), at)}
-          </>}
-          <span key={at} className="app-tag"><i><Qalam name={SCREENS[at].icon} size={20} /></i>{SCREENS[at].name}</span>
+        <div ref={stage} aria-hidden className="devices">
+          {device("back")}
+          {device("duo", WIDE, Math.floor(at / 2) % WIDE.length)}
+          {device("front", SCREENS.map((s) => s.of), at % SCREENS.length)}
+          <span key={screen.of} className="app-tag"><i><Qalam name={screen.icon} size={20} /></i>{screen.name}</span>
           {MORE.map(([icon, name], i) => <span key={name} className={`app-tag app-tag-${i}`}><i><Qalam name={icon} size={20} /></i>{name}</span>)}
         </div>
 

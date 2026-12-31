@@ -30,7 +30,7 @@ export function useScene<T extends Drawn>({ scene, canvas, full, wanted, make, h
   const moves = useRef(full);
   const live = useRef<T | null>(null);
   const [state, setState] = useState<"waits" | "live" | "flat">("waits");
-  const [inside, setInside] = useState(false);
+  const inside = useInside(scene, half);
   const [close, setClose] = useState(false);
 
   useEffect(() => {
@@ -44,14 +44,6 @@ export function useScene<T extends Drawn>({ scene, canvas, full, wanted, make, h
   useEffect(() => {
     moves.current = full;
   }, [full]);
-
-  useEffect(() => {
-    const el = scene.current!;
-    const scroll = () => setInside(-el.getBoundingClientRect().top > (el.offsetHeight - window.innerHeight) * half);
-    scroll();
-    window.addEventListener("scroll", scroll, { passive: true });
-    return () => window.removeEventListener("scroll", scroll);
-  }, [scene, half]);
 
   useEffect(() => {
     if (!wanted || !close) return;
@@ -134,6 +126,19 @@ export function useScene<T extends Drawn>({ scene, canvas, full, wanted, make, h
   }, [wanted, close, make, scene, canvas]);
 
   return { state, inside, live };
+}
+
+/** Whether the page has come to the second part of a scene, which begins `half` of the way into it. */
+export function useInside(scene: RefObject<HTMLElement | null>, half: number) {
+  const [inside, setInside] = useState(false);
+  useEffect(() => {
+    const el = scene.current!;
+    const scroll = () => setInside(-el.getBoundingClientRect().top > (el.offsetHeight - window.innerHeight) * half);
+    scroll();
+    window.addEventListener("scroll", scroll, { passive: true });
+    return () => window.removeEventListener("scroll", scroll);
+  }, [scene, half]);
+  return inside;
 }
 
 /** Whether a scene is, or has been, within a window and a half of what can be seen. */

@@ -1,7 +1,6 @@
 import * as THREE from "three";
 import { star, studio } from "@/components/journey/film/kit";
 import { ease, lerp, some } from "@/components/journey/film/time";
-import { EM, solid } from "./gold";
 import { MOST, clear, depths, drawn, GRID, picture, VERTEX, view, WIDE, type Drawn } from "./view";
 
 /*
@@ -60,6 +59,26 @@ function outline(by: number) {
   return s;
 }
 
+/** The room beside a word that differs, for letters one high. */
+const PAD = 0.62;
+type Path = Pick<CanvasRenderingContext2D, "moveTo" | "lineTo" | "bezierCurveTo" | "closePath">;
+/** A frame with a cusp at each end, as that which holds the name of a surah, round (x, y). */
+function cartouche(pen: Path, x: number, y: number, w: number, h: number) {
+  const [a, b, c] = [w / 2, h / 2, h * 0.3];
+  pen.moveTo(x - a, y);
+  pen.bezierCurveTo(x - a + c * 0.5, y + b * 0.1, x - a + c * 0.5, y + b * 0.5, x - a + c, y + b * 0.55);
+  pen.bezierCurveTo(x - a + c * 1.1, y + b * 0.85, x - a + c * 1.35, y + b, x - a + c * 1.8, y + b);
+  pen.lineTo(x + a - c * 1.8, y + b);
+  pen.bezierCurveTo(x + a - c * 1.35, y + b, x + a - c * 1.1, y + b * 0.85, x + a - c, y + b * 0.55);
+  pen.bezierCurveTo(x + a - c * 0.5, y + b * 0.5, x + a - c * 0.5, y + b * 0.1, x + a, y);
+  pen.bezierCurveTo(x + a - c * 0.5, y - b * 0.1, x + a - c * 0.5, y - b * 0.5, x + a - c, y - b * 0.55);
+  pen.bezierCurveTo(x + a - c * 1.1, y - b * 0.85, x + a - c * 1.35, y - b, x + a - c * 1.8, y - b);
+  pen.lineTo(x - a + c * 1.8, y - b);
+  pen.bezierCurveTo(x - a + c * 1.35, y - b, x - a + c * 1.1, y - b * 0.85, x - a + c, y - b * 0.55);
+  pen.bezierCurveTo(x - a + c * 0.5, y - b * 0.5, x - a + c * 0.5, y - b * 0.1, x - a, y);
+  pen.closePath();
+}
+
 interface Spot { text: string; of: number | null; x: number; y: number }
 /** Where each word stands on both panes, in pixels. `of` is the pane that alone has it. */
 function lay(pair: PanesCast["pair"], family: string) {
@@ -75,7 +94,7 @@ function lay(pair: PanesCast["pair"], family: string) {
     }
   }
   const pen = document.createElement("canvas").getContext("2d")!;
-  const room = (W - 0.7) * FINE;
+  const room = (W - 0.62) * FINE;
   let [size, lines]: [number, { text: string; of: number | null; wide: number }[][]] = [176, []];
   // As large as it can be with room for the names under it.
   for (; size > 60; size -= 4) {
@@ -83,7 +102,8 @@ function lay(pair: PanesCast["pair"], family: string) {
     lines = [[]];
     let wide = 0;
     for (const w of all) {
-      const it = { ...w, wide: pen.measureText(w.text).width };
+      // The one that differs is set in a frame, which has to have room.
+      const it = { ...w, wide: pen.measureText(w.text).width + (w.of === null ? 0 : size * PAD * 2) };
       const gap = lines.at(-1)!.length ? size * 0.3 : 0;
       if (wide + gap + it.wide > room && lines.at(-1)!.length) {
         lines.push([it]);
@@ -102,7 +122,7 @@ function lay(pair: PanesCast["pair"], family: string) {
     let x = (W * FINE + wide) / 2;
     for (const w of line) {
       x -= w.wide;
-      spots.push({ text: w.text, of: w.of, x, y: (H - 2.46) * FINE + (l - (lines.length - 1) / 2) * step + size * 0.3 });
+      spots.push({ text: w.text, of: w.of, x: x + (w.of === null ? 0 : size * PAD), y: (H - 2.46) * FINE + (l - (lines.length - 1) / 2) * step + size * 0.3 });
       x -= size * 0.3;
     }
   });
@@ -220,33 +240,85 @@ export async function panes(canvas: HTMLCanvasElement, cast: PanesCast) {
       pen.font = `650 ${small ? 74 : 60}px system-ui, -apple-system, sans-serif`;
       pen.fillText(p.name, W * FINE * (n ? 0.71 : 0.29), (H - 0.3) * FINE);
     }), 0.02, 0.2);
-    // Where the other has a word that this has not.
+    const [tallness, middle] = [size * 1.62, size * 0.34];
+    // Where the other has a word that this has not, the same frame is cut into the glass, with nothing in it.
     const empty = inked((pen) => {
       pen.strokeStyle = "#ffe0a0";
-      pen.lineWidth = 5;
-      pen.setLineDash([16, 14]);
       for (const s of spots) if (s.of === 1 - n) {
         const wide = pen.measureText(s.text).width;
-        pen.beginPath();
-        pen.roundRect(s.x - 14, s.y - size * 0.98, wide + 28, size * 1.5, 34);
-        pen.stroke();
+        for (const [by, line] of [[0, 6], [26, 2.5]]) {
+          pen.beginPath();
+          cartouche(pen, s.x + wide / 2, s.y - middle, wide + size * PAD * 2 - by, tallness - by);
+          pen.fillStyle = "rgba(20,4,14,.2)";
+          pen.fill();
+          pen.lineWidth = line;
+          pen.stroke();
+        }
+        star(pen, s.x + wide / 2, s.y - middle, size * 0.17);
+        pen.fillStyle = "#ffe0a0";
+        pen.fill();
       }
     });
     put(page, empty, 0.02, 0.2);
-    // The words that only this has, in gold.
+    // The words that only this has: each on a piece of the page itself, in a frame of gold that comes out of the glass.
     const own = spots.filter((s) => s.of === n).map((s) => {
-      const m = measure.measureText(s.text);
-      const [x, y] = place(s.x + (m.actualBoundingBoxRight - m.actualBoundingBoxLeft) / 2, s.y + (m.actualBoundingBoxDescent - m.actualBoundingBoxAscent) / 2);
-      const halo = light(2.5, 1.9, "#ffc56a", group, 8);
+      const wide = measure.measureText(s.text).width;
+      const [w, h] = [wide + size * PAD * 2, tallness];
+      const [x, y] = place(s.x + wide / 2, s.y - middle);
+      const halo = light((w / FINE) * 2.1, (h / FINE) * 2.8, "#ffb45a", group, 8);
       halo.position.set(x, y, 0.03);
-      const made = solid(s.text, cast.family, () => size / EM / FINE, 0.07);
-      made.group.position.set(x, y, 0.06);
-      made.group.traverse((o) => {
-        o.renderOrder += 5;
-        if (o instanceof THREE.Mesh) (o.material as THREE.Material).depthTest = false;
+      const plate = new THREE.Group();
+      plate.position.set(x, y, 0.06);
+      group.add(plate);
+      const lay = (g: THREE.BufferGeometry, m: THREE.Material, z: number, at: number) => {
+        const mesh = new THREE.Mesh(g, m);
+        mesh.position.z = z;
+        mesh.renderOrder = at;
+        plate.add(mesh);
+      };
+      const [cw, ch] = [Math.ceil(w), Math.ceil(h)];
+      const map = drawn(cw, ch, (pen) => {
+        pen.beginPath();
+        cartouche(pen, cw / 2, ch / 2, w - 8, h - 8);
+        const paper = pen.createLinearGradient(0, 0, 0, ch);
+        paper.addColorStop(0, "#fffdf2");
+        paper.addColorStop(1, "#fbe6c2");
+        pen.fillStyle = paper;
+        pen.fill();
+        // The green and the rose of the frame of the page.
+        pen.save();
+        pen.clip();
+        for (const side of [-1, 1]) {
+          const [fx, r] = [cw / 2 + side * (w / 2 - size * 0.36), size * 0.12];
+          for (let i = 0; i < 8; i++) {
+            pen.beginPath();
+            pen.ellipse(fx + Math.cos((i / 8) * Math.PI * 2) * r * 0.72, ch / 2 + Math.sin((i / 8) * Math.PI * 2) * r * 0.72, r * 0.5, r * 0.27, (i / 8) * Math.PI * 2, 0, Math.PI * 2);
+            pen.fillStyle = i % 2 ? "#4f9a2c" : "#e0569c";
+            pen.fill();
+          }
+        }
+        pen.restore();
+        pen.beginPath();
+        cartouche(pen, cw / 2, ch / 2, w - 44, h - 44);
+        pen.strokeStyle = "#5c9a34";
+        pen.lineWidth = 4;
+        pen.stroke();
+        pen.direction = "rtl";
+        pen.textAlign = "center";
+        pen.font = `${size}px ${cast.family}`;
+        pen.fillStyle = "#8c1d3f";
+        pen.fillText(s.text, cw / 2, ch / 2 + middle);
       });
-      group.add(made.group);
-      return { ...made, x, y, halo };
+      map.anisotropy = 8;
+      const paper = new THREE.MeshBasicMaterial({ map, transparent: true, depthTest: false, depthWrite: false, toneMapped: false });
+      lay(new THREE.PlaneGeometry(cw / FINE, ch / FINE), paper, 0, 9);
+      const ring = new THREE.Shape();
+      cartouche(ring, 0, 0, w / FINE + 0.06, h / FINE + 0.06);
+      const hole = new THREE.Path();
+      cartouche(hole, 0, 0, w / FINE - 0.03, h / FINE - 0.03);
+      ring.holes.push(hole);
+      lay(new THREE.ExtrudeGeometry(ring, { depth: 0.05, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.016, bevelSegments: 3, curveSegments: 14 }), new THREE.MeshStandardMaterial({ color: "#ffd98c", roughness: 0.24, metalness: 0.92, transparent: true, depthTest: false }), -0.02, 9.1);
+      return { group: plate, map, x, y, halo };
     });
     const pool = light(5.4, 4.2, shed, scene, 2);
     pool.rotation.x = -Math.PI / 2;
@@ -347,10 +419,8 @@ export async function panes(canvas: HTMLCanvasElement, cast: PanesCast) {
           w.group.scale.setScalar(1 + up * 0.22);
           w.halo.material.opacity = told * 0.3 + up * 0.55;
           w.halo.scale.setScalar(1 + up * 0.3 + (calm ? 0 : Math.sin(now * 1.8) * 0.04));
-          for (const s of w.skins) {
-            s.uniforms.on.value = 1;
-            s.uniforms.time.value = now;
-          }
+          // It turns a little in the light, so that the gold is seen.
+          w.group.rotation.set(calm ? 0 : Math.sin(now * 0.9) * 0.07 * up, calm ? 0 : Math.sin(now * 0.7) * 0.16 * up, 0);
         }
         pool.position.x = stand.position.x + off * scale;
         pool.position.z = 1.4;
@@ -368,7 +438,7 @@ export async function panes(canvas: HTMLCanvasElement, cast: PanesCast) {
     dispose() {
       asked = -1;
       kept.forEach((x) => x.dispose());
-      for (const { own } of both) for (const w of own) w.skins[0].uniforms.map.value.dispose();
+      for (const { own } of both) for (const w of own) w.map.dispose();
       clear(scene);
       lattice.dispose();
       masks.dispose();

@@ -444,7 +444,7 @@ export async function globe(canvas: HTMLCanvasElement, cast: GlobeCast) {
       // It comes nearer, and leaves room for what is said beside it, or under it on a phone.
       camera.position.set(sway.x * 0.45, EYE.y - sway.y * 0.16 + go * 0.3, EYE.z + (1 - come) * 0.4 - go * (tall ? 0.3 : 1.6));
       const aside = tall || camera.aspect < 1.2 ? 0 : -0.85 * go;
-      camera.lookAt(LOOK.x + sway.x * 0.2 + aside, LOOK.y + (tall ? -1.45 * go : go * -0.28), LOOK.z);
+      camera.lookAt(LOOK.x + sway.x * 0.2 + aside, LOOK.y + (tall ? -0.95 * go : go * -0.28), LOOK.z);
       camera.updateProjectionMatrix();
 
       // It never stops turning, and grows as the page comes to it.
