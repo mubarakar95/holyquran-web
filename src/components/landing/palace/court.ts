@@ -154,10 +154,9 @@ const glazed = () =>
   });
 
 export interface CourtCast {
-  /** How many voices there are, and which is chosen. */
+  /** How many voices there are. The first is chosen. */
   many: number;
-  chosen: number;
-  /** Told where the foot of a lantern is in the window, for its name to stand there. */
+  /** Told where the foot of the chosen lantern is in the window, for its name to stand there. */
   name: (x: number, y: number, on: number) => void;
 }
 
@@ -274,7 +273,7 @@ export async function court(canvas: HTMLCanvasElement, cast: CourtCast) {
 
   let kept: THREE.Texture[] = [];
   let [asked, tall, wide, high] = [0, false, 1, 1];
-  let [sel, over, rings, level, owed, begun, trail] = [cast.chosen, -1, 0, 0, 0, false, 0];
+  let [sel, rings, level, owed, begun, trail] = [0, 0, 0, 0, false, 0];
   let settled = false;
   let heard: (() => number) | null = null;
   const sway = { x: 0, y: 0 };
@@ -314,29 +313,14 @@ export async function court(canvas: HTMLCanvasElement, cast: CourtCast) {
       rings = Math.min(RINGS, times);
       settled = false;
     },
-    /** The lantern that is at a point of the window, or -1. */
-    at(x: number, y: number) {
-      let [best, least] = [-1, 1];
-      lamps.forEach(({ group }, i) => {
-        spot.copy(group.position).setY(0.62 * group.scale.x).project(camera);
-        const off = foot.copy(group.position).setY(1.4 * group.scale.x).project(camera).y - spot.y;
-        const away = Math.hypot(((spot.x + 1) / 2) * wide - x, ((1 - spot.y) / 2) * high - y) / Math.max(24, off * high * 0.6);
-        if (away < least) [best, least] = [i, away];
-      });
-      return best;
-    },
-    point(voice: number) {
-      over = voice;
-      settled = false;
-    },
     /** The hand of the reader on the water. */
-    touch(x: number, y: number, much = 1) {
+    touch(x: number, y: number) {
       ray.setFromCamera(new THREE.Vector2((x / wide) * 2 - 1, 1 - (y / high) * 2), camera);
       const hit = ray.ray.intersectPlane(flat, spot);
       if (!hit || Math.abs(hit.x) > HALF || hit.z < END || hit.z > NEAR) return;
-      if (much === 1 && last.distanceTo(new THREE.Vector2(hit.x, hit.z)) < 0.16) return;
+      if (last.distanceTo(new THREE.Vector2(hit.x, hit.z)) < 0.16) return;
       last.set(hit.x, hit.z);
-      drop(hit.x, hit.z, 0.13 + 0.05 * much, -0.05 * much);
+      drop(hit.x, hit.z, 0.18, -0.05);
     },
     busy: () => !settled,
 
@@ -402,7 +386,7 @@ export async function court(canvas: HTMLCanvasElement, cast: CourtCast) {
         l.group.position.copy(l.at);
         l.group.position.y = Math.sin(now * 1.1 + i * 2.2) * 0.022 * still;
         l.group.rotation.set(Math.sin(now * 0.9 + i) * 0.022 * still, i * 0.7 + now * 0.05 * still, Math.cos(now * 0.8 + i * 1.3) * 0.022 * still);
-        l.lit = calm ? +mine : lerp(l.lit, mine ? 1 : i === over ? 0.7 : 0, 1 - Math.exp(-past * 5));
+        l.lit = calm ? +mine : lerp(l.lit, mine ? 1 : 0, 1 - Math.exp(-past * 5));
         l.group.scale.setScalar(lerp(1, tall ? 1 : 1.12, l.lit * (mine ? go : 0)));
         const flame = 1 + (calm ? 0 : Math.sin(now * 6.1 + i * 3) * 0.03 + Math.sin(now * 9.7 + i) * 0.02);
         const dark = shared.night.value;
@@ -454,10 +438,8 @@ export async function court(canvas: HTMLCanvasElement, cast: CourtCast) {
       water.visible = petals.visible = true;
       renderer.render(scene, camera);
 
-      const shows = over >= 0 ? over : sel;
-      const { group } = lamps[shows];
-      foot.copy(group.position).setY(over >= 0 && over !== sel ? 1.5 : -0.02);
-      if (shows === sel) foot.z += 0.62;
+      foot.copy(lamps[sel].group.position).setY(-0.02);
+      foot.z += 0.62;
       foot.project(camera);
       cast.name(((foot.x + 1) / 2) * wide, ((1 - foot.y) / 2) * high, ease(0.75, 1, go));
       settled = true;

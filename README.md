@@ -46,7 +46,7 @@ Some parts that took the most thought:
 - **A listener on the device.** [Tilawa](https://github.com/yazinsai/tilawa) runs on ONNX Runtime in a worker, fed by an audio worklet, and is fetched only when someone first recites. The marks are painted with the CSS Custom Highlight API, so the Arabic text itself is never split or changed. The demo app uses the same engine. See [`src/lib/recite.ts`](src/lib/recite.ts) and [`tools/recite`](tools/recite).
 - **Light on every pane.** The glowing cards and skies are fragment shaders. One hidden WebGL canvas draws them all and copies each to its own pane, because browsers limit how many WebGL contexts a page can have. See [`src/lib/light.ts`](src/lib/light.ts).
 - **A film you scroll through.** [`/journey`](https://www.holyquran.si/journey) is a three.js scene driven by wheel, touch or keyboard. three.js is loaded only on the pages that play the film. See [`src/components/journey`](src/components/journey).
-- **Motion you can turn off.** The film offers a calm version before it starts, and the landing page has its own switch.
+- **Motion you can turn off.** The film offers a calm version before it starts, and the landing page has its own switch at its foot.
 - **Fast pages.** Surah and juz pages are built ahead of time. A service worker keeps what has been opened, so it can be read again offline.
 
 ## Run it yourself

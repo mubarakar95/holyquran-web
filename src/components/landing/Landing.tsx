@@ -3,16 +3,12 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import AuraCard from "@/components/glass/AuraCard";
-import { Bead } from "@/components/glass/kit";
-import Qalam, { type QalamName } from "@/components/glass/Qalam";
+import DotNumber from "@/components/glass/DotNumber";
+import Qalam from "@/components/glass/Qalam";
 import Journey from "@/components/journey/Journey";
-import { Pair } from "@/components/journey/Words";
-import ContinueReading from "@/components/site/ContinueReading";
-import HomeFigures from "@/components/site/HomeFigures";
 import Logo from "@/components/site/Logo";
 import { usePlaces } from "@/components/site/SiteNav";
-import { auraStyle, type AuraName } from "@/lib/aura";
+import { auraStyle } from "@/lib/aura";
 import { ambient } from "@/lib/light";
 import { surahHref } from "@/lib/search";
 import { HOME } from "@/lib/site";
@@ -22,14 +18,10 @@ import Front from "./Front";
 import Letters from "./Letters";
 import { useMotion, useTracks } from "./motion";
 import Parts from "./Parts";
-import Voices, { type Texts } from "./Voices";
+import { Go } from "./Say";
+import Voices from "./Voices";
 
-const STARTS: { icon: QalamName; aura: AuraName; name: string; note: string; href: string }[] = [
-  { icon: "star", aura: "clay", name: "Juz 30", note: "Short surahs, a good place to start memorising", href: "/juz/30" },
-  { icon: "mushaf", aura: "sage", name: "The mushaf", note: "604 pages of fifteen lines", href: "/mushaf" },
-  { icon: "cards", aura: "orchid", name: "The words", note: "Flash cards and quizzes", href: "/learn" },
-  { icon: "ornament", aura: "sky", name: "Similar verses", note: "Told apart, one pair at a time", href: "/mushtabihat" },
-];
+const FIGURES = [["114", "surahs"], ["6,236", "ayahs"], ["604", "pages"], ["10", "recitations"]];
 const ANSWERS: [string, string][] = [
   ["Does it cost anything?", "No. Every surah, translation and recitation here is free to use."],
   ["Do I need an account?", "Not to read, listen, search or bookmark. You can sign in under Learn and Similar verses if you want your progress there kept on more than one device."],
@@ -54,12 +46,10 @@ interface Props {
   pairs: number;
   cover: string;
   opening: { name: string; ayahs: string[] }[];
-  /** What is heard at first. */
-  heard: Texts;
 }
 
 /** The first page: the film, and then one palace garden from dawn to night, with a part of the site in each hour of it. */
-export default function Landing({ words, ayah, easy, pair, pairs, cover, opening, heard }: Props) {
+export default function Landing({ words, ayah, easy, pair, pairs, cover, opening }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const [full, setFull] = useMotion();
   const [film, setFilm] = useState<"on" | "parting" | "off">("on");
@@ -115,12 +105,9 @@ export default function Landing({ words, ayah, easy, pair, pairs, cover, opening
         <header className="landing-bar glass">
           <a href="#top" className="wordmark"><Logo /></a>
           <nav aria-label="Site" className="landing-places">
-            {places.map((p) => <Link key={p.href} href={p.href}><Qalam name={p.icon} size={21} /><span><b>{p.label}</b><small>{p.note}</small></span></Link>)}
+            {places.map((p) => <Link key={p.href} href={p.href}>{p.label}</Link>)}
           </nav>
           <span className="landing-side">
-            <button type="button" className="chip landing-motion" aria-pressed={full} onClick={() => setFull(!full)} title="How much this page moves as you scroll">
-              <Qalam name="layers" size={18} nuqta="var(--mid)" /> <span>Motion {full ? "on" : "off"}</span>
-            </button>
             <Link href={HOME} className="landing-open" aria-label="Open the Quran">Open<span>&nbsp;the Quran</span></Link>
           </span>
         </header>
@@ -130,12 +117,12 @@ export default function Landing({ words, ayah, easy, pair, pairs, cover, opening
 
           <Parts full={full} shown={film !== "on"} />
 
-          <Voices full={full} shown={film !== "on"} texts={heard} />
+          <Voices full={full} shown={film !== "on"} />
 
           <Scene name="orange">
             <div className="orange-words">
-              <Pair first="Know what" then="each word says." />
-              <p>Press a word for its meaning in Malayalam. Under it is the whole ayah, in English and in Malayalam.</p>
+              <h2>Know what each word says.</h2>
+              <p>The meaning of every word in Malayalam, and of every ayah in English and Malayalam.</p>
             </div>
             <Letters words={words} ayah={ayah} full={full} />
             <Go href="/learn">Learn the words</Go>
@@ -146,17 +133,12 @@ export default function Landing({ words, ayah, easy, pair, pairs, cover, opening
           <section className="night" data-track>
             <div className="night-far" aria-hidden><Picture name="court-night" /></div>
             <div className="night-in">
-              <Pair first="Where will you" then="begin?" />
-              <div className="night-bento">
-                <ContinueReading className="night-go" />
-                {STARTS.map((s) => (
-                  <AuraCard key={s.href} aura={s.aura} radius={28} href={s.href} className="night-start">
-                    <Bead icon={s.icon} size={50} />
-                    <span><b>{s.name}</b><small>{s.note}</small></span>
-                  </AuraCard>
-                ))}
+              <div className="night-end">
+                <h2>Where will <br />you begin?</h2>
+                <p>Free to use, and no account needed to read or listen.</p>
+                <Go href={HOME}>Open the Quran</Go>
+                <dl>{FIGURES.map(([n, name]) => <div key={name}><dt>{name}</dt><dd><DotNumber text={n} height={34} /></dd></div>)}</dl>
               </div>
-              <HomeFigures pairs={pairs} />
               <div className="night-know">
                 <h2>Good to know</h2>
                 <div>
@@ -170,6 +152,7 @@ export default function Landing({ words, ayah, easy, pair, pairs, cover, opening
                   <Logo className="foot-name" />
                   <p>The Quran in Arabic, English and Malayalam.</p>
                   <button type="button" onClick={again}>Watch the film again</button>
+                  <button type="button" aria-pressed={full} onClick={() => setFull(!full)}>Motion is {full ? "on" : "off"}</button>
                   <Link href="/journey#city" prefetch={false}>See the city</Link>
                   <Link href="/about" prefetch={false}>About and sources</Link>
                 </div>
@@ -186,10 +169,6 @@ export default function Landing({ words, ayah, easy, pair, pairs, cover, opening
       </div>
     </>
   );
-}
-
-function Go({ href, children }: { href: string; children: ReactNode }) {
-  return <Link href={href} className="lit-btn springy"><span>{children}</span><Bead icon="arrowRight" /></Link>;
 }
 
 function Picture({ name, sizes = "(max-aspect-ratio: 16/9) 178vh, 100vw", className = "" }: { name: string; sizes?: string; className?: string }) {
@@ -216,25 +195,36 @@ function Scene({ name, children }: { name: string; children: ReactNode }) {
   );
 }
 
-/** Two doors that are nearly the same, with an ayah at each that are too. */
+/** Two doors that are nearly the same, with an ayah at each that are too. What sets them apart is lit after a while. */
 function Twins({ pair, pairs }: Pick<Props, "pair" | "pairs">) {
+  const place = useRef<HTMLDivElement>(null);
   const [told, setTold] = useState(false);
+  useEffect(() => {
+    let wait = 0;
+    const seen = new IntersectionObserver(([e]) => {
+      clearTimeout(wait);
+      if (e.isIntersecting) wait = window.setTimeout(() => setTold(true), 1500);
+      else setTold(false);
+    }, { threshold: 0.6 });
+    seen.observe(place.current!);
+    return () => {
+      seen.disconnect();
+      clearTimeout(wait);
+    };
+  }, []);
   return (
     <Scene name="doors">
       <div className="doors-words">
-        <Pair first="Two ayahs," then="one word apart." />
-        <p>Close enough to lead you from one into the other. Can you find what sets them apart?</p>
-        <span className="doors-acts">
-          <button type="button" className="chip" aria-pressed={told} onClick={() => setTold(!told)}><Qalam name={told ? "check" : "search"} size={18} nuqta="var(--mid)" /> {told ? "There it is" : "Show the difference"}</button>
-          <Go href="/mushtabihat">Practise all {pairs} pairs</Go>
-        </span>
+        <h2>Two ayahs, one word apart.</h2>
+        <p>{pairs} pairs that are easily mixed up, side by side, until you can tell them apart.</p>
+        <Go href="/mushtabihat">Practise similar verses</Go>
       </div>
-      <div className="twins" data-told={told || undefined}>
+      <div ref={place} className="twins" data-told={told || undefined}>
         {pair.map((p, i) => (
-          <Link key={p.surah} href={surahHref(p.surah, p.ayah)} prefetch={false} className="glass-card" style={auraStyle(i ? "sage" : "clay")}>
+          <div key={p.surah} className="glass-card" style={auraStyle(i ? "sage" : "clay")}>
             <span className="twins-head"><b>{SURAHS[p.surah - 1].name}</b> <small className="tabular-nums">{p.surah}:{p.ayah}</small></span>
             <span lang="ar" className="arabic">{p.words.map((w, k) => <span key={k}>{w.only ? <mark>{w.text}</mark> : w.text} </span>)}</span>
-          </Link>
+          </div>
         ))}
       </div>
     </Scene>

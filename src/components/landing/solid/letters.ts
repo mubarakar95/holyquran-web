@@ -1,4 +1,4 @@
-import { camera, ease, project, unit, type Mat, type Vec } from "./maths";
+import { camera, ease, unit, type Mat, type Vec } from "./maths";
 import { hour, LIGHT } from "./kiln";
 import type { Scene } from "./Stage";
 
@@ -68,13 +68,11 @@ export interface Letters {
   words: Cut[];
   on: number;
   lifts: number[];
-  /** Laid over each word, to be pressed. */
-  buttons: (HTMLElement | null)[];
 }
 
 /** An ayah standing in the sand, in letters that throw their shadow. */
 export const letters: Scene<Letters> = ({ kiln, gl, w, h, p, t, x, y, dark, state }) => {
-  const { words, on, lifts, buttons } = state;
+  const { words, on, lifts } = state;
   if (!words.length) return;
   const wide = w / h;
   const space = 0.24;
@@ -117,10 +115,6 @@ export const letters: Scene<Letters> = ({ kiln, gl, w, h, p, t, x, y, dark, stat
         const k = lifts[i];
         kiln.use("word", WORD, { ...own, uSun: unit([0.35, 0.6, 0.75]), uColour: plum.map((c, j) => c + (gold[j] - c) * k), uGlow: dark ? 0.75 + k * 0.25 : k * 0.55 });
         gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, LAYERS);
-        const corners = [[0, 1], [2, 1], [0, 3], [2, 3]].map(([a, b]) => project(see, [places[i] + box[a], box[b] - low, 0], w, h));
-        const [xs, ys] = [corners.map((c) => c[0]), corners.map((c) => c[1])];
-        const button = buttons[i];
-        if (button) button.style.cssText = `left:${Math.min(...xs)}px;top:${Math.min(...ys)}px;width:${Math.max(...xs) - Math.min(...xs)}px;height:${Math.max(...ys) - Math.min(...ys)}px`;
       }
     }
   gl.enable(gl.DEPTH_TEST);

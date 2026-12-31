@@ -267,8 +267,8 @@ export async function hall(canvas: HTMLCanvasElement, cast: HallCast) {
         let open = 0;
         if (i === sel && forth > 0) {
           // It comes to the reader until its page is as high as the page that takes its place.
-          const off = H / ((tall ? 0.62 : 0.8) * 2 * Math.tan((camera.fov * Math.PI) / 360));
-          front.set(0, tall ? 0.05 * off : -0.035 * off, -off).applyMatrix4(camera.matrixWorld);
+          const off = H / ((tall ? 0.6 : 0.8) * 2 * Math.tan((camera.fov * Math.PI) / 360));
+          front.set(0, tall ? 0.1 * off : -0.035 * off, -off).applyMatrix4(camera.matrixWorld);
           ring.updateMatrixWorld();
           ring.worldToLocal(front);
           const lift = Math.sin(forth * Math.PI) * 0.5;
