@@ -48,6 +48,9 @@ html:has(.landing) {
   object-fit: cover;
   user-select: none;
 }
+html:is(.dark, .creme) .hifz-app .in-light,
+html:not(.creme) .hifz-app .in-creme,
+html:not(.dark) .hifz-app .in-dark,
 html:not(.dark) .landing .by-night,
 html.dark .landing .by-day {
   display: none;
@@ -462,6 +465,203 @@ html.dark .front-open::before {
   font-size: clamp(16px, 1.3vw, 20px);
   line-height: 1.45;
   color: inherit;
+}
+
+/* ---------------------------------------------------------------- by heart */
+
+/* A school with a lamp for every juz: palace/lamps.ts draws them. */
+.scene-hifz {
+  --ink: #170b1f;
+  height: 520svh;
+}
+.scene-hifz .scene-view {
+  isolation: isolate;
+}
+.hifz-first {
+  --gone: clamp(0, calc((var(--p, 0) - 0.05) * 11), 1);
+  position: absolute;
+  inset: 0 0 auto;
+  display: grid;
+  justify-items: center;
+  padding: calc(84px + 3svh) 24px 110px;
+  text-align: center;
+  color: #fff6ea;
+  background: radial-gradient(ellipse 60% 78% at 50% 42%, color-mix(in srgb, var(--ink) 82%, transparent), color-mix(in srgb, var(--ink) 52%, transparent) 50%, transparent 76%);
+  opacity: calc(1 - var(--gone));
+  translate: 0 calc(var(--gone) * var(--k) * -70px);
+  pointer-events: none;
+}
+.landing .hifz-first > h2 {
+  margin: 0;
+  font: 700 min(6vw, 10svh) / 0.98 var(--font-sans, system-ui), sans-serif;
+  letter-spacing: -0.052em;
+  color: inherit;
+}
+.landing .hifz-first > h2 > br {
+  display: none;
+}
+.scene-hifz :is(.hifz-first, .say) > p {
+  text-wrap: balance;
+}
+.landing .hifz-first > p {
+  margin: 16px 0 0;
+  font-size: clamp(16px, 1.35vw, 21px);
+  line-height: 1.5;
+  color: inherit;
+}
+/* First the page is here, and then what the app does. */
+.hifz-tell,
+.hifz-page,
+.hifz-count {
+  --on: clamp(0, min((var(--p, 0) - 0.13) * 12, (0.5 - var(--p, 0)) * 14), 1);
+}
+.scene-hifz .say:not(.hifz-tell),
+.hifz-app {
+  --on: clamp(0, calc((var(--p, 0) - 0.51) * 10), 1);
+}
+.scene-hifz .say::before {
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--ink) 88%, transparent) 30%, color-mix(in srgb, var(--ink) 58%, transparent) 62%, transparent);
+}
+.hifz-tell {
+  pointer-events: none;
+}
+/* The shade behind the words stops before the page. */
+@media (min-width: 1024px) {
+  .scene-hifz .hifz-tell::before {
+    inset: -34% 0 -34% -60%;
+  }
+}
+.hifz-page {
+  --h: 80svh;
+  position: absolute;
+  top: 53.5%;
+  left: 50%;
+  width: min(calc(var(--h) * 0.6367 + 122px), 100vw);
+  height: var(--h);
+  translate: -50% calc(-50% + (1 - var(--on)) * var(--k) * 60px);
+  scale: calc(0.94 + var(--on) * 0.06);
+  opacity: var(--on);
+}
+.hifz-page {
+  z-index: 1;
+}
+/* It goes up with every word, too often for its dots to gather. */
+.landing .hifz-count circle {
+  animation: none;
+}
+.hifz-page [data-word] {
+  transition: opacity 0.45s, color 0.3s, text-shadow 0.6s;
+}
+.hifz-page [data-said="no"] {
+  opacity: 0;
+}
+.hifz-page [data-now] {
+  color: #b3400f;
+  text-shadow: 0 0 0.5em #ff9a3d;
+  transition: none;
+}
+html.dark .hifz-page [data-now] {
+  color: #ffc06a;
+}
+/* The word that was slipped on keeps its mark. */
+.hifz-page [data-slip] {
+  border-radius: 0.2em;
+  background: linear-gradient(#e2445c 0 0) 50% 88% / 90% 0.07em no-repeat;
+}
+.hifz-page [data-slip][data-now] {
+  color: #d42a48;
+  text-shadow: 0 0 0.5em #ff8095;
+}
+.hifz-count {
+  position: absolute;
+  top: 53.5%;
+  left: calc(50% + (80svh * 0.6367 + 122px) / 2 + max(24px, 4vw));
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+  color: #fff6ea;
+  opacity: var(--on);
+  translate: calc((1 - var(--on)) * var(--k) * 70px) -50%;
+}
+.hifz-count::before {
+  content: "";
+  position: absolute;
+  inset: -90px -120px -90px -30px;
+  z-index: -1;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--ink) 84%, transparent) 25%, transparent);
+}
+.hifz-count > b {
+  font-size: 18px;
+  font-weight: 600;
+}
+.hifz-wave {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 44px;
+}
+.hifz-wave > i {
+  width: 4px;
+  height: 100%;
+  border-radius: 4px;
+  background: linear-gradient(#ffc06a, #e2541f);
+  scale: 1 0.16;
+}
+[data-motion="full"] .hifz-wave > i {
+  animation: hifz-wave 1.15s ease-in-out infinite alternate;
+}
+@keyframes hifz-wave {
+  30% {
+    scale: 1 0.42;
+  }
+  60% {
+    scale: 1 0.24;
+  }
+  100% {
+    scale: 1 0.95;
+  }
+}
+/* Three screens of the app, one beside the other, that turn to face the reader. */
+.hifz-app {
+  --wide: min(19vw, 30svh);
+  position: absolute;
+  top: 54%;
+  right: max(28px, 5vw);
+  display: flex;
+  gap: calc(var(--wide) * 0.09);
+  translate: 0 -50%;
+  perspective: 1500px;
+  pointer-events: none;
+}
+.hifz-app > figure {
+  --own: clamp(0, calc(var(--on) * 1.7 - var(--i) * 0.35), 1);
+  margin: 0;
+  opacity: var(--own);
+  transform: translate3d(calc((1 - var(--own)) * var(--k) * 90px), calc((var(--i) - 1) * var(--wide) * 0.09), 0) rotateY(calc(-13deg - (1 - var(--own)) * 34deg));
+}
+.hifz-app > figure > span {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  width: var(--wide);
+  aspect-ratio: 390 / 800;
+  border: 5px solid #ffffff3d;
+  border-radius: calc(var(--wide) * 0.13);
+  background: var(--background);
+  background-clip: padding-box;
+  box-shadow: 0 0 60px #ffad5559, 0 40px 60px -20px #000a;
+}
+.hifz-app img {
+  object-fit: cover;
+  object-position: 50% 0;
+}
+.hifz-app figcaption {
+  margin-top: 14px;
+  color: #fff6ea;
+  font-size: clamp(14px, 1.15vw, 18px);
+  font-weight: 600;
+  text-align: center;
+  text-shadow: 0 1px 12px #170b1f, 0 0 3px #170b1f;
 }
 
 /* -------------------------------------------------------------- the voices */
@@ -911,10 +1111,10 @@ body:has(.site-player) .landing-foot {
 
 /* It is a journey on every screen, so it keeps its height and holds the window. */
 @media (max-width: 1023px), (max-height: 619px) {
-  .landing .scene:is(.scene-front, .scene-parts, .scene-voices, .scene-words, .scene-twins) {
+  .landing .scene:is(.scene-front, .scene-parts, .scene-hifz, .scene-voices, .scene-words, .scene-twins) {
     height: 340svh;
   }
-  .landing :is(.scene-front, .scene-parts, .scene-voices, .scene-words, .scene-twins, .scene-end) > .scene-view {
+  .landing :is(.scene-front, .scene-parts, .scene-hifz, .scene-voices, .scene-words, .scene-twins, .scene-end) > .scene-view {
     position: sticky;
     height: 100svh;
   }
@@ -1007,17 +1207,43 @@ body:has(.site-player) .landing-foot {
   .globe-ayah {
     translate: -50% calc(clamp(0, var(--p, 0) * 3.2, 1) * -230px);
   }
-  .scene-parts .parts-page {
+  .scene-parts .parts-page,
+  .landing .hifz-page {
     --h: 60svh;
     top: calc(84px + 30svh);
     left: 50%;
   }
+  .scene-hifz .say::before {
+    background: linear-gradient(transparent, color-mix(in srgb, var(--ink) 85%, transparent) 38%, color-mix(in srgb, var(--ink) 92%, transparent));
+  }
+  /* The page and the words are enough here. */
+  .hifz-count {
+    display: none;
+  }
+  .hifz-app {
+    --wide: min(38vw, 25svh);
+    top: calc(84px + 29svh);
+    right: auto;
+    left: 50%;
+    gap: 0;
+    translate: -50% -50%;
+  }
+  .hifz-app > figure:nth-child(2) {
+    z-index: 1;
+  }
+  .hifz-app > figure:not(:nth-child(2)) {
+    scale: 0.86;
+    margin: 0 calc(var(--wide) * -0.2);
+  }
+  .hifz-app figcaption {
+    display: none;
+  }
 }
 @media (max-aspect-ratio: 1/1) {
-  .landing :is(.parts-first, .voices-first) > h2 {
+  .landing :is(.parts-first, .voices-first, .hifz-first) > h2 {
     font-size: min(15.4vw, 112px);
   }
-  .landing :is(.parts-first, .voices-first, .twins-first) > h2 > br {
+  .landing :is(.parts-first, .voices-first, .twins-first, .hifz-first) > h2 > br {
     display: inline;
   }
 }

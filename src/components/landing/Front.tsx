@@ -14,6 +14,8 @@ const STAYS = 3400;
 const TITLE = ["The Quran,", "made easy."];
 /** What is on the cover of the mushaf. */
 const NAME = ["القرآن", "الكريم"];
+/** Al-Waqi'ah 77 and 78, from public/quran-text.json, over the name and under it. */
+const AYAHS = ["إِنَّهُۥ لَقُرۡءَانٞ كَرِيمٞ", "فِي كِتَٰبٖ مَّكۡنُونٖ"];
 
 interface Props {
   /** Whether the page moves. */
@@ -29,7 +31,7 @@ export default function Front({ full, shown }: Props) {
   const make = useCallback(async (view: HTMLCanvasElement, scene: HTMLElement) => {
     const { palace } = await import("./palace/scene");
     const letters = (of: string) => getComputedStyle(scene.querySelector(of)!).fontFamily;
-    return palace(view, { family: letters(".arabic"), name: NAME, title: TITLE, face: letters("h1") });
+    return palace(view, { family: letters(".arabic"), name: NAME, ayahs: AYAHS, title: TITLE, face: letters("h1") });
   }, []);
   const { state, inside } = useScene({ scene: root, canvas, full, wanted: shown, make, half: 0.42 });
   const [at, setAt] = useState(0);

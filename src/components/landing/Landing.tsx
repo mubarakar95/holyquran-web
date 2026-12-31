@@ -14,6 +14,7 @@ import { MANY } from "@/lib/languages";
 import { EDITIONS } from "@/lib/translations";
 import End from "./End";
 import Front from "./Front";
+import Hifz from "./Hifz";
 import { useMotion, useTracks } from "./motion";
 import Parts from "./Parts";
 import Twins from "./Twins";
@@ -113,6 +114,8 @@ export default function Landing({ words, easy, pair, pairs, cover, opening }: Pr
           <Front full={full} shown={film !== "on"} />
 
           <Parts full={full} shown={film !== "on"} />
+
+          <Hifz full={full} shown={film !== "on"} />
 
           <Voices full={full} shown={film !== "on"} />
 

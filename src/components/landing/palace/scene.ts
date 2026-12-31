@@ -65,10 +65,15 @@ const cloud = (seed: number) =>
     }
   });
 
+/** How large the mushaf is before it opens, so that its cover is seen. */
+const SHUT = 1.42;
+
 export interface Cast {
   /** The site's Arabic lettering, and the words on the cover of the mushaf. */
   family: string;
   name: string[];
+  /** The ayahs over the name and under it. */
+  ayahs: string[];
   /** The title, in one line and in two, and its lettering. */
   title: string[];
   face: string;
@@ -82,7 +87,7 @@ export async function palace(canvas: HTMLCanvasElement, cast: Cast) {
   const [masks, depth] = await Promise.all([
     picture("palace/masks"),
     depths("palace"),
-    document.fonts.load(`60px ${cast.family}`, cast.name.join(" ")).catch(() => []),
+    document.fonts.load(`60px ${cast.family}`, [...cast.name, ...cast.ayahs].join(" ")).catch(() => []),
   ]);
 
   const scene = new THREE.Scene();
@@ -203,7 +208,7 @@ export async function palace(canvas: HTMLCanvasElement, cast: Cast) {
   shade.scale.set(1.15, 1, 0.6);
   shade.renderOrder = 6;
   scene.add(aura, shade);
-  const book = await mushaf(cast.family, cast.name);
+  const book = await mushaf(cast.family, cast.name, cast.ayahs);
   book.group.traverse((o) => {
     o.renderOrder = 6;
     // It is drawn after the layers, so it goes with what is see-through.
@@ -292,7 +297,7 @@ export async function palace(canvas: HTMLCanvasElement, cast: Cast) {
       sway.x += ((calm ? 0 : x) - sway.x) * k;
       sway.y += ((calm ? 0 : y) - sway.y) * k;
       const go = ease(0.04, 0.86, p);
-      const open = ease(0.2, 0.68, p);
+      const open = ease(0.24, 0.7, p);
       camera.position.set(EYE.x + sway.x * lerp(0.42, 0.3, go), lerp(EYE.y, 2.72, go) - sway.y * 0.16 + (calm ? 0 : Math.sin(now * 0.32) * 0.05), lerp(EYE.z, tall ? 8.4 : 6.6, go) - (1 - come) * 1.6);
       spot.lerpVectors(LOOK, BOOK, go);
       spot.y += tall ? 0.15 * go : 0;
@@ -321,8 +326,8 @@ export async function palace(canvas: HTMLCanvasElement, cast: Cast) {
       book.group.position.y += hover + (1 - come) * 0.5;
       book.group.rotation.set(-0.06 - open * 0.1, (1 - open) * (0.34 + (calm ? 0 : Math.sin(now * 0.45) * 0.2)) + sway.x * 0.12, 0);
       // It grows as it opens, until its lines can be read.
-      book.group.scale.setScalar(lerp(1.24, tall ? 1.3 : 1.62 * Math.min(1, camera.aspect / 1.65), open));
-      book.group.position.y += open * (tall ? 0.1 : 0.34);
+      book.group.scale.setScalar(lerp(SHUT, tall ? 1.3 : 1.62 * Math.min(1, camera.aspect / 1.65), open));
+      book.group.position.y += lerp((SHUT - 1.24) * 0.75, tall ? 0.1 : 0.34, open);
       book.update(open, lerp(0.05, night.value ? 0.6 : 0.68, open));
       aura.scale.setScalar(lerp(0.72, 1.3, open) * (1 + (calm ? 0 : Math.sin(now * 1.1) * 0.02)));
       aura.quaternion.copy(camera.quaternion);

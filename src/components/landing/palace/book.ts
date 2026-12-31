@@ -5,7 +5,8 @@ import { drawn } from "./view";
 
 /*
  * The mushaf of the site, as src/app/mushaf.css lays it out: its own pages, a
- * tab to each juz, and a plum cover that wears the frame of its pages in gold.
+ * tab to each juz, and the cover of a mushaf that is learned from by heart: a
+ * border of gold flowers, and its name in a medallion on plum and blue leather.
  * It opens at its middle, on Al-Kahf, and is not the mushaf of the film.
  */
 
@@ -16,8 +17,6 @@ const PAGE = W - 0.03;
 /** Half of its leaves, which lie on either side when it is open. */
 const THICK = 0.082;
 const D = (BOARD + THICK) * 2;
-const LEATHER = "#3f0d37";
-const GOLD = "#e9b98a";
 const TAB = 0.052;
 /** The juz that it opens at. */
 const JUZ = 15;
@@ -44,83 +43,74 @@ const load = (src: string) =>
     image.src = src;
   });
 
-/** The cover: its colour, how rough and how much metal it is, and how high it stands. */
-async function binding(family: string, name: string[]) {
-  const [w, h] = [984, 1500];
-  const frame = await load("/madani-frame.svg");
-  const stamp = drawn(w, h, (pen) => {
-    // The frame of a page, whose light parts are the gold.
-    pen.drawImage(frame, 46, 46, w - 92, h - 92);
-    const art = pen.getImageData(0, 0, w, h);
-    for (let i = 0; i < art.data.length; i += 4) {
-      const [r, g, b, a] = art.data.subarray(i, i + 4);
-      const green = g > r + 24 && g > b + 24;
-      const v = (a / 255) * (green ? 0 : clamp(((r + g + b) / 765 - 0.3) * 2.2));
-      art.data[i] = art.data[i + 1] = art.data[i + 2] = v * 255;
-      art.data[i + 3] = 255;
-    }
-    pen.putImageData(art, 0, 0);
-    // Nothing is within it but its name.
-    pen.fillStyle = "#000";
-    pen.fillRect(150, 150, w - 300, h - 300);
-    pen.strokeStyle = pen.fillStyle = "#fff";
-    pen.lineWidth = 3;
-    pen.strokeRect(166, 166, w - 332, h - 332);
-    pen.direction = "rtl";
-    pen.textAlign = "center";
-    pen.lineJoin = "round";
-    name.forEach((word, i) => {
-      let size = 250;
-      pen.font = `${size}px ${family}`;
-      size *= Math.min(1, (w - 440) / pen.measureText(word).width);
-      pen.font = `${size}px ${family}`;
-      pen.lineWidth = 3;
-      pen.fillText(word, w / 2, h / 2 - 20 + i * 250);
-      pen.strokeText(word, w / 2, h / 2 - 20 + i * 250);
-    });
-    // Four petals over the name and under it, as in the corners of the frame.
-    for (const y of [h / 2 - 380, h / 2 + 400])
-      for (let i = 0; i < 4; i++) {
-        pen.save();
-        pen.translate(w / 2, y);
-        pen.rotate((i * Math.PI) / 2);
-        pen.beginPath();
-        pen.moveTo(0, -5);
-        pen.quadraticCurveTo(26, -26, 0, -58);
-        pen.quadraticCurveTo(-26, -26, 0, -5);
-        pen.fill();
-        pen.restore();
-      }
-  });
-  const gold = (stamp.image as HTMLCanvasElement).getContext("2d")!.getImageData(0, 0, w, h).data;
-  stamp.dispose();
-  const [colour, how, high] = [0, 1, 2].map(() => new ImageData(w, h));
-  const [a, b] = [LEATHER, GOLD].map((c) => new THREE.Color(c).getHex()).map((n) => [n >> 16, (n >> 8) & 255, n & 255]);
-  for (let i = 0; i < gold.length; i += 4) {
-    const [g, grain] = [gold[i] / 255, Math.random()];
-    for (let c = 0; c < 3; c++) colour.data[i + c] = lerp(a[c] * (0.94 + grain * 0.12), b[c], g);
-    how.data[i + 1] = lerp(168, 74, g);
-    how.data[i + 2] = g * 255;
-    high.data[i] = high.data[i + 1] = high.data[i + 2] = lerp(grain * 26, 190, g);
-    colour.data[i + 3] = how.data[i + 3] = high.data[i + 3] = 255;
+const [ART, HIGH] = [948, 1460];
+
+/** Leather with gold on it, from a picture: its colour, how rough and how much metal it is, and how high it stands. */
+function tooled(w: number, h: number, draw: (pen: CanvasRenderingContext2D) => void) {
+  const art = drawn(w, h, draw);
+  const colour = (art.image as HTMLCanvasElement).getContext("2d")!.getImageData(0, 0, w, h);
+  const [how, high] = [new ImageData(w, h), new ImageData(w, h)];
+  for (let i = 0; i < colour.data.length; i += 4) {
+    const [r, g, b] = colour.data.subarray(i, i + 3);
+    // Gold is the only thing on it that is bright and yellow. The stones are red and blue.
+    const gold = clamp((Math.min(r, g * 1.45) - b - 34) / 60) * clamp((g - 62) / 50);
+    const bright = (r + g + b) / 3;
+    how.data[i + 1] = lerp(150, 82, gold);
+    how.data[i + 2] = gold * 235;
+    high.data[i] = high.data[i + 1] = high.data[i + 2] = lerp(bright * 0.9, 120 + bright * 0.5, gold);
+    // It takes the light of the room, so its own picture of the light is lifted.
+    for (let c = 0; c < 3; c++) colour.data[i + c] = Math.min(255, colour.data[i + c] * lerp(1.12, [1.16, 1.3, 1.12][c], gold));
+    how.data[i + 3] = high.data[i + 3] = 255;
   }
+  art.dispose();
   const of = (data: ImageData, seen: boolean) => {
     const t = drawn(w, h, (pen) => pen.putImageData(data, 0, 0));
     t.colorSpace = seen ? THREE.SRGBColorSpace : THREE.NoColorSpace;
-    t.anisotropy = 8;
+    t.anisotropy = 16;
     return t;
   };
-  return { map: of(colour, true), how: of(how, false), high: of(high, false) };
+  const rough = of(how, false);
+  return new THREE.MeshPhysicalMaterial({ map: of(colour, true), roughnessMap: rough, metalnessMap: rough, bumpMap: of(high, false), bumpScale: 1.5, metalness: 1, roughness: 1, clearcoat: 0.25, clearcoatRoughness: 0.45, envMapIntensity: 1.4 });
+}
+
+/** The cover of a mushaf that is learned from, with its name in the medallion, and the spine. */
+async function binding(family: string, name: string[], ayahs: string[]) {
+  const [front, side] = await Promise.all(["cover", "spine"].map((n) => load(`/landing/book/${n}.webp`)));
+  const cover = tooled(ART, HIGH, (pen) => {
+    pen.drawImage(front, 0, 0, ART, HIGH);
+    pen.direction = "rtl";
+    pen.textAlign = "center";
+    pen.lineJoin = "round";
+    /** Gold letters, as wide or as high as they may be, with their ink in the middle. */
+    const write = (text: string, x: number, y: number, wide: number, tall: number) => {
+      pen.font = `100px ${family}`;
+      const m = pen.measureText(text);
+      const size = 100 * Math.min(wide / m.width, tall / (m.actualBoundingBoxAscent + m.actualBoundingBoxDescent));
+      pen.font = `${size}px ${family}`;
+      const { actualBoundingBoxAscent: up, actualBoundingBoxDescent: down } = pen.measureText(text);
+      const base = y + (up - down) / 2;
+      const gold = pen.createLinearGradient(0, y - tall / 2, 0, y + tall / 2);
+      ["#f6dc96", "#d9ab52", "#f0cd7e", "#c8973f"].forEach((c, i) => gold.addColorStop(i / 3, c));
+      pen.fillStyle = "#1a0512";
+      pen.fillText(text, x + 1, base + 3);
+      pen.fillStyle = pen.strokeStyle = gold;
+      pen.lineWidth = size * 0.012;
+      pen.fillText(text, x, base);
+      pen.strokeText(text, x, base);
+    };
+    name.forEach((word, i) => write(word, 477, i ? 794 : 676, 204, 104));
+    ayahs.forEach((text, i) => write(text, 477, i ? 1151 : 310, 214, 50));
+  });
+  const spine = tooled(206, HIGH, (pen) => pen.drawImage(side, 0, 0, 206, HIGH));
+  return { cover, spine };
 }
 
 /** Its cover faces +z when it is shut, with the spine on its right. */
-export async function book(family: string, name: string[]) {
+export async function book(family: string, name: string[], ayahs: string[]) {
   const group = new THREE.Group();
   const all = new THREE.Group();
   group.add(all);
-  const skin = await binding(family, name);
-  const leather = new THREE.MeshPhysicalMaterial({ map: skin.map, roughnessMap: skin.how, metalnessMap: skin.how, bumpMap: skin.high, bumpScale: 1.6, metalness: 1, roughness: 1, clearcoat: 0.2, clearcoatRoughness: 0.5, envMapIntensity: 1.4 });
-  const spine = new THREE.MeshStandardMaterial({ color: LEATHER, roughness: 0.6 });
+  const { cover: leather, spine } = await binding(family, name, ayahs);
   // The edges of its leaves, as the site draws the stack beside an open page.
   const edges = drawn(256, 8, (pen) => {
     for (let x = 0; x < 256; x++) {
@@ -270,6 +260,10 @@ export async function book(family: string, name: string[]) {
         return [a[0] + dx * k + (dz / long) * lift, a[1] + dz * k - (dx / long) * lift];
       };
       hinge.set([...Array.from({ length: 10 }, (_, i) => bend(i / 9, 0.008)), ...Array.from({ length: 10 }, (_, i) => bend(1 - i / 9, -0.008))], bend(0.5, 0));
+      // What is on the spine goes across it, whatever its bend.
+      const [at, uv] = [hinge.geometry.attributes.position, hinge.geometry.attributes.uv];
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, clamp(((at.getX(i) - a[0]) * dx + (at.getZ(i) - a[1]) * dz) / long ** 2), at.getY(i) / H + 0.5);
+      uv.needsUpdate = true;
       // The leaves follow the cover, one after the other, and bend as they go.
       leaves.forEach(({ sides, mesh }, i) => {
         const k = ease(0.3 + i * 0.055, 0.64 + i * 0.055, open);

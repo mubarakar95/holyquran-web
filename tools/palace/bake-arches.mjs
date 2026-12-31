@@ -1,6 +1,6 @@
 /*
- * The same as bake.mjs for the hall of many arches: node bake-arches.mjs <folder> <out>
- * <folder> holds day.png, night.png, near.u16 and deep.u16, all from the view in arches.ts.
+ * The same as bake.mjs for the hall of many arches, and for the school: node bake-arches.mjs <folder> <out>
+ * <folder> holds day.png, night.png, near.u16 and deep.u16, all from the view in arches.ts or school.ts.
  */
 import fs from "node:fs";
 import { blur, far, fill, GRID, H, N, onGrid, out, reach, read, save, spread, W, webp } from "./lib.mjs";
