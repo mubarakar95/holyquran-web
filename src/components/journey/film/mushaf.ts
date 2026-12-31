@@ -3,14 +3,14 @@ import { drawing, shamsa, star, type Pen } from "./kit";
 import { clamp, ease, lerp, some } from "./time";
 
 const [W, H, D] = [1.06, 1.5, 0.27];
-const BOARD = 0.024;
+export const BOARD = 0.024;
 /** The first leaf, which is all there is on the right of the opening. */
 const FIRST = 0.022;
-const SIDE = H / 2 - 0.028;
-type Spot = [x: number, z: number];
+export const SIDE = H / 2 - 0.028;
+export type Spot = [x: number, z: number];
 
 /** A solid whose outline, in x and z, is drawn out along y. The outline can change. */
-class Loft {
+export class Loft {
   geometry = new THREE.BufferGeometry();
   private at: Float32Array;
   private normal: Float32Array;
@@ -65,7 +65,7 @@ class Loft {
 }
 
 /** One page, which lies along the top of the block. */
-class Page {
+export class Page {
   geometry: THREE.PlaneGeometry;
   constructor(private many: number) {
     this.geometry = new THREE.PlaneGeometry(1, SIDE * 2 - 0.004, many - 1, 1);

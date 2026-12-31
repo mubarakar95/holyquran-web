@@ -12,25 +12,25 @@ import { Go } from "./Say";
 /** How long each screen stays on the phone. */
 const STAYS = 3400;
 const TITLE = ["The Quran,", "made easy."];
+/** What is on the cover of the mushaf. */
+const NAME = ["القرآن", "الكريم"];
 
 interface Props {
   /** Whether the page moves. */
   full: boolean;
   /** Whether the film is over, or on its way out. */
   shown: boolean;
-  cover: string;
-  opening: { name: string; ayahs: string[] }[];
 }
 
 /** The first screen: a palace over the clouds, which the page goes into until it stands before an open mushaf. */
-export default function Front({ full, shown, cover, opening }: Props) {
+export default function Front({ full, shown }: Props) {
   const root = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const make = useCallback(async (view: HTMLCanvasElement, scene: HTMLElement) => {
     const { palace } = await import("./palace/scene");
     const letters = (of: string) => getComputedStyle(scene.querySelector(of)!).fontFamily;
-    return palace(view, { family: letters(".arabic"), cover, opening, title: TITLE, face: letters("h1") });
-  }, [cover, opening]);
+    return palace(view, { family: letters(".arabic"), name: NAME, title: TITLE, face: letters("h1") });
+  }, []);
   const { state, inside } = useScene({ scene: root, canvas, full, wanted: shown, make, half: 0.42 });
   const [at, setAt] = useState(0);
   const last = useLastRead();

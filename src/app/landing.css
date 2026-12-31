@@ -260,7 +260,7 @@ html.dark .front-ask {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr) minmax(0, 1fr);
   align-items: center;
-  width: min(1480px, 100vw - 64px);
+  width: min(1720px, 100vw - 64px);
   margin-inline: auto;
   padding-top: 70px;
   opacity: var(--on);
@@ -291,24 +291,50 @@ html.dark .front-open::before {
   color: inherit;
 }
 .landing .front-open > p {
+  max-width: min(19em, 25vw);
   margin: 18px 0 20px;
   font-size: 18px;
   line-height: 1.45;
   color: inherit;
 }
+/* It stands before the terrace, at the foot of the window. */
 .front-device {
-  grid-column: 3;
-  display: grid;
-  justify-items: center;
-  gap: 14px;
-  translate: 0 calc((1 - var(--on)) * 46svh);
-  rotate: calc((1 - var(--on)) * 9deg);
+  --tall: min(90svh, 100svh - 84px, 66vw);
+  position: absolute;
+  bottom: 0;
+  left: calc(50% + min(35vw, 640px));
+  translate: -50% calc((1 - var(--on)) * 60%);
 }
-.landing .front-device > .phone {
+.stand {
   position: relative;
-  inset: auto;
-  --wide: min(290px, 31svh);
-  translate: none;
+  width: calc(var(--tall) * 16 / 9);
+  height: var(--tall);
+}
+.stand > img {
+  max-width: none;
+}
+/* Its place on the glass is from corners() in tools/palace/phone.ts. */
+.stand > .stand-screen {
+  --wide: calc(var(--tall) * 0.30034);
+  position: absolute;
+  top: 3.065%;
+  left: 42.721%;
+  width: var(--wide);
+  height: 64.958%;
+  aspect-ratio: auto;
+  border-radius: 15.1% / 7%;
+  transform-origin: 0 0;
+  transform: matrix(0.9369, 0.0449, -0.0353, 1, 0, 0);
+}
+/* The light on the glass. */
+.stand-screen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: linear-gradient(112deg, #fff3 0, #ffffff14 24%, transparent 24.4%);
+  box-shadow: inset 0 0 0 1px #0006;
+  border-radius: inherit;
 }
 /* -------------------------------------------------------------- the thirty */
 
@@ -916,6 +942,7 @@ body:has(.site-player) .landing-foot {
     font-size: min(13.6vw, 88px);
   }
   .landing .front-open > p {
+    max-width: none;
     margin-top: 12px;
     font-size: 16px;
   }

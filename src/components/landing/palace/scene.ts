@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { studio } from "@/components/journey/film/kit";
-import { mushaf, type Lettering } from "@/components/journey/film/mushaf";
 import { clamp, ease, lerp, some } from "@/components/journey/film/time";
+import { book as mushaf } from "./book";
 import { clear, depths, drawn, GRID, picture, VERTEX, view, WIDE, type Drawn } from "./view";
 
 /* The palace over the clouds: see view.ts for how its pictures come to have depth. */
@@ -65,7 +65,10 @@ const cloud = (seed: number) =>
     }
   });
 
-export interface Cast extends Lettering {
+export interface Cast {
+  /** The site's Arabic lettering, and the words on the cover of the mushaf. */
+  family: string;
+  name: string[];
   /** The title, in one line and in two, and its lettering. */
   title: string[];
   face: string;
@@ -79,7 +82,7 @@ export async function palace(canvas: HTMLCanvasElement, cast: Cast) {
   const [masks, depth] = await Promise.all([
     picture("palace/masks"),
     depths("palace"),
-    document.fonts.load(`60px ${cast.family}`, cast.cover).catch(() => []),
+    document.fonts.load(`60px ${cast.family}`, cast.name.join(" ")).catch(() => []),
   ]);
 
   const scene = new THREE.Scene();
@@ -200,12 +203,9 @@ export async function palace(canvas: HTMLCanvasElement, cast: Cast) {
   shade.scale.set(1.15, 1, 0.6);
   shade.renderOrder = 6;
   scene.add(aura, shade);
-  const book = mushaf(cast);
-  book.group.scale.setScalar(1.16);
+  const book = await mushaf(cast.family, cast.name);
   book.group.traverse((o) => {
     o.renderOrder = 6;
-    // Its ribbon would hang down over the stand.
-    if (o instanceof THREE.Mesh && o.geometry.type === "PlaneGeometry" && o.geometry.parameters?.height === 0.62) o.visible = false;
     // It is drawn after the layers, so it goes with what is see-through.
     if (o instanceof THREE.Mesh) (o.material as THREE.Material).transparent = true;
   });
@@ -239,11 +239,13 @@ export async function palace(canvas: HTMLCanvasElement, cast: Cast) {
     /** Puts on the hour that goes with the theme. */
     async theme() {
       const mine = ++asked;
-      const dark = document.documentElement.classList.contains("dark");
+      const on = document.documentElement.classList;
+      const dark = on.contains("dark");
+      const page = dark ? "dark" : on.contains("creme") ? "creme" : "light";
       const [t, sharp] = [dark ? "night" : "day", small ? "-small" : ""];
-      const [a, b, c] = await Promise.all([picture(`palace/${t}-far`), picture(`palace/${t}-palace${sharp}`), picture(`palace/${t}-front${sharp}`)]);
+      const [a, b, c, right, left] = await Promise.all([picture(`palace/${t}-far`), picture(`palace/${t}-palace${sharp}`), picture(`palace/${t}-front${sharp}`), picture(`book/right-${page}`), picture(`book/left-${page}`)]);
       if (mine !== asked) {
-        [a, b, c].forEach((x) => x.dispose());
+        [a, b, c, right, left].forEach((x) => x.dispose());
         return;
       }
       Object.values(kept).forEach((x) => x.dispose());
@@ -252,6 +254,7 @@ export async function palace(canvas: HTMLCanvasElement, cast: Cast) {
       stone.map.value = b;
       middle.map.value = gate.map.value = c;
       night.value = dark ? 1 : 0;
+      book.paint(right, left, dark);
       ink = dark ? "#fff6ea" : "#2a0f2e";
       write();
       sun.intensity = dark ? 0.7 : 2.4;
@@ -289,7 +292,7 @@ export async function palace(canvas: HTMLCanvasElement, cast: Cast) {
       sway.x += ((calm ? 0 : x) - sway.x) * k;
       sway.y += ((calm ? 0 : y) - sway.y) * k;
       const go = ease(0.04, 0.86, p);
-      const open = ease(0.22, 0.8, p);
+      const open = ease(0.2, 0.68, p);
       camera.position.set(EYE.x + sway.x * lerp(0.42, 0.3, go), lerp(EYE.y, 2.72, go) - sway.y * 0.16 + (calm ? 0 : Math.sin(now * 0.32) * 0.05), lerp(EYE.z, tall ? 8.4 : 6.6, go) - (1 - come) * 1.6);
       spot.lerpVectors(LOOK, BOOK, go);
       spot.y += tall ? 0.15 * go : 0;
@@ -317,7 +320,10 @@ export async function palace(canvas: HTMLCanvasElement, cast: Cast) {
       book.group.position.copy(BOOK);
       book.group.position.y += hover + (1 - come) * 0.5;
       book.group.rotation.set(-0.06 - open * 0.1, (1 - open) * (0.34 + (calm ? 0 : Math.sin(now * 0.45) * 0.2)) + sway.x * 0.12, 0);
-      book.update(open, lerp(0.05, night.value ? 0.62 : 0.42, open));
+      // It grows as it opens, until its lines can be read.
+      book.group.scale.setScalar(lerp(1.24, tall ? 1.3 : 1.62 * Math.min(1, camera.aspect / 1.65), open));
+      book.group.position.y += open * (tall ? 0.1 : 0.34);
+      book.update(open, lerp(0.05, night.value ? 0.6 : 0.68, open));
       aura.scale.setScalar(lerp(0.72, 1.3, open) * (1 + (calm ? 0 : Math.sin(now * 1.1) * 0.02)));
       aura.quaternion.copy(camera.quaternion);
       shade.material.opacity = 1 - hover * 6;

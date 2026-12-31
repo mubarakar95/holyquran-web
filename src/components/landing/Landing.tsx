@@ -110,7 +110,7 @@ export default function Landing({ words, easy, pair, pairs, cover, opening }: Pr
         </header>
 
         <main>
-          <Front full={full} shown={film !== "on"} cover={cover} opening={opening} />
+          <Front full={full} shown={film !== "on"} />
 
           <Parts full={full} shown={film !== "on"} />
 
