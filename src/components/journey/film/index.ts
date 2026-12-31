@@ -9,7 +9,7 @@ import { stage, type Lens } from "./stage";
 import { BEHIND, CLOUDS, clamp, ease, END, lerp, palace, PLACES } from "./time";
 import { picture } from "@/components/landing/palace/view";
 import { way, type Moment } from "./way";
-import { worlds } from "./worlds";
+import { struck, worlds } from "./worlds";
 
 export interface Cast extends Lettering {
   /** The lettering of the page. */
@@ -72,6 +72,11 @@ export async function film(canvas: HTMLCanvasElement, cast: Cast, told: (share: 
     /** From 0, before the doors, to 1, when they have been told to open. */
     way: 0,
 
+    /** How far the glass before you has gone, for it to be heard. */
+    get went() {
+      return struck.went;
+    },
+
     /** Takes on the light that the site is in. */
     async theme() {
       const { classList } = document.documentElement;
@@ -131,6 +136,7 @@ export async function film(canvas: HTMLCanvasElement, cast: Cast, told: (share: 
         return first;
       };
       const here = stops[at];
+      struck.went = -99;
       // The next place is always there, however far off its gate is.
       const seen = here.next > 0;
       if (seen) {

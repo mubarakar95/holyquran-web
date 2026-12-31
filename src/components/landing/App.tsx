@@ -6,6 +6,7 @@ import Qalam, { type QalamName } from "@/components/glass/Qalam";
 import { MANY } from "@/lib/languages";
 import { RECITERS } from "@/lib/types";
 import Download from "./Download";
+import Petals from "./Petals";
 import { useInside, useNear } from "./palace/useScene";
 
 const THEMES = ["light", "creme", "dark"];
@@ -70,7 +71,7 @@ export default function App({ full, shown }: { full: boolean; shown: boolean }) 
         <div className="app-ground">
           {["day", "night"].map((t) => <Image key={t} src={`/landing/garden-${t}.webp`} alt="" fill sizes="(min-width: 1024px) 130vw, 180vh" loading={near ? "eager" : "lazy"} className={`by-${t}`} draggable={false} />)}
         </div>
-        {full && <div aria-hidden className="app-petals">{Array.from({ length: 12 }, (_, i) => <i key={i} style={{ "--i": i, left: `${(i * 37) % 100}%` } as CSSProperties} />)}</div>}
+        {full && <Petals />}
 
         <div ref={stage} aria-hidden className="devices">
           {/* It comes shut, with a surah on its outer screen, and is opened like a book. */}

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Journey from "@/components/journey/Journey";
 import { arabicOf, getAyahs, PAIRS } from "@/lib/quran";
 import { SURAHS } from "@/lib/surahs";
+import "../bar.css";
 import "./journey.css";
 
 export const metadata: Metadata = {

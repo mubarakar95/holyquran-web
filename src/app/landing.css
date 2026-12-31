@@ -74,240 +74,6 @@ html.creme .landing .by-day {
   max-width: 100%;
 }
 
-/* --------------------------------------------------------------- the header */
-
-/* Three pieces of glass that float over the garden, clear by day and dusky in its halls. */
-.bar {
-  --bar-ink: #2a0f33;
-  --bar-glass: #fff8f08c;
-  --bar-deep: #fff3e64d;
-  --bar-rim: #ffffffd9;
-  --bar-gold: #b9732a;
-  position: fixed;
-  top: calc(14px + env(safe-area-inset-top, 0px));
-  left: 50%;
-  z-index: 50;
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  width: min(1320px, calc(100vw - 32px));
-  color: var(--bar-ink);
-  translate: -50% 0;
-  pointer-events: none;
-}
-html.dark .bar,
-[data-at="hall"] .bar,
-[data-at="school"] .bar,
-[data-at="arches"] .bar,
-[data-at="lake"] .bar {
-  --bar-ink: #fff6ea;
-  --bar-glass: #1b0c2875;
-  --bar-deep: #1b0c2838;
-  --bar-rim: #ffe3b880;
-  --bar-gold: #ffd08a;
-}
-.bar-glass {
-  position: relative;
-  height: 60px;
-  border-radius: 100px;
-  background: linear-gradient(165deg, var(--bar-glass), var(--bar-deep));
-  -webkit-backdrop-filter: blur(22px) saturate(1.6);
-  backdrop-filter: blur(22px) saturate(1.6);
-  box-shadow: 0 16px 36px -16px #1a0a3a80;
-  transition: background 0.6s, color 0.6s;
-  pointer-events: auto;
-}
-/* Light runs round the rim, and is brightest where the sun is. */
-.bar-glass::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  padding: 1.2px;
-  border-radius: inherit;
-  background: conic-gradient(from 300deg at 50% 50%, var(--bar-rim), color-mix(in srgb, var(--bar-gold) 55%, transparent) 22%, transparent 42%, color-mix(in srgb, var(--bar-rim) 45%, transparent) 62%, transparent 80%, var(--bar-rim));
-  -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-  pointer-events: none;
-}
-.bar-name {
-  display: flex;
-  align-items: center;
-  justify-self: start;
-  padding: 0 24px;
-}
-.landing .bar .logo {
-  color: var(--bar-ink);
-  transition: color 0.6s;
-}
-.bar-mid {
-  overflow: clip;
-  width: calc(var(--w, 480px));
-  transition: width 0.7s cubic-bezier(0.3, 1.3, 0.5, 1), background 0.6s;
-}
-.bar-mid > * {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  height: 100%;
-  width: max-content;
-  transform: translateX(-50%);
-  transition: opacity 0.35s, translate 0.6s cubic-bezier(0.3, 1.2, 0.5, 1), filter 0.35s;
-}
-.bar-places {
-  display: flex;
-  align-items: center;
-  padding: 0 6px;
-}
-.bar-places a {
-  position: relative;
-  display: flex;
-  align-items: center;
-  height: 48px;
-  padding: 0 20px;
-  border-radius: 100px;
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
-/* The light under what is pointed at. */
-.bar-light {
-  position: absolute;
-  top: 6px;
-  left: 0;
-  width: var(--wide, 90px);
-  height: 48px;
-  border-radius: 100px;
-  background: radial-gradient(ellipse 70% 90% at 50% 120%, #ff9a4d, #ff9a4d00), color-mix(in srgb, var(--bar-ink) 9%, transparent);
-  box-shadow: inset 0 1px 0 #ffffff40;
-  opacity: var(--lit, 0);
-  translate: var(--x, 0) 0;
-  transition: translate 0.45s cubic-bezier(0.34, 1.4, 0.64, 1), width 0.45s cubic-bezier(0.34, 1.3, 0.64, 1), opacity 0.25s;
-}
-.landing .bar-here {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  margin: 0;
-  padding: 0 24px;
-  font-size: 15px;
-  white-space: nowrap;
-}
-.bar-here > b {
-  font-weight: 650;
-  letter-spacing: -0.015em;
-  animation: word-in 0.6s;
-}
-.bar-here > small {
-  font-size: 14px;
-  opacity: 0.85;
-}
-.bar-ticks {
-  display: flex;
-  gap: 7px;
-}
-/* Eight-pointed stars, one for each part of the page, that are lit as it is read. */
-.bar-ticks > i {
-  width: 9px;
-  height: 9px;
-  background: var(--bar-ink);
-  clip-path: polygon(50% 0, 64% 16%, 85% 15%, 84% 36%, 100% 50%, 84% 64%, 85% 85%, 64% 84%, 50% 100%, 36% 84%, 15% 85%, 16% 64%, 0 50%, 16% 36%, 15% 15%, 36% 16%);
-  opacity: 0.28;
-  transition: opacity 0.5s, background 0.5s, scale 0.5s;
-}
-.bar-ticks > [data-past] {
-  background: var(--bar-gold);
-  opacity: 1;
-}
-.bar-mid:not([data-told]) > .bar-here,
-.bar-mid[data-told] > .bar-places {
-  opacity: 0;
-  filter: blur(6px);
-  pointer-events: none;
-}
-.bar-mid:not([data-told]) > .bar-here {
-  translate: 0 26px;
-}
-.bar-mid[data-told] > .bar-places {
-  translate: 0 -26px;
-}
-.bar-end {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  justify-self: end;
-  padding: 0 6px;
-}
-.bar-sound {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  width: 52px;
-  height: 48px;
-  border-radius: 100px;
-  cursor: pointer;
-}
-.bar-sound:hover {
-  background: color-mix(in srgb, var(--bar-ink) 9%, transparent);
-}
-.bar-sound > i {
-  width: 3px;
-  height: 22px;
-  border-radius: 4px;
-  background: currentColor;
-  opacity: 0.55;
-  scale: 1 0.18;
-  transition: scale 0.09s linear, opacity 0.3s, background 0.3s;
-}
-[data-on] .bar-sound > i {
-  background: linear-gradient(var(--bar-gold), #f0541c);
-  opacity: 1;
-  scale: 1 clamp(0.2, calc(0.2 + var(--voice, 0) * var(--k) * 1.3), 1);
-}
-.landing .bar-open {
-  min-height: 48px;
-  padding: 6px 6px 6px 20px;
-  white-space: nowrap;
-  box-shadow: inset 0 1px 0 #ffffff45;
-}
-.bar-open em {
-  font-style: normal;
-}
-@media (max-width: 1023px) {
-  .bar {
-    grid-template-columns: 1fr auto;
-    width: calc(100vw - 24px);
-  }
-  .bar-mid {
-    display: none;
-  }
-  .bar-glass {
-    height: 58px;
-  }
-  .bar-name {
-    padding: 0 18px;
-  }
-}
-@media (max-width: 639px) {
-  .bar-open em {
-    display: none;
-  }
-  .bar-sound {
-    width: 46px;
-  }
-  .landing .bar-open {
-    padding-left: 16px;
-  }
-}
-@media (max-width: 379px) {
-  .bar-open .bead {
-    display: none;
-  }
-  .landing .bar-open {
-    padding-inline: 16px;
-  }
-}
-
 /* --------------------------------------------------------------- the scenes */
 
 /*
@@ -501,44 +267,45 @@ html.dark .front-open::before {
   line-height: 1.45;
   color: inherit;
 }
-/* It stands before the terrace, at the foot of the window. */
+/* It hangs in the air as the mushaf does, turned a little toward it. */
 .front-device {
-  --tall: min(90svh, 100svh - 84px, 66vw);
+  --u: min(0.62vw, 1.03svh);
   position: absolute;
-  bottom: 0;
-  left: calc(50% + min(35vw, 640px));
-  translate: -50% calc((1 - var(--on)) * 60%);
+  top: calc(47% + 20px);
+  left: calc(50% + min(34vw, 600px));
+  perspective: calc(var(--u) * 170);
+  translate: -50% calc(-50% + (1 - var(--on)) * 40svh);
 }
-.stand {
+.beside {
   position: relative;
-  width: calc(var(--tall) * 16 / 9);
-  height: var(--tall);
+  width: calc(var(--u) * 28);
+  aspect-ratio: 634 / 1366;
+  transform-style: preserve-3d;
+  transform: rotateY(calc(-17deg - (1 - var(--on)) * 50deg)) rotateZ(1.5deg);
 }
-.stand > img {
-  max-width: none;
+[data-motion="full"] .beside {
+  animation: beside-floats 6.5s ease-in-out infinite alternate;
 }
-/* Its place on the glass is from corners() in tools/palace/phone.ts. */
-.stand > .stand-screen {
-  --wide: calc(var(--tall) * 0.30034);
+@keyframes beside-floats {
+  from {
+    translate: 0 calc(var(--u) * 0.6);
+  }
+  to {
+    translate: 0 calc(var(--u) * -0.6);
+  }
+}
+/* What it keeps from the light, on the pavement. */
+.beside-shade {
   position: absolute;
-  top: 3.065%;
-  left: 42.721%;
-  width: var(--wide);
-  height: 64.958%;
-  aspect-ratio: auto;
-  border-radius: 15.1% / 7%;
-  transform-origin: 0 0;
-  transform: matrix(0.9369, 0.0449, -0.0353, 1, 0, 0);
+  top: 112%;
+  left: -22%;
+  width: 144%;
+  height: 11%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #4a1c3a80, #4a1c3a00);
 }
-/* The light on the glass. */
-.stand-screen::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  background: linear-gradient(112deg, #fff3 0, #ffffff14 24%, transparent 24.4%);
-  box-shadow: inset 0 0 0 1px #0006;
-  border-radius: inherit;
+html.dark .beside-shade {
+  background: radial-gradient(closest-side, #05031a99, #05031a00);
 }
 /* -------------------------------------------------------------- the thirty */
 
@@ -2062,11 +1829,6 @@ html.dark .said-name {
     left: calc(50% + clamp(0, var(--p, 0) * 3.2, 1) * 4.6vw);
   }
 }
-@keyframes word-in {
-  from {
-    opacity: 0;
-  }
-}
 /* ---------------------------------------------------------------- the app */
 
 /* The gate of the garden, with the app standing in it. */
@@ -2360,13 +2122,28 @@ html.dark .get-how {
   line-height: 1.35;
   list-style: decimal;
 }
+.app-petals {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+/* None comes before an ayah. */
+:is(.scene-twins, .scene-words) .app-petals {
+  -webkit-mask-image: linear-gradient(90deg, #000 28%, transparent 36% 88%, #000 94%);
+  mask-image: linear-gradient(90deg, #000 28%, transparent 36% 88%, #000 94%);
+}
+@media (max-aspect-ratio: 1/1) {
+  :is(.scene-twins, .scene-words) .app-petals {
+    display: none;
+  }
+}
 .app-petals > i {
   position: absolute;
   top: -4%;
   width: calc(9px + var(--i) * 0.5px);
   height: calc(12px + var(--i) * 0.5px);
   border-radius: 80% 10% 70% 30%;
-  background: linear-gradient(140deg, #ffd9dc, #f39ab0);
+  background: linear-gradient(140deg, #fbdcd8, #e6a3a6);
   animation: petal calc(11s + var(--i) * 0.7s) linear calc(var(--i) * -2.3s) infinite;
 }
 @keyframes petal {
@@ -2487,7 +2264,7 @@ html.dark .get-how {
   align-content: start;
   justify-items: center;
   height: 100svh;
-  padding: 19svh 20px 0;
+  padding: 30svh 20px 0;
   text-align: center;
 }
 /* The words are gone before they come to the stars. */
@@ -2502,25 +2279,6 @@ html.dark .get-how {
   to {
     opacity: 0;
   }
-}
-.end-name {
-  display: grid;
-  place-items: center;
-  height: clamp(92px, 14svh, 150px);
-}
-.end-name > p {
-  display: grid;
-  justify-items: center;
-  animation: word-in 0.7s;
-}
-.end-name .arabic {
-  font-size: clamp(32px, 5.4svh, 58px);
-  line-height: 1.85;
-  color: #ffd58a;
-}
-.end-name small {
-  font-size: 15px;
-  font-weight: 600;
 }
 .landing .end-words > h2 {
   margin: 0;
@@ -2920,7 +2678,7 @@ body:has(.site-player) .landing-foot {
 }
 @media (max-aspect-ratio: 1/1) {
   .end-words {
-    padding-top: 20svh;
+    padding-top: 26svh;
   }
   .landing .end-words > h2 {
     font-size: min(15.4vw, 104px);

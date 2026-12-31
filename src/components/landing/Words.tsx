@@ -7,6 +7,7 @@ import { surahHref } from "@/lib/search";
 import type { Globe } from "./palace/globe";
 import { useNear, useScene } from "./palace/useScene";
 import Say from "./Say";
+import Petals from "./Petals";
 import { sound, useSound } from "./sound";
 
 /** The words of 94:5 in each language that Quran.com has their meanings in. Those in Malayalam are the site's own. */
@@ -76,6 +77,7 @@ export default function Words({ words, full, shown }: { words: { arabic: string;
         {/* By day and by night. The one that the theme hides is never loaded. */}
         {["day", "night"].map((t) => <Image key={t} src={`/landing/terrace/${t}.webp`} alt="" fill sizes="(min-width: 1024px) 60vw, 100vw" loading={near ? "eager" : "lazy"} className={`front-still by-${t}`} draggable={false} />)}
         <div ref={canvas} aria-hidden className="front-live" />
+        {full && <Petals />}
         <div className="words-first">
           <h2>Know what each word says.</h2>
         </div>

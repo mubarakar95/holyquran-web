@@ -6,6 +6,7 @@ import { auraStyle } from "@/lib/aura";
 import { SURAHS } from "@/lib/surahs";
 import type { Drawn } from "./palace/view";
 import { useNear, useScene } from "./palace/useScene";
+import Petals from "./Petals";
 import Say from "./Say";
 
 interface Props {
@@ -36,6 +37,7 @@ export default function Twins({ pair, pairs, full, shown }: Props) {
         {/* By day and by night. The one that the theme hides is never loaded. */}
         {["day", "night"].map((t) => <Image key={t} src={`/landing/arches/${t}.webp`} alt="" fill sizes="(min-width: 1024px) 60vw, 100vw" loading={near ? "eager" : "lazy"} className={`front-still by-${t}`} draggable={false} />)}
         <div ref={canvas} aria-hidden className="front-live" />
+        {full && <Petals />}
         <div className="twins-first">
           <h2>Two ayahs, <br />one word apart.</h2>
         </div>

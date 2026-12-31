@@ -44,6 +44,8 @@ const SHORE = -113;
 /** The lantern that is lit again. */
 const LAMP = new THREE.Vector3(0, 0, -139);
 const DOOR = 10.4;
+/** How far the mushaf goes up from its stand before it is shut: more than the boards are high. */
+const CLEAR = 0.66;
 /** What is behind the first arch, and the last one: another place. */
 const [FIRST, LAST] = [-11.02, -111.02];
 const BOOK_Z = [[4.12, -20], [4.8, -37], [5.6, -64], [6.4, -95], [7, -124], [7.8, -152], [9.6, -186], [DOOR, -190], [11.1, -166], [11.9, -157], [12.6, -156.5]] as const;
@@ -345,10 +347,10 @@ export async function way(renderer: THREE.WebGLRenderer, cast: WayCast, small: b
   company.add(air.group);
   // Roses on the table, and up the first arch, which the garden is behind.
   const [tx, ty] = [1.72, 0.81 * REHAL.big];
-  const bed = grown.roses([[-tx, 1.42], [tx, 1.42], [-tx - 0.15, -1.3], [tx + 0.15, -1.3]].flatMap(([x, z], i) => grown.heap(x, ty, REHAL.z + z, 0.42, small ? 9 : 14, 0.34, i * 17)), 3);
-  all.add(bed, grown.climbing(ARCHES[0], small ? 70 : 120));
+  const bed = grown.roses([[-tx, 1.42], [tx, 1.42], [-tx - 0.15, -1.3], [tx + 0.15, -1.3]].flatMap(([x, z], i) => grown.heap(x, ty, REHAL.z + z, 0.42, small ? 5 : 8, 0.31, i * 17)), 3);
+  all.add(bed, grown.climbing(ARCHES[0], small ? 30 : 48));
   // And on the ones after it, fewer and fewer.
-  const vines = [1, 2, 3].map((i) => grown.climbing(ARCHES[i], (small ? 60 : 96) - i * 20, 1, 1 - i * 0.16));
+  const vines = [1, 2, 3].map((i) => grown.climbing(ARCHES[i], (small ? 24 : 38) - i * 8, 1, 1 - i * 0.16));
   all.add(...vines);
   // Orange trees and roses stand between the pillars.
   for (const map of [tree, bush]) map.colorSpace = THREE.SRGBColorSpace;
@@ -519,7 +521,7 @@ export async function way(renderer: THREE.WebGLRenderer, cast: WayCast, small: b
     size(w: number, h: number) {
       height_ = h;
       // The bar at the top has two rows where it is narrow.
-      room_ = 1 - (2 * (w < 700 ? 126 : 72)) / h;
+      room_ = 1 - (2 * (w < 1100 && h >= 500 ? 134 : 74)) / h;
       const by = Math.min(1, 900 / Math.max(w, h));
       mirror.setSize(Math.max(2, Math.round(w * by)), Math.max(2, Math.round(h * by)));
     },
@@ -553,8 +555,10 @@ export async function way(renderer: THREE.WebGLRenderer, cast: WayCast, small: b
       const slim = clamp((1.5 - eye.aspect) / 1.05);
       if (company.parent !== (to ?? all)) (to ?? all).add(company);
       // First it lies on its stand, where it is opened. Then it rises from it, and goes ahead.
-      const up = ease(3.2, 3.85, film);
-      const wide_ = ease(1.72, 2.62, film) * (1 - ease(3.22, 3.7, film));
+      // It goes straight up while it is open, until it is clear of the boards, and is shut in the air. Only then does it turn, and go on.
+      const lift = ease(2.86, 3.3, film);
+      const up = ease(3.24, 3.86, film);
+      const wide_ = ease(1.72, 2.62, film) * (1 - ease(3.2, 3.62, film));
       const turned = (1 - ease(1.15, 2, film)) * 0.95;
       const { away, height } = pose.book;
       const g = mushaf.group;
@@ -564,7 +568,7 @@ export async function way(renderer: THREE.WebGLRenderer, cast: WayCast, small: b
       let { size } = pose.book;
       g.position.set(Math.sin(time * 0.5) * 0.04 * live, height + float, -away).applyQuaternion(eye.quaternion).add(eye.position);
       if (up < 1) {
-        const lies = (stand_.top + 0.075 + (1 - wide_) * 0.22) * REHAL.big;
+        const lies = (stand_.top + 0.075 + (1 - wide_) * 0.22 + lift * CLEAR) * REHAL.big;
         g.position.lerp(spot.set(0, lies, REHAL.z + (to ? STARTS.garden : 0)), 1 - up);
         g.quaternion.slerp(turnTo.setFromEuler(euler.set(-Math.PI / 2, turned, 0, "YXZ")), 1 - up);
         euler.order = "XYZ";

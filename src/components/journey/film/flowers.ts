@@ -5,7 +5,7 @@ import { lerp, some } from "./time";
 /* The flowers of the film. A blossom is petals set round a middle, each a little more open than the one before. */
 
 interface Kind { petals: number; from: number; to: number; long: [number, number]; wide: number; curl: number; tip: number; deep: string; pale: string }
-const ROSE: Kind = { petals: 22, from: 0.06, to: 1.42, long: [0.3, 0.62], wide: 0.34, curl: 0.75, tip: 0.35, deep: "#b8325c", pale: "#ffb3c4" };
+const ROSE: Kind = { petals: 22, from: 0.06, to: 1.42, long: [0.3, 0.62], wide: 0.34, curl: 0.75, tip: 0.35, deep: "#8f3f56", pale: "#f3c6c2" };
 const LOTUS: Kind = { petals: 24, from: 0.22, to: 1.28, long: [0.42, 0.78], wide: 0.17, curl: -0.25, tip: 1, deep: "#ffe9b8", pale: "#ff9fc4" };
 
 function blossom(kind: Kind) {
@@ -67,7 +67,7 @@ export interface Spray { at: THREE.Vector3; /** Which way it looks. */ to: THREE
 export function flowers() {
   const [rose, lotus, green] = [blossom(ROSE), blossom(LOTUS), leaf()];
   const petal = (glow: string) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, side: THREE.DoubleSide, emissive: glow, emissiveIntensity: 0.12 });
-  const [bloom, floats] = [petal("#ff7d9c"), petal("#ff9ec2")];
+  const [bloom, floats] = [petal("#e8a09a"), petal("#ff9ec2")];
   const grass = new THREE.MeshStandardMaterial({ color: "#3f6634", roughness: 0.6, side: THREE.DoubleSide, emissive: "#1a2f16", emissiveIntensity: 0.2 });
   const [one, up, tint] = [new THREE.Object3D(), new THREE.Vector3(0, 1, 0), new THREE.Color()];
   const spin = new THREE.Quaternion();
@@ -83,7 +83,7 @@ export function flowers() {
       one.scale.setScalar(big);
       one.updateMatrix();
       heads.setMatrixAt(i, one.matrix);
-      heads.setColorAt(i, tint.set(["#ffffff", "#ffe3e6", "#ff9fb4", "#fff1dc", "#ffc7d2"][Math.floor(some(i * 5.1) * 5)]));
+      heads.setColorAt(i, tint.set(["#ffffff", "#fbe6e0", "#eeb9b4", "#fff1dc", "#f6d3cc"][Math.floor(some(i * 5.1) * 5)]));
       for (let k = 0; k < leaves; k++) {
         const n = i * leaves + k;
         const round = some(n * 2.3) * Math.PI * 2;
@@ -168,12 +168,12 @@ export function drift(small: boolean) {
   shape.bezierCurveTo(0.5, -0.3, 0.45, 0.35, 0.08, 0.5);
   shape.lineTo(-0.08, 0.5);
   shape.bezierCurveTo(-0.45, 0.35, -0.5, -0.3, 0, -0.5);
-  const [many, bits] = small ? [34, 46] : [64, 90];
+  const [many, bits] = small ? [16, 14] : [28, 26];
   const petals = new THREE.InstancedMesh(new THREE.ShapeGeometry(shape, 5), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), many);
   const shard = new THREE.BufferGeometry();
   shard.setAttribute("position", new THREE.Float32BufferAttribute([-0.5, -0.35, 0, 0.55, -0.2, 0, -0.05, 0.6, 0], 3));
   shard.setAttribute("normal", new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1], 3));
-  const splinters = new THREE.InstancedMesh(shard, new THREE.MeshStandardMaterial({ roughness: 0.06, metalness: 0.92, transparent: true, opacity: 0.8, side: THREE.DoubleSide, envMapIntensity: 2.4 }), bits);
+  const splinters = new THREE.InstancedMesh(shard, new THREE.MeshStandardMaterial({ roughness: 0.04, metalness: 0.1, transparent: true, opacity: 0.38, side: THREE.DoubleSide, envMapIntensity: 3 }), bits);
   const [one, c] = [new THREE.Object3D(), new THREE.Color()];
   const group = new THREE.Group();
   for (const m of [petals, splinters]) {
@@ -181,7 +181,7 @@ export function drift(small: boolean) {
     m.renderOrder = 7;
     group.add(m);
   }
-  for (let i = 0; i < many; i++) petals.setColorAt(i, c.set(["#f7a9b8", "#ffc9cf", "#e87f98", "#fff0e6"][i % 4]));
+  for (let i = 0; i < many; i++) petals.setColorAt(i, c.set(["#eeb4b2", "#f8d3cf", "#dd9698", "#fff0e6"][i % 4]));
   for (let i = 0; i < bits; i++) splinters.setColorAt(i, c.set(["#ffffff", "#ffd9a0", "#9fd8e6", "#ffb4c0"][i % 4]));
   const wrap = (n: number, by: number) => ((n % by) + by) % by;
   return {

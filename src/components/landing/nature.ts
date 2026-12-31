@@ -10,7 +10,7 @@ const TAU = Math.PI * 2;
 const LONG: Record<Kind, number> = { wind: 17, fountain: 11, lapping: 13, birds: 29, crickets: 9, room: 7 };
 
 /** The same numbers each time, from 0 to 1. */
-function dice(seed: number) {
+export function dice(seed: number) {
   let s = seed;
   return () => {
     s = (s * 1664525 + 1013904223) >>> 0;
@@ -19,7 +19,7 @@ function dice(seed: number) {
 }
 
 /** Noise with less in it the higher it goes, whose end meets its beginning. */
-function soft(n: number, roll: () => number) {
+export function soft(n: number, roll: () => number) {
   const over = 8192;
   const raw = new Float32Array(n + over);
   let [a, b, c] = [0, 0, 0];
@@ -38,7 +38,7 @@ function soft(n: number, roll: () => number) {
 }
 
 /** Lets through what is lower than `hz`, going round twice so that the loop still closes. */
-function low(x: Float32Array, hz: number, rate: number) {
+export function low(x: Float32Array, hz: number, rate: number) {
   const k = 1 - Math.exp((-TAU * hz) / rate);
   let y = 0;
   for (let turn = 0; turn < 2; turn++)
@@ -50,7 +50,7 @@ function low(x: Float32Array, hz: number, rate: number) {
 }
 
 /** Adds a note to a loop, going round its end. `pitch` and `loud` are told how far along it is, from 0 to 1. */
-function note(x: Float32Array, rate: number, at: number, long: number, pitch: (k: number) => number, loud: (k: number) => number) {
+export function note(x: Float32Array, rate: number, at: number, long: number, pitch: (k: number) => number, loud: (k: number) => number) {
   const many = Math.floor(long * rate);
   const from = Math.floor(at * rate);
   let turn = 0;
@@ -104,13 +104,15 @@ function side(kind: Kind, rate: number, ear: number): Float32Array {
   return x;
 }
 
-/** One of the sounds, as a loop in two ears. */
+/** One of the sounds, for each ear, and all of them as loud as one another. How loud each is in a place is told there. */
+export function loop(kind: Kind, rate: number) {
+  const ears = [0, 1].map((ear) => side(kind, rate, ear));
+  const most = Math.max(...ears.map((x) => x.reduce((m, v) => Math.max(m, Math.abs(v)), 0)));
+  return ears.map((x) => x.map((v) => (v / most) * 0.7) as Float32Array<ArrayBuffer>);
+}
 export function nature(ctx: BaseAudioContext, kind: Kind) {
   const buffer = ctx.createBuffer(2, LONG[kind] * ctx.sampleRate, ctx.sampleRate);
-  const ears = [0, 1].map((ear) => side(kind, ctx.sampleRate, ear));
-  // All are as loud as one another here; how loud each is in a place is told in sound.ts.
-  const most = Math.max(...ears.map((x) => x.reduce((m, v) => Math.max(m, Math.abs(v)), 0)));
-  ears.forEach((x, ear) => buffer.copyToChannel(x.map((v) => (v / most) * 0.7) as Float32Array<ArrayBuffer>, ear));
+  loop(kind, ctx.sampleRate).forEach((x, ear) => buffer.copyToChannel(x, ear));
   return buffer;
 }
 

@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, type PointerEvent as Press, type RefObject } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as Press, type RefObject } from "react";
 import { Bead, IconButton } from "@/components/glass/kit";
 import Qalam from "@/components/glass/Qalam";
 import { useMotion } from "@/components/landing/motion";
 import Logo from "@/components/site/Logo";
 import { usePlayer } from "@/components/site/Player";
+import { auraStyle } from "@/lib/aura";
 import { ambient } from "@/lib/light";
 import { useLastRead } from "@/lib/reading";
 import { inSurahHref, surahHref } from "@/lib/search";
@@ -19,6 +20,7 @@ import Foot from "./Foot";
 import Gate from "./Gate";
 import Hold from "./Hold";
 import { ride, type Ride } from "./ride";
+import { score, useScore, type Score } from "./score";
 import Signs, { useDoors, type Door } from "./Signs";
 import Thread from "./Thread";
 import Words, { Letters, Pair } from "./Words";
@@ -75,6 +77,9 @@ export default function Journey({ pairs, cover, easy, opening, onPage, ready }: 
   const signs = useRef<HTMLDivElement>(null);
   const ruler = useRef<HTMLElement>(null);
   const ring = useRef<HTMLButtonElement>(null);
+  const bar = useRef<HTMLElement>(null);
+  const sounds = useRef<Score | null>(null);
+  const heard = useScore();
   const foot = useRef<HTMLElement>(null);
   const made = useRef<Film | null>(null);
   const going = useRef<Ride | null>(null);
@@ -102,10 +107,34 @@ export default function Journey({ pairs, cover, easy, opening, onPage, ready }: 
   const go = last ? { href: inSurahHref(last), label: `Continue at ${SURAHS[+last.split(":")[0] - 1].name}` } : { href: surahHref(1), label: "Start reading" };
   const { current, playing, toggle } = usePlayer();
 
+  /** Whether an ayah is recited, which nothing else is heard over. */
+  const recites = useRef(false);
+  useEffect(() => {
+    recites.current = playing;
+  }, [playing]);
+
   useEffect(() => {
     told.current = onPage;
   }, [onPage]);
+
+  // What is heard. A browser lets a page be heard only once it has been pressed.
+  useEffect(() => {
+    if (bare && document.documentElement.dataset.film === "off") return;
+    const own = (sounds.current = score());
+    const wake = (e: Event) => (e.target as Element | null)?.closest?.("[data-sound]") || own.wake();
+    const asks = ["pointerup", "click", "keyup"] as const;
+    asks.forEach((e) => window.addEventListener(e, wake, { passive: true }));
+    const hide = () => own.rest(document.hidden);
+    document.addEventListener("visibilitychange", hide);
+    return () => {
+      asks.forEach((e) => window.removeEventListener(e, wake));
+      document.removeEventListener("visibilitychange", hide);
+      own.end();
+      sounds.current = null;
+    };
+  }, [bare]);
   const skip = () => {
+    sounds.current?.end(1);
     if (made.current) return void (parting.current = Math.max(0, parting.current));
     told.current?.("parting");
     told.current?.("off");
@@ -163,7 +192,10 @@ export default function Journey({ pairs, cover, easy, opening, onPage, ready }: 
       const still = (film.calm = calm.current);
       if (trip.open && film.way < 1) {
         // What is over the doors goes, and they open.
-        if (!film.way) trip.travel(2.85, 8.5);
+        if (!film.way) {
+          trip.travel(2.85, 8.5);
+          sounds.current?.doors();
+        }
         film.way = Math.min(1, film.way + past / 0.6);
         trip.step(past, still);
         if (film.way === 1) setGate(false);
@@ -207,6 +239,7 @@ export default function Journey({ pairs, cover, easy, opening, onPage, ready }: 
           if (!parted) {
             parted = true;
             setAway(true);
+            sounds.current?.end();
             told.current?.("parting", whole);
           }
           parting.current = Math.min(1, parting.current + past / (still ? 0.7 : whole ? 2.6 : 1.3));
@@ -224,6 +257,11 @@ export default function Journey({ pairs, cover, easy, opening, onPage, ready }: 
         if (slow > 45) slow = film.lighter() ? 0 : -1e9;
       }
       film.draw(scene, trip.share, clock, past);
+      const { current: sung } = sounds;
+      if (sung && trip.open) {
+        sung.step(t, clock, film.went, still, recites.current);
+        bar.current!.style.setProperty("--voice", sung.level().toFixed(3));
+      }
       for (const w of words) {
         // The last ones make room as you look around.
         const at = !trip.open || film.way < 1 || (w.to >= END && film.city.moved) ? 0 : ease(w.from, w.from + 0.26, t) * (w.to >= END ? 1 : 1 - ease(w.to - 0.22, w.to, t));
@@ -246,7 +284,7 @@ export default function Journey({ pairs, cover, easy, opening, onPage, ready }: 
         // The city goes up behind it, but not as fast.
         canvas.current!.style.transform = signs.current!.style.transform = risen ? `translate3d(0, ${(risen * -0.38).toFixed(1)}px, 0)` : "";
       }
-      const now = { part: Math.max(0, STATIONS.findLastIndex((s) => t >= s.at - 0.02)), arrived: !bare && t > END - 0.5, waiting: trip.open && trip.waiting, footed: risen > Math.min(160, trip.depth / 2), under: view.clientHeight - risen < 96 };
+      const now = { part: Math.max(0, STATIONS.findLastIndex((s) => t >= s.at - 0.06)), arrived: !bare && t > END - 0.5, waiting: trip.open && trip.waiting, footed: risen > Math.min(160, trip.depth / 2), under: view.clientHeight - risen < 96 };
       if (now.part !== was.part) setPart(now.part);
       if (now.waiting !== was.waiting) setWaiting(now.waiting);
       if (now.footed !== was.footed) setFooted(now.footed);
@@ -329,6 +367,7 @@ export default function Journey({ pairs, cover, easy, opening, onPage, ready }: 
   }, [picked]);
 
   const enter = useCallback(() => {
+    sounds.current?.wake();
     setOpen(true);
     going.current?.enter();
   }, []);
@@ -393,13 +432,15 @@ export default function Journey({ pairs, cover, easy, opening, onPage, ready }: 
           onPointerCancel={() => (drag.current = null)}
           onPointerLeave={(e) => e.pointerType === "mouse" && !drag.current && setPicked(0)}
         />
+        {/* The film asks this for the lettering of the mushaf. */}
+        <span aria-hidden lang="ar" className="arabic" />
         <div className="journey-shade" aria-hidden />
         <div className="journey-veil" aria-hidden style={{ opacity: 0 }} />
 
         <Main className="journey-words">
           <Words from={0.55} to={1.35} at="middle"><Pair first="You" then="meant" /></Words>
           <Words from={1.36} to={1.98} at="high-left"><Pair first="to finish" then="the Quran." /></Words>
-          <Words from={3.24} to={3.98} at="high-middle"><h2 className="great"><Letters text="All of it." /></h2></Words>
+          <Words from={3.42} to={4.02} at="high-middle"><h2 className="great"><Letters text="All of it." /></h2></Words>
 
           <Words from={4.56} to={5.24} at="high-middle"><Pair first="And you began" then="so well." /></Words>
 
@@ -447,15 +488,18 @@ export default function Journey({ pairs, cover, easy, opening, onPage, ready }: 
 
         {!bare && <div ref={signs} className="posts-view"><Signs doors={doors} on={(arrived && !footed) || flat} picked={picked} onPick={setPicked} onEnter={into} /></div>}
 
-        <header className="journey-top glass">
-          <Link href="/" className="wordmark"><Logo /></Link>
-          <Thread ref={ruler} part={part} open={open} to={bare ? "The Quran" : undefined} onSeek={(at) => going.current?.seek(moment(at, knots(END)))} />
-          <span className="journey-side">
-            <button type="button" className="chip journey-motion" aria-pressed={full} onClick={() => setFull(!full)} title="How much this page moves as you scroll">
-              <Qalam name="layers" size={18} nuqta="var(--mid)" /> <span>Motion {full ? "on" : "off"}</span>
+        <header ref={bar} className="bar journey-top" data-on={heard || undefined} style={auraStyle("clay")}>
+          <Link href="/" className="bar-glass bar-name wordmark"><Logo /></Link>
+          <Thread ref={ruler} part={part} to={bare ? "The Quran" : undefined} onSeek={(at) => going.current?.seek(moment(at, knots(END)))} />
+          <div className="bar-glass bar-end">
+            <button type="button" data-sound className="bar-sound" aria-pressed={heard} aria-label="Sounds of the film" title={heard ? "Turn the sound off" : "Turn the sound on"} onClick={() => sounds.current?.set(!heard)}>
+              {[0.5, 0.85, 1, 0.7, 0.4].map((k, i) => <i key={i} style={{ "--k": k } as CSSProperties} />)}
             </button>
-            <Link href={HOME} className="journey-open" aria-label="Open the Quran">Open<span>&nbsp;the Quran</span></Link>
-          </span>
+            <button type="button" className="bar-sound bar-motion" aria-pressed={full} aria-label="Motion" title={full ? "Motion is on. Press for pictures that keep still" : "Motion is off. Press for the film to move"} onClick={() => setFull(!full)}>
+              <Qalam name="layers" size={20} nuqta="var(--bar-gold)" />
+            </button>
+            <Link href={HOME} className="lit-btn springy bar-open" aria-label="Open the Quran"><span>Open<em> the Quran</em></span><Bead icon="arrowRight" size={36} /></Link>
+          </div>
         </header>
 
         {!bare && <div className="journey-map" inert={!arrived || footed}>

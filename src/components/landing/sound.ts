@@ -67,7 +67,7 @@ const next = (voice: number) => (voice + 1) % VOICES.length;
 export const faceOf = (voice: number) => VOICES[voice][1];
 
 /** Said by the reader once, and kept. It is on until then. */
-const wish = kept<"on" | "off" | null>("landing-sound", null);
+export const wish = kept<"on" | "off" | null>("landing-sound", null);
 /** How loud the voice is, how loud nature is beside it, and how much of nature is left while it recites. */
 const [VOICE, NATURE, UNDER] = [0.85, 0.5, 0.36];
 /** The breath between two ayahs, and between two times that a passage is heard, in seconds. */
