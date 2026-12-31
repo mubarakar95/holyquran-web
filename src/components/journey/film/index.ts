@@ -105,13 +105,13 @@ export async function film(canvas: HTMLCanvasElement, cast: Cast, told: (share: 
       const now: Moment = { t: palace(t), at: t, time, share: held, x: sway.x, y: sway.y, calm: it.calm };
       const pose = first.pose(now);
       const { garden, library, red } = PLACES;
-      /** The places that come after one another, each from where it begins on the way, and when its way out opens. */
+      /** The places that come after one another, each from where it begins on the way, and how far that is. */
       const stops = [
         { until: garden[0], next: 1 },
-        { until: garden[1], next: 2, world: morning, from: garden[0], far: STARTS.garden, opens: [4.1, 4.5] },
+        { until: garden[1], next: 2, world: morning, from: garden[0], far: STARTS.garden },
         { until: library[0], next: 3 },
-        { until: library[1], next: 4, world: sands, from: library[0], far: STARTS.library, opens: [8.3, 8.45] },
-        { until: red[1], next: 5, world: whispers, from: red[0], far: STARTS.red, opens: [10.02, 10.4] },
+        { until: library[1], next: 4, world: sands, from: library[0], far: STARTS.library },
+        { until: red[1], next: 5, world: whispers, from: red[0], far: STARTS.red },
         { until: Infinity, next: 0 },
       ] as const;
       // A little before one is in the opening, where it would be too near to be drawn.
@@ -121,7 +121,7 @@ export async function film(canvas: HTMLCanvasElement, cast: Cast, told: (share: 
         const s = stops[i];
         if ("world" in s) {
           const { world } = s;
-          world.update(clamp((t - s.from) / (s.until - s.from)), s.far - pose.far, i === at ? ease(s.opens[0], s.opens[1], t) : 0, now, pose, to);
+          world.update(clamp((t - s.from) / (s.until - s.from)), s.far - pose.far, i === at ? ease(s.from, s.from + 0.3, t) : -1, now, pose, to);
           first.carry(world.scene, world.camera, now, pose);
           return world;
         }
@@ -131,8 +131,8 @@ export async function film(canvas: HTMLCanvasElement, cast: Cast, told: (share: 
         return first;
       };
       const here = stops[at];
-      // Whether the next place can be seen from here.
-      const seen = "world" in here ? t > here.opens[0] : at === 0 || (at === 2 && t > 7);
+      // The next place is always there, however far off its gate is.
+      const seen = here.next > 0;
       if (seen) {
         const there = set(here.next, other, false);
         // The mushaf is seen there once it has gone through.

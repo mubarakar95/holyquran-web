@@ -678,7 +678,7 @@ export async function way(renderer: THREE.WebGLRenderer, cast: WayCast, small: b
       const gate = early ? FIRST : LAST;
       ahead.group.visible = far;
       ahead.group.position.z = gate;
-      ahead.on.value = early ? 1 : ease(6.1, 6.5, t);
+      ahead.on.value = 1;
       floor.visible = film < 11.2 && z > SHORE - 2;
       heavens.stars.value = between(7, 7.6, 10.9, 11.5, t) + (dark ? ease(11.3, 11.9, t) : 0);
       heavens.disc.value.copy(light.sun.value);
