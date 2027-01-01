@@ -659,11 +659,52 @@ html[data-flow="on"] .reading-ayahs :is(.ayah-head, .ayah-meanings) {
   font-variant-numeric: tabular-nums;
 }
 
+/* On a phone it has two rows: what is heard, and the buttons. */
+@media (max-width: 639px) {
+  .site-player:not(.recite-bar) {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 2px 8px;
+    padding: 10px 8px 6px;
+    border-radius: 26px;
+  }
+  .site:has(~ .site-player:not(.recite-bar)) {
+    padding-bottom: calc(128px + env(safe-area-inset-bottom, 0px));
+  }
+  .site-player:not(.recite-bar) .player-middle {
+    display: flex;
+    flex: 1 0 100%;
+    align-items: center;
+    gap: 10px;
+    order: -1;
+    padding: 0 8px;
+  }
+  .site-player:not(.recite-bar) .player-now {
+    flex-direction: column;
+    gap: 0;
+    max-width: 50%;
+    padding: 0;
+  }
+  .site-player:not(.recite-bar) .player-now > * {
+    max-width: 100%;
+  }
+  .site-player:not(.recite-bar) .player-seek {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
 /* ------------------------------------------------------- recitation check */
 
 @media (max-width: 359px) {
   .ayah-actions > .icon-btn {
     width: 35px;
+  }
+  .site-player:not(.recite-bar) .icon-btn {
+    width: 35px;
+  }
+  .site-player .voices {
+    padding: 0 9px;
   }
 }
 

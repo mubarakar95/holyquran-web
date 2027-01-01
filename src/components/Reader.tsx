@@ -34,7 +34,8 @@ import { connect, openingAt, pageIn, setWhole, showOpening, useOpening, useWhole
 import { markRead } from "@/lib/record";
 import { SURAHS } from "@/lib/surahs";
 import { THEMES } from "@/lib/theme";
-import { isChosen, pageOf, useTongue } from "@/lib/tongue";
+import { setVoices, useVoices } from "@/lib/spoken";
+import { isChosen, pageOf } from "@/lib/tongue";
 import { sayWords, useSaid } from "@/lib/word-audio";
 
 const THEME_NAMES: Record<Theme, string> = { light: "Light", creme: "Parchment", dark: "Dark" };
@@ -59,10 +60,16 @@ export default function Reader() {
   const [highlightWord, setHighlightWord] = useState<HighlightWord | null>(null);
   const [showTranslation, setShowTranslation] = useState(false);
   const [showWordByWord, setShowWordByWord] = useState(false);
-  const tongue = useTongue();
+  const { tongue, spoken, mode: voices } = useVoices();
   const [translations, setTranslations] = useState<Record<string, Map<string, string>>>({});
   const translationMap = translations[`${tongue.code} ${currentPage}`] ?? null;
-  const [audioMode, setAudioMode] = useState<AudioMode>("arabic");
+  // One ayah can be asked for in another voice than the one that was chosen, until that is changed.
+  const [asked, setAsked] = useState<{ mode: AudioMode; over: AudioMode } | null>(null);
+  const audioMode = spoken && asked?.over === voices ? asked.mode : voices;
+  const setAudioMode = useCallback((mode: AudioMode, keep?: boolean) => {
+    setAsked(keep ? null : { mode, over: voices });
+    if (keep) setVoices(mode);
+  }, [voices]);
   // The server knows neither the screen nor what was saved: both are read once the page is up.
   const [twoPageMode, setTwoPageMode] = useState(false);
   const [isMobileScreen, setIsMobileScreen] = useState(false);
@@ -116,18 +123,11 @@ export default function Reader() {
     setActiveAyahSheetKey(verseKey);
   }, []);
 
-  // With another language chosen, the Malayalam recording makes way for the recitation.
-  const voiced = useRef(tongue.code);
-  useEffect(() => {
-    if (voiced.current === "ml" && tongue.code !== "ml") setAudioMode("arabic");
-    voiced.current = tongue.code;
-  }, [tongue.code]);
-
   const handlePlayAyah = useCallback((verseKey: string, mode: AudioMode) => {
     setAudioMode(mode);
     setPlayMalayalamRequest({ verseKey, mode, timestamp: Date.now() });
     setActiveAyahSheetKey(verseKey);
-  }, []);
+  }, [setAudioMode]);
 
   useEffect(() => {
     const checkMobile = () => {
@@ -734,7 +734,8 @@ export default function Reader() {
           onVerseChange={handleVerseChange}
           onWordHighlight={(word) => setHighlightWord(word)}
           audioMode={audioMode}
-          malayalam={tongue.code === "ml"}
+          tongue={tongue}
+          spoken={spoken}
           onAudioModeChange={setAudioMode}
           highlightVerseKey={highlightVerseKey}
           currentPage={currentPage}

@@ -13,6 +13,7 @@ import { EDITIONS } from "@/lib/translations";
 import { RECITERS } from "@/lib/types";
 import LanguageField from "./LanguageField";
 import { usePlayer } from "./Player";
+import VoicesField from "./VoicesField";
 
 /** A button that opens the settings for reading on the site. */
 export default function ReadingSettings({ className = "" }: { className?: string }) {
@@ -69,6 +70,10 @@ function Sheet({ onClose }: { onClose: () => void }) {
             <Size name="Translation size" value={prefs.meaning} range={MEANING_SIZES} onChange={(meaning) => setPrefs({ meaning })} />
             <p lang="ar" className="arabic ayah-arabic pt-2 !text-center">بِسۡمِ ٱللَّهِ</p>
           </div>
+          <section className="card space-y-3 p-3.5">
+            <h3 className="flex items-center gap-2 text-[14px] font-semibold"><Qalam name="headphones" size={18} />What is heard</h3>
+            <VoicesField />
+          </section>
           <label className="field">
             <Qalam name="headphones" size={19} />
             <select aria-label="Reciter" value={reciter.id} onChange={(e) => setReciter(e.target.value)}>

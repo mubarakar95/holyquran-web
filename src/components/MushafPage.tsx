@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { PageLine, loadPageFont, fetchPageData, getCachedPageData, isFontLoaded, SURAH_NAMES, getVocalizedSurahTitle } from "@/lib/qcf4";
 import { HighlightWord, JUZ_DATA, toArabicDigits, AudioMode } from "@/lib/types";
 import { surahOfPage } from "@/lib/pages";
+import { SPOKEN } from "@/lib/recordings";
 import { pageOf, useTongue, useWords, wordsOf } from "@/lib/tongue";
 import { fetchAyahAlignment, fetchPageAlignments, subscribeAlignments, PhraseAlignment } from "@/lib/ar-ml-alignments";
 import MadaniFrame from "@/components/MadaniFrame";
@@ -874,14 +875,14 @@ function MushafPageInner({
                 <Qalam name="play" size={16} nuqta="var(--amber)" />
                 العربية
               </button>
-              {tongue.code === "ml" && <button
+              {SPOKEN[tongue.code] && <button
                 type="button"
                 className="chip"
-                onClick={() => onPlayAyah ? onPlayAyah(vk, "malayalam") : onOpenAyahSheet?.(vk)}
-                aria-label="Play Malayalam audio"
+                onClick={() => onPlayAyah ? onPlayAyah(vk, "meaning") : onOpenAyahSheet?.(vk)}
+                aria-label={`Play ${tongue.english} audio`}
               >
                 <Qalam name="play" size={16} nuqta="var(--blue)" />
-                മലയാളം
+                {tongue.name}
               </button>}
               <IconButton icon="close" size={19} label="Close" onClick={closeAyahSheet} />
             </div>

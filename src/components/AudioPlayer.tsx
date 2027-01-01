@@ -2,7 +2,10 @@
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import { Reciter, AyahInfo, HighlightWord, AudioMode, RepeatMode, AyahClause } from "@/lib/types";
-import { getAudioUrl, getMalayalamAyahAudioUrl } from "@/lib/quran-api";
+import { getAudioUrl } from "@/lib/quran-api";
+import type { Spoken } from "@/lib/recordings";
+import { AUDIO_MODES, modeName, shortMode } from "@/lib/spoken";
+import type { Language } from "@/lib/languages";
 import { fetchChapterSegments, findWordAtTime, findWordsAtTime } from "@/lib/audio-segments";
 import { fetchMalayalamSegments, fetchMalayalamPageSegments, clearSegmentCache, SegmentResult, extractAyahClauses, sanitizeClauses } from "@/lib/ml-audio-segments";
 import { fetchPageAlignments } from "@/lib/ar-ml-alignments";
@@ -83,7 +86,8 @@ interface AudioPlayerProps {
   onVerseChange?: (verseKey: string | null) => void;
   onWordHighlight?: (word: HighlightWord | null) => void;
   audioMode?: AudioMode;
-  onAudioModeChange?: (mode: AudioMode) => void;
+  /** With `keep`, it was chosen for good, and not for one ayah. */
+  onAudioModeChange?: (mode: AudioMode, keep?: boolean) => void;
   highlightVerseKey?: string | null;
   currentPage?: number;
   arabicPlaybackRate?: number;
@@ -95,8 +99,9 @@ interface AudioPlayerProps {
   repeatMode?: RepeatMode;
   onRepeatModeChange?: (mode: RepeatMode) => void;
   playRequest?: { verseKey: string; mode?: AudioMode; only?: boolean; timestamp: number } | null;
-  /** Whether the Malayalam recording is offered. */
-  malayalam?: boolean;
+  /** The language of the meanings, and the recording of them in it, if there is one. */
+  tongue: Language;
+  spoken: Spoken | null;
 }
 
 
@@ -109,18 +114,6 @@ const audioHandlers = new WeakMap<HTMLAudioElement, {
 }>();
 
 const SPEEDS = [1, 1.25, 1.5, 2] as const;
-
-const AUDIO_MODES: AudioMode[] = ["arabic", "malayalam", "both"];
-
-const MODE_LABELS: Record<AudioMode, string> = {
-  arabic: "Ar",
-  malayalam: "Ml",
-  both: "Ml+Ar",
-};
-
-function shortModeLabel(mode: AudioMode): string {
-  return MODE_LABELS[mode];
-}
 
 export default function AudioPlayer({
   ayahs,
@@ -142,8 +135,14 @@ export default function AudioPlayer({
   repeatMode: repeatModeProp,
   onRepeatModeChange,
   playRequest,
-  malayalam = true,
+  tongue,
+  spoken,
 }: AudioPlayerProps) {
+  // Only the Malayalam recording has been timed, word by word and part by part.
+  const timed = tongue.code === "ml";
+  const own = shortMode("meaning", tongue.code);
+  const spokenRef = useRef(spoken);
+  useEffect(() => { spokenRef.current = spoken; }, [spoken]);
 
   const [isPlaying, setIsPlaying] = useState(false);
   // An ayah is loaded. It stays so while it is paused, to go on from where it was.
@@ -226,7 +225,7 @@ export default function AudioPlayer({
     | { state: "idle" }
     | { state: "loading" }
     | { state: "ready"; source?: "cache" | "gemini" }
-    | { state: "error"; code?: "no_key" | "rate_limit" | "overloaded" | "auth" | "not_found" | "error"; message?: string };
+    | { state: "error"; code?: "no_key" | "rate_limit" | "overloaded" | "auth" | "not_found" | "audio" | "error"; message?: string };
   const [mlStatus, setMlStatus] = useState<MLStatus>({ state: "idle" });
   const [alignStatus, setAlignStatus] = useState<MLStatus>({ state: "idle" });
 
@@ -304,12 +303,23 @@ export default function AudioPlayer({
   // Pre-load Malayalam word segments for the full page in one shot
   useEffect(() => {
     if (!currentPage) return;
-    const shouldFetch = audioMode === "malayalam" || audioMode === "both";
+    const shouldFetch = timed && (audioMode === "meaning" || audioMode === "both");
     if (shouldFetch) {
       fetchMalayalamPageSegments(currentPage);
     }
-  }, [currentPage, audioMode]);
+  }, [currentPage, audioMode, timed]);
 
+
+  // The meaning of the ayah after is fetched ahead, so that it does not keep the listener waiting.
+  const ahead = ayahs[currentAyahIndex + 1];
+  const aheadUrl = isPlaying && audioMode !== "arabic" && ahead ? spoken?.url(ahead.surah.number, ahead.numberInSurah) : undefined;
+  useEffect(() => {
+    if (!aheadUrl) return;
+    const next = new Audio();
+    next.preload = "auto";
+    next.src = aheadUrl;
+    return () => next.removeAttribute("src");
+  }, [aheadUrl]);
 
   const trackWordFn = () => {
     const audio = audioRef.current;
@@ -319,7 +329,7 @@ export default function AudioPlayer({
     if (!ayah) return;
 
     const mode = audioModeRef.current;
-    const isMl = playingMalayalamRef.current || mode === "malayalam";
+    const isMl = playingMalayalamRef.current || mode === "meaning";
     const verseKey = `${ayah.surah.number}:${ayah.numberInSurah}`;
     const currentTimeMs = audio.currentTime * 1000;
 
@@ -565,7 +575,7 @@ export default function AudioPlayer({
       });
 
       // 2. Setup Malayalam audio
-      const mlUrl = getMalayalamAyahAudioUrl(ayah.surah.number, ayah.numberInSurah);
+      const mlUrl = spoken?.url(ayah.surah.number, ayah.numberInSurah) ?? "";
       mlAudio.src = mlUrl;
       mlAudio.load();
 
@@ -824,9 +834,9 @@ export default function AudioPlayer({
       // Start fetching ML word segments & clauses
       mlSegmentsRef.current = null;
       mlAyahRef.current = { surah: ayah.surah.number, ayah: ayah.numberInSurah };
-      setMlStatus({ state: "loading" });
+      setMlStatus({ state: timed ? "loading" : "idle" });
 
-      fetchMalayalamSegments(ayah.surah.number, ayah.numberInSurah, currentPage).then((result) => {
+      if (timed) fetchMalayalamSegments(ayah.surah.number, ayah.numberInSurah, currentPage).then((result) => {
         if (stoppedRef.current) return;
         if (result.ok) {
           mlSegmentsRef.current = result.data;
@@ -865,22 +875,22 @@ export default function AudioPlayer({
     // SINGLE AUDIO PLAYBACK (ARABIC ONLY OR MALAYALAM ONLY)
     // ══════════════════════════════════════════════════════════════════════
     let url: string;
-    if (mode === "malayalam") {
-      url = getMalayalamAyahAudioUrl(ayah.surah.number, ayah.numberInSurah);
+    if (mode === "meaning") {
+      url = spoken?.url(ayah.surah.number, ayah.numberInSurah) ?? "";
     } else {
       url = getAudioUrl(reciter, ayah.surah.number, ayah.numberInSurah, ayah.number);
     }
 
-    const isOfflineCheck = mode === "malayalam";
+    const isOfflineCheck = mode === "meaning";
     const audioSourcePromise = isOfflineCheck
       ? Promise.resolve(url)
       : getAudioSource(url, reciter.id, ayah.surah.number, ayah.numberInSurah);
 
-    if (mode === "malayalam") {
+    if (mode === "meaning") {
       mlSegmentsRef.current = null;
       mlAyahRef.current = { surah: ayah.surah.number, ayah: ayah.numberInSurah };
-      setMlStatus({ state: "loading" });
-      fetchMalayalamSegments(ayah.surah.number, ayah.numberInSurah, currentPage).then((result) => {
+      setMlStatus({ state: timed ? "loading" : "idle" });
+      if (timed) fetchMalayalamSegments(ayah.surah.number, ayah.numberInSurah, currentPage).then((result) => {
         if (stoppedRef.current) return;
         if (result.ok) {
           mlSegmentsRef.current = result.data;
@@ -915,7 +925,7 @@ export default function AudioPlayer({
     }
 
     let objectUrl: string | null = null;
-    const initialRate = mode === "malayalam" ? malayalamPlaybackRateRef.current : arabicPlaybackRateRef.current;
+    const initialRate = mode === "meaning" ? malayalamPlaybackRateRef.current : arabicPlaybackRateRef.current;
     const audio = new Audio();
     audio.volume = volumeRef.current;
     audio.defaultPlaybackRate = initialRate;
@@ -930,6 +940,7 @@ export default function AudioPlayer({
       cancelAnimationFrame(rafRef.current);
       setIsPlaying(false);
       setOpen(false);
+      if (mode === "meaning") setMlStatus({ state: "error", code: "audio", message: "This recording could not be loaded. Check your connection, then play it again." });
     };
 
     const handleTimeUpdate = () => {
@@ -938,7 +949,7 @@ export default function AudioPlayer({
     };
 
     const handleLoadedMetadata = () => {
-      const currentModeRate = audioModeRef.current === "malayalam" ? malayalamPlaybackRateRef.current : arabicPlaybackRateRef.current;
+      const currentModeRate = audioModeRef.current === "meaning" ? malayalamPlaybackRateRef.current : arabicPlaybackRateRef.current;
       setDuration(audio.duration);
       audio.defaultPlaybackRate = currentModeRate;
       audio.playbackRate = currentModeRate;
@@ -947,7 +958,7 @@ export default function AudioPlayer({
     };
 
     const handlePlay = () => {
-      const currentModeRate = audioModeRef.current === "malayalam" ? malayalamPlaybackRateRef.current : arabicPlaybackRateRef.current;
+      const currentModeRate = audioModeRef.current === "meaning" ? malayalamPlaybackRateRef.current : arabicPlaybackRateRef.current;
       audio.defaultPlaybackRate = currentModeRate;
       audio.playbackRate = currentModeRate;
       cancelAnimationFrame(rafRef.current);
@@ -967,7 +978,7 @@ export default function AudioPlayer({
         if (src.startsWith("blob:")) URL.revokeObjectURL(src);
         return;
       }
-      const currentModeRate = audioModeRef.current === "malayalam" ? malayalamPlaybackRateRef.current : arabicPlaybackRateRef.current;
+      const currentModeRate = audioModeRef.current === "meaning" ? malayalamPlaybackRateRef.current : arabicPlaybackRateRef.current;
       if (src.startsWith("blob:")) objectUrl = src;
       audio.src = src;
       audio.load();
@@ -997,7 +1008,7 @@ export default function AudioPlayer({
         audioRef.current = null;
       }
     };
-  }, [open, currentAyahIndex, ayahs, reciter.id, audioMode, playLoop, segmentedMode, cleanupAudio, advanceToNextAyah, later]);
+  }, [open, currentAyahIndex, ayahs, reciter.id, audioMode, tongue.code, playLoop, segmentedMode, cleanupAudio, advanceToNextAyah, later]);
 
   // Pausing keeps the ayah where it is, and playing goes on from there.
   useEffect(() => {
@@ -1043,7 +1054,7 @@ export default function AudioPlayer({
       mlAudioRef.current.defaultPlaybackRate = malayalamPlaybackRate;
       mlAudioRef.current.playbackRate = malayalamPlaybackRate;
     }
-    if (audioRef.current && (audioMode === "malayalam" || (audioMode === "both" && playingMalayalam))) {
+    if (audioRef.current && (audioMode === "meaning" || (audioMode === "both" && playingMalayalam))) {
       audioRef.current.defaultPlaybackRate = malayalamPlaybackRate;
       audioRef.current.playbackRate = malayalamPlaybackRate;
     }
@@ -1068,7 +1079,7 @@ export default function AudioPlayer({
         onAudioModeChange?.(playRequest.mode);
       }
       const targetMode = playRequest.mode ?? audioMode;
-      if (targetMode === "malayalam" || targetMode === "both") {
+      if (targetMode === "meaning" || targetMode === "both") {
         setPlayingMalayalam(true);
       } else {
         setPlayingMalayalam(false);
@@ -1142,8 +1153,9 @@ export default function AudioPlayer({
     []
   );
 
-  const handleModeNavigation = useCallback((direction: 1 | -1, mode: AudioMode) => {
+  const handleModeNavigation = useCallback((direction: 1 | -1, asked: AudioMode) => {
     if (ayahsRef.current.length === 0) return;
+    const mode = spokenRef.current ? asked : "arabic";
     if (audioModeRef.current !== mode) {
       onAudioModeChange?.(mode);
     }
@@ -1159,10 +1171,10 @@ export default function AudioPlayer({
   }, [onAudioModeChange]);
 
   const handleSwitchMode = useCallback(() => {
-    if (ayahsRef.current.length === 0) return;
+    if (ayahsRef.current.length === 0 || !spokenRef.current) return;
     const current = audioModeRef.current;
     if (current === "arabic") {
-      onAudioModeChange?.("malayalam");
+      onAudioModeChange?.("meaning");
       setPlayingMalayalam(false);
     } else {
       onAudioModeChange?.("arabic");
@@ -1189,7 +1201,7 @@ export default function AudioPlayer({
   const cycleActiveSpeed = useCallback(() => {
     if (audioModeRef.current === "arabic") {
       cycleArabicSpeed();
-    } else if (audioModeRef.current === "malayalam") {
+    } else if (audioModeRef.current === "meaning") {
       cycleMalayalamSpeed();
     } else {
       // dual mode ("both")
@@ -1227,13 +1239,13 @@ export default function AudioPlayer({
 
       if (e.key === "ArrowUp") {
         e.preventDefault();
-        handleModeNavigation(-1, "malayalam");
+        handleModeNavigation(-1, "meaning");
         return;
       }
 
       if (e.key === "ArrowDown") {
         e.preventDefault();
-        handleModeNavigation(1, "malayalam");
+        handleModeNavigation(1, "meaning");
         return;
       }
 
@@ -1292,7 +1304,7 @@ export default function AudioPlayer({
       {ayahs[currentAyahIndex] && (
         <p className="dock-now">
           <b>{SURAHS[ayahs[currentAyahIndex].surah.number - 1].name} {ayahs[currentAyahIndex].surah.number}:{ayahs[currentAyahIndex].numberInSurah}</b>
-          <span>{reciter.name}</span>
+          <span>{spoken && (audioMode === "meaning" || playingMalayalam) ? spoken.reader : reciter.name}</span>
         </p>
       )}
       <div className="dock-seek">
@@ -1333,12 +1345,12 @@ export default function AudioPlayer({
           />
         )}
 
-        {(malayalam || audioMode !== "arabic") && <button
+        {spoken && <button
           type="button"
           onClick={() => {
             const idx = AUDIO_MODES.indexOf(audioMode);
             const next = AUDIO_MODES[(idx + 1) % AUDIO_MODES.length];
-            onAudioModeChange?.(next);
+            onAudioModeChange?.(next, true);
             setPlayLoop(0);
             setPlayingMalayalam(next === "both");
             currentClauseIndexRef.current = 0;
@@ -1367,13 +1379,13 @@ export default function AudioPlayer({
           }}
           className="chip"
           aria-label="Audio mode"
-          title={`Audio: ${MODE_NAMES[audioMode]}`}
+          title={`Audio: ${modeName(audioMode, tongue.english)}`}
         >
-          {shortModeLabel(audioMode)}
+          {shortMode(audioMode, tongue.code)}
         </button>}
 
         {/* ── Segmented Mode toggle for Both (Ml+Ar) mode ── */}
-        {audioMode === "both" && (
+        {timed && audioMode === "both" && (
           <button
             type="button"
             onClick={() => setSegmentedMode((prev) => !prev)}
@@ -1403,7 +1415,7 @@ export default function AudioPlayer({
         />
 
         <span className="flex gap-1 max-md:flex-col max-md:gap-0.5">
-          {audioMode !== "malayalam" && (
+          {audioMode !== "meaning" && (
             <button
               type="button"
               onClick={cycleArabicSpeed}
@@ -1423,21 +1435,21 @@ export default function AudioPlayer({
               className={`chip ${audioMode === "both" ? "max-md:!min-h-[22px]" : ""} ${
                 audioMode === "both" && clausePhase === "ml" && isPlaying ? "speaks-ml" : ""
               }`}
-              title={`Malayalam translation speed: ${malayalamPlaybackRate}x (Click to cycle, or press P${audioMode === "both" ? " while Malayalam is active" : ""})`}
-              aria-label={`Malayalam speed: ${malayalamPlaybackRate}x`}
+              title={`${tongue.english} translation speed: ${malayalamPlaybackRate}x (Click to cycle, or press P${audioMode === "both" ? ` while ${tongue.english} is active` : ""})`}
+              aria-label={`${tongue.english} speed: ${malayalamPlaybackRate}x`}
             >
-              Ml {malayalamPlaybackRate}x
+              {own} {malayalamPlaybackRate}x
             </button>
           )}
         </span>
       </div>
 
       {/* Always visible when something goes wrong with the Malayalam */}
-      {mlStatus.state === "error" && (audioMode === "malayalam" || audioMode === "both") && (
+      {mlStatus.state === "error" && (audioMode === "meaning" || audioMode === "both") && (
         <div className="dock-notice" role="status">
           <Qalam name={ERROR_ICONS[mlStatus.code ?? ""] ?? "warn"} size={18} nuqta="var(--rose)" />
           <span className="flex-1">{mlStatus.message}</span>
-          {mlStatus.code !== "no_key" && (
+          {timed && mlStatus.code !== "no_key" && mlStatus.code !== "audio" && (
             <button
               type="button"
               onClick={() => {
@@ -1465,8 +1477,6 @@ export default function AudioPlayer({
     </div>
   );
 }
-
-const MODE_NAMES: Record<AudioMode, string> = { arabic: "Arabic", malayalam: "Malayalam", both: "Malayalam, then Arabic" };
 
 const ERROR_ICONS: Record<string, QalamName> = { rate_limit: "clock", no_key: "key", auth: "key" };
 

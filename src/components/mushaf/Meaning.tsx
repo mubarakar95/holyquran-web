@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import { IconButton } from "@/components/glass/kit";
 import { moves } from "@/lib/light";
 import { SURAHS } from "@/lib/surahs";
-import { useTongue } from "@/lib/tongue";
+import { useVoices } from "@/lib/spoken";
 import type { AudioMode, PageData } from "@/lib/types";
 
 interface Props {
@@ -21,7 +21,7 @@ interface Props {
 
 /** Beside a single page, what it says. The two light up together. */
 export default function Meaning({ ayahs, translations, current, onPick, onPlay, onOpen, onOnly }: Props) {
-  const { code, rtl } = useTongue();
+  const { tongue: { code, rtl, english }, spoken } = useVoices();
   const pane = useRef<HTMLDivElement>(null);
   const first = ayahs[0];
   const page = first && `${first.surah.number}:${first.numberInSurah}`;
@@ -57,7 +57,7 @@ export default function Meaning({ ayahs, translations, current, onPick, onPlay, 
                   <button type="button" className="ayah-only mr-auto" title={`Recite ${key} only`} aria-label={`Recite ${key} only`} onClick={(e) => (e.stopPropagation(), onOnly(key))}>{key}</button>
                   <span className="contents" onClick={(e) => e.stopPropagation()}>
                     <IconButton icon="play" size={19} label={`Play ${key} in Arabic`} onClick={() => onPlay(key, "arabic")} />
-                    {code === "ml" && <IconButton icon="headphones" size={19} label={`Play ${key} in Malayalam`} onClick={() => onPlay(key, "malayalam")} />}
+                    {spoken && <IconButton icon="headphones" size={19} label={`Play ${key} in ${english}`} onClick={() => onPlay(key, "meaning")} />}
                     <IconButton icon="layers" size={19} label={`${key} word by word`} onClick={() => onOpen(key)} />
                   </span>
                 </div>

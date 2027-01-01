@@ -11,8 +11,9 @@ import { getAudioUrl } from "@/lib/quran-api";
 import { keepLastRead } from "@/lib/reading";
 import { markRead } from "@/lib/record";
 import { inSurahHref } from "@/lib/search";
+import { AUDIO_MODES, modeName, setVoices, shortMode, useVoices } from "@/lib/spoken";
 import { globalAyah, SURAHS } from "@/lib/surahs";
-import { RECITERS, type Reciter } from "@/lib/types";
+import { RECITERS, type AudioMode, type Reciter } from "@/lib/types";
 import { beforeWord, hush } from "@/lib/word-audio";
 
 const SPEEDS = [1, 1.25, 1.5, 2, 0.75];
@@ -47,6 +48,7 @@ function urlOf(key: string, reciter: Reciter) {
   return getAudioUrl(reciter, s, a, globalAyah(s, a));
 }
 
+const after = (mode: AudioMode) => AUDIO_MODES[(AUDIO_MODES.indexOf(mode) + 1) % AUDIO_MODES.length];
 const clock = (s: number) => `${Math.floor(s / 60)}:${`${Math.floor(s % 60)}`.padStart(2, "0")}`;
 
 export function PlayerProvider({ children }: { children: ReactNode }) {
@@ -60,6 +62,9 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const [speed, setSpeed] = useState(1);
   const [time, setTime] = useState({ at: 0, of: 0 });
   const [reciter, setReciterNow] = useState(RECITERS[0]);
+  const { tongue, spoken, mode } = useVoices();
+  /** Which of the two is heard now, the recitation or the meaning. */
+  const [part, setPart] = useState<"arabic" | "meaning">("arabic");
 
   useEffect(() => {
     try {
@@ -70,25 +75,43 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     } catch {}
   }, []);
 
-  const load = useCallback((key: string, by: Reciter, start = true, only = false) => {
+  const sourceOf = useCallback(
+    (key: string, by: Reciter, which: "arabic" | "meaning") => {
+      const [s, a] = key.split(":").map(Number);
+      return which === "meaning" && spoken ? spoken.url(s, a) : urlOf(key, by);
+    },
+    [spoken],
+  );
+
+  const load = useCallback((key: string, by: Reciter, start = true, only = false, which: "arabic" | "meaning" = mode === "arabic" ? "arabic" : "meaning") => {
     const el = audio.current;
     if (!el) return;
+    setPart(which);
     setFailed(false);
     setTime({ at: 0, of: 0 });
     setCurrent(key);
     setAlone(only);
     keepLastRead(key);
-    el.src = urlOf(key, by);
+    el.src = sourceOf(key, by, which);
     // Asked for at once, while the press that began it still counts.
     if (start) el.play().catch(() => {});
-  }, []);
+  }, [mode, sourceOf]);
+
+  // Another voice was chosen, or another language: the ayah begins again in it.
+  const voice = mode === "arabic" ? mode : `${mode} ${tongue.code}`;
+  const heard = useRef(voice);
+  useEffect(() => {
+    if (heard.current === voice) return;
+    heard.current = voice;
+    if (current) load(current, reciter, !audio.current?.paused, alone);
+  }, [voice, current, reciter, alone, load]);
 
   const toggle = useCallback(
     (key: string) => {
       const el = audio.current;
       if (!el) return;
       // One that was recited alone and has ended begins again, and runs on.
-      if (key === current && !failed && !(alone && el.ended)) {
+      if (key === current && !failed && !(alone && el.ended && !(mode === "both" && part === "meaning"))) {
         if (el.paused) el.play().catch(() => {});
         else el.pause();
         return;
@@ -96,7 +119,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       setQueue([...document.querySelectorAll<HTMLElement>("[data-ayah]")].map((e) => e.dataset.ayah!));
       load(key, reciter);
     },
-    [current, alone, failed, load, reciter],
+    [current, alone, failed, load, reciter, mode, part],
   );
 
   const playOnly = useCallback(
@@ -134,6 +157,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     [current, alone, load],
   );
 
+  const speaker = part === "meaning" && spoken ? spoken.reader : reciter.name;
   const place = current ? queue.indexOf(current) : -1;
   const previous = queue[place - 1];
   const next = place >= 0 ? queue[place + 1] : undefined;
@@ -144,17 +168,20 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (audio.current) audio.current.playbackRate = speed;
-  }, [speed, current]);
+    // Kept as the usual speed too, or it would be lost with each recording that is loaded.
+    if (audio.current) audio.current.defaultPlaybackRate = audio.current.playbackRate = speed;
+  }, [speed]);
 
-  // The ayah after is fetched ahead, so that the recitation runs on.
+  // What comes after is fetched ahead, so that the recitation runs on.
+  const then = mode === "both" && part === "meaning" ? current : alone ? undefined : next;
+  const thenPart = then === current ? "arabic" : mode === "arabic" ? "arabic" : "meaning";
   useEffect(() => {
-    if (!playing || !next || alone) return;
+    if (!playing || !then) return;
     const ahead = new Audio();
     ahead.preload = "auto";
-    ahead.src = urlOf(next, reciter);
+    ahead.src = sourceOf(then, reciter, thenPart);
     return () => ahead.removeAttribute("src");
-  }, [playing, next, alone, reciter]);
+  }, [playing, then, thenPart, reciter, sourceOf]);
 
   // Follows the recitation down the page.
   useEffect(() => {
@@ -175,23 +202,28 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     if (!("mediaSession" in navigator) || !current) return;
     const session = navigator.mediaSession;
     const [s, a] = current.split(":");
-    session.metadata = new MediaMetadata({ title: `${SURAHS[+s - 1].name} ${s}:${a}`, artist: reciter.name });
+    session.metadata = new MediaMetadata({ title: `${SURAHS[+s - 1].name} ${s}:${a}`, artist: speaker });
     session.setActionHandler("previoustrack", previous ? () => load(previous, reciter) : null);
     session.setActionHandler("nexttrack", next ? () => load(next, reciter) : null);
     return () => {
       session.setActionHandler("previoustrack", null);
       session.setActionHandler("nexttrack", null);
     };
-  }, [current, previous, next, load, reciter]);
+  }, [current, previous, next, load, reciter, speaker]);
 
   const shared = useMemo(
     () => ({ current, playing, toggle, playOnly, only: alone ? current : null, playSurah, reciter, setReciter, close }),
     [current, playing, toggle, playOnly, alone, playSurah, reciter, setReciter, close],
   );
 
+  /** The Arabic of an ayah, once its meaning was heard. */
+  const nowArabic = () => mode === "both" && part === "meaning" && !!current && (load(current, reciter, true, alone, "arabic"), true);
+
   const ended = () => {
+    if (nowArabic()) return;
     if (current) markRead([current]);
-    if (repeat && audio.current) {
+    if (repeat && current && mode === "both") load(current, reciter, true, alone);
+    else if (repeat && audio.current) {
       audio.current.currentTime = 0;
       audio.current.play().catch(() => {});
     } else if (next && !alone) load(next, reciter);
@@ -211,6 +243,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         onPause={() => setPlaying(false)}
         onEnded={ended}
         onError={() => {
+          // Without its meaning, an ayah is still recited.
+          if (nowArabic()) return;
           setFailed(true);
           setPlaying(false);
         }}
@@ -233,7 +267,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
                 {SURAHS[+current.split(":")[0] - 1].name} {current}
               </Link>
               <span className="truncate text-[12px] text-[var(--muted)]" role={failed ? "alert" : undefined}>
-                {failed ? "This recitation could not be loaded." : reciter.name}
+                {failed ? (part === "meaning" ? "This recording could not be loaded." : "This recitation could not be loaded.") : speaker}
               </span>
             </p>
             <div className="player-seek">
@@ -248,13 +282,24 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
                   if (audio.current) audio.current.currentTime = +e.target.value;
                 }}
               />
-              {clock(time.at)} / {clock(time.of)}
+              <span>{clock(time.at)} / {clock(time.of)}</span>
             </div>
           </div>
           <div className="flex items-center">
+            {spoken && (
+              <button
+                type="button"
+                className="chip voices"
+                aria-label={`Heard: ${modeName(mode, tongue.english)}`}
+                title={`Heard: ${modeName(mode, tongue.english)}`}
+                onClick={() => setVoices(after(mode))}
+              >
+                {shortMode(mode, tongue.code)}
+              </button>
+            )}
             <button
               type="button"
-              className="icon-btn text-[12px] font-bold tabular-nums max-sm:hidden"
+              className="icon-btn text-[12px] font-bold tabular-nums"
               aria-label={`Speed: ${speed}x`}
               title="Speed"
               onClick={() => setSpeed(SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length])}

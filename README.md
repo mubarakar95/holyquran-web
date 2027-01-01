@@ -10,7 +10,7 @@ A website for reading, hearing and memorising the Quran, with translations in 25
 
 - **Read** any of the 114 surahs ayah by ayah, with its meaning in any of 25 languages. A first visit starts in the language of the browser.
 - **Open the mushaf**, all 604 pages in the 15-line layout of the Madinah print, with pages that turn.
-- **Listen** to 10 reciters, with repeat and playback speed. The mushaf also has Malayalam audio.
+- **Listen** to 10 reciters, with repeat and playback speed, and to the meaning read aloud in 9 languages, by itself or with the Arabic.
 - **Recite, and have each word checked.** A speech model runs in the browser, follows the voice across the page and marks words that were left out, added or changed. It can hide the text until it is recited. No sound leaves the device.
 - **Learn the words** with flash cards and quizzes, by surah, juz or page.
 - **Learn by heart** with a plan for a surah, a juz or the whole Quran: new lessons each day, what you hold brought back before it fades, and a check of every word you recite from memory.

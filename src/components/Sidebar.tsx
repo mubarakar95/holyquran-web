@@ -5,6 +5,7 @@ import { TOTAL_PAGES, JUZ_DATA, Reciter, RECITERS } from "@/lib/types";
 import DownloadManager from "@/components/DownloadManager";
 import AuraCard from "@/components/glass/AuraCard";
 import LanguageField from "@/components/site/LanguageField";
+import VoicesField from "@/components/site/VoicesField";
 import Qalam, { type QalamName } from "@/components/glass/Qalam";
 import { Bead, IconButton, IconTile, LitButton, Segments, Spinner, SwitchRow, TINTS } from "@/components/glass/kit";
 
@@ -288,6 +289,11 @@ export default function Sidebar({
                   value={theme}
                   onChange={(t) => onThemeChange?.(t)}
                 />
+              </section>
+
+              <section className="card space-y-3 p-3.5">
+                <Heading icon="headphones" text="What is heard" />
+                <VoicesField />
               </section>
 
               <section className="card space-y-3 p-3.5">

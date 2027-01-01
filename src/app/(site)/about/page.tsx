@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Sky from "@/components/glass/Sky";
 import { SITE_DESCRIPTION, SITE_NAME } from "@/lib/site";
 import { LANGUAGES } from "@/lib/languages";
+import { SPOKEN } from "@/lib/recordings";
 import { EDITIONS } from "@/lib/translations";
 import { RECITERS } from "@/lib/types";
 
@@ -22,6 +23,9 @@ const FACES = [
   ["Saud Ash-Shuraim", "Vice President’s Secretariat of India", "GODL-India", "The IMAM of Holy Mosque in Makka Al Mukarramah, Saudi Arabia, Sheikh Dr. Saud Bin Ibrahem Al Shuraim meeting the Vice President, Shri Mohd. Hamid Ansari, in New Delhi on March 03, 2012 (cropped).jpg"],
   ["Abdullah Al-Matrood", "author not known", "CC BY-SA 4.0", "Abdullah Al Matroud.jpg"],
 ] as const;
+
+const ENGLISH_NAMES: Record<string, string> = { en: "English", ml: "Malayalam", ...Object.fromEntries(LANGUAGES.map((l) => [l.code, l.english])) };
+const spokenIn = Object.entries(SPOKEN).map(([code, { reader }]) => ({ language: ENGLISH_NAMES[code], reader }));
 
 export default function AboutPage() {
   return (
@@ -56,8 +60,17 @@ export default function AboutPage() {
         {RECITERS.map((r) => <li key={r.id}>{r.name}</li>)}
       </ul>
       <p>
-        The Arabic recordings are streamed from the Islamic Network, <a href="https://quran.com">Quran.com</a> and <a href="https://everyayah.com">EveryAyah</a>. The Malayalam ones, in the mushaf,
-        are from <a href="https://lalithasaram.net">Lalithasaram</a>.
+        The Arabic recordings are streamed from the Islamic Network, <a href="https://quran.com">Quran.com</a> and <a href="https://everyayah.com">EveryAyah</a>.
+      </p>
+      <p>
+        The meaning can be heard in {spokenIn.length} languages, each ayah before its recitation or by itself. The recordings are those of other readers, and some may follow another
+        translation than the one that is shown:
+      </p>
+      <ul>
+        {spokenIn.map(({ language, reader }) => <li key={language}>{language}: {reader}</li>)}
+      </ul>
+      <p>
+        The Malayalam is from <a href="https://lalithasaram.net">Lalithasaram</a>, and the others from the Islamic Network.
       </p>
 
       <p>Photographs of the reciters, each cut to a square, are from <a href="https://commons.wikimedia.org">Wikimedia Commons</a>:</p>
