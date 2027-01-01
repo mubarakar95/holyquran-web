@@ -700,14 +700,13 @@ button.row:disabled {
   max-width: 720px;
   padding: 6px 8px 0;
   color: var(--muted);
-  direction: ltr;
   font-size: var(--ml-font-size, 0.8125rem);
   line-height: 1.7;
-  text-align: left;
+  text-align: start;
 }
 .verse-block-verse-num {
   display: inline-block;
-  margin-right: 8px;
+  margin-inline-end: 8px;
   color: var(--accent);
   font-size: 12px;
   font-weight: 700;
@@ -719,10 +718,9 @@ button.row:disabled {
   max-height: 80dvh;
 }
 .ayah-sheet-translation {
-  direction: ltr;
   font-size: 15px;
   line-height: 1.85;
-  text-align: left;
+  text-align: start;
 }
 .phrase {
   display: inline-block;
@@ -746,7 +744,6 @@ button.row:disabled {
 }
 .ayah-sheet-ml {
   flex: 1;
-  direction: ltr;
   color: var(--muted);
   font-size: 14px;
   line-height: 1.45;
@@ -848,10 +845,9 @@ button.row:disabled {
 }
 .swipe-full-translation {
   padding: 16px 18px 12px;
-  direction: ltr;
   font-size: 15px;
   line-height: 1.8;
-  text-align: left;
+  text-align: start;
 }
 .swipe-word-row {
   position: relative;

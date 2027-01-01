@@ -6,12 +6,12 @@ import { IconButton, Segments, SwitchRow, TINTS } from "@/components/glass/kit";
 import Qalam from "@/components/glass/Qalam";
 import { useTheme } from "@/components/glass/useTheme";
 import { auraStyle } from "@/lib/aura";
-import { LANGUAGES } from "@/lib/languages";
 import { ARABIC_SIZES, MEANING_SIZES } from "@/lib/prefs";
 import { setPrefs, usePrefs } from "@/lib/reading";
 import { wearTheme } from "@/lib/theme";
 import { EDITIONS } from "@/lib/translations";
 import { RECITERS } from "@/lib/types";
+import LanguageField from "./LanguageField";
 import { usePlayer } from "./Player";
 
 /** A button that opens the settings for reading on the site. */
@@ -55,19 +55,15 @@ function Sheet({ onClose }: { onClose: () => void }) {
             value={theme}
             onChange={wearTheme}
           />
+          <section className="card space-y-3 p-3.5">
+            <h3 className="flex items-center gap-2 text-[14px] font-semibold"><Qalam name="translate" size={18} />Language</h3>
+            <LanguageField />
+          </section>
           <div className="card overflow-hidden">
             <SwitchRow icon="translate" tint={TINTS.older} label="English" note={EDITIONS.en.by} checked={prefs.en} onChange={() => setPrefs({ en: !prefs.en })} />
             <SwitchRow icon="translate" tint={TINTS.fresh} label="Malayalam" note={EDITIONS.ml.by} checked={prefs.ml} onChange={() => setPrefs({ ml: !prefs.ml })} />
             <SwitchRow icon="text" tint={TINTS.plum} label="Arabic only" note="Ayahs run on, without translations" checked={prefs.flow} onChange={() => setPrefs({ flow: !prefs.flow })} />
           </div>
-          <label className="field">
-            <Qalam name="translate" size={19} />
-            <select aria-label="Another language" value={prefs.other} onChange={(e) => setPrefs({ other: e.target.value })}>
-              <option value="">Add another language</option>
-              {LANGUAGES.map((l) => <option key={l.code} value={l.code}>{l.name} ({l.english}), {l.by}</option>)}
-            </select>
-            <Qalam name="chevronDown" size={18} />
-          </label>
           <div className="card space-y-1 p-3.5">
             <Size name="Arabic size" value={prefs.arabic} range={ARABIC_SIZES} onChange={(arabic) => setPrefs({ arabic })} />
             <Size name="Translation size" value={prefs.meaning} range={MEANING_SIZES} onChange={(meaning) => setPrefs({ meaning })} />

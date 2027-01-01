@@ -13,6 +13,7 @@ import { markRead } from "@/lib/record";
 import { inSurahHref } from "@/lib/search";
 import { globalAyah, SURAHS } from "@/lib/surahs";
 import { RECITERS, type Reciter } from "@/lib/types";
+import { beforeWord, hush } from "@/lib/word-audio";
 
 const SPEEDS = [1, 1.25, 1.5, 2, 0.75];
 
@@ -22,6 +23,10 @@ interface Player {
   playing: boolean;
   /** Plays an ayah and those after it on the page, or pauses it if it is playing. */
   toggle: (key: string) => void;
+  /** Recites an ayah and nothing after it, or pauses it. */
+  playOnly: (key: string) => void;
+  /** The ayah that is recited by itself, if it is. */
+  only: string | null;
   /** Recites a whole surah, whatever is on the page. */
   playSurah: (surah: number) => void;
   reciter: Reciter;
@@ -49,6 +54,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const [queue, setQueue] = useState<string[]>([]);
   const [current, setCurrent] = useState<string | null>(null);
   const [playing, setPlaying] = useState(false);
+  const [alone, setAlone] = useState(false);
   const [failed, setFailed] = useState(false);
   const [repeat, setRepeat] = useState(false);
   const [speed, setSpeed] = useState(1);
@@ -64,12 +70,13 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     } catch {}
   }, []);
 
-  const load = useCallback((key: string, by: Reciter, start = true) => {
+  const load = useCallback((key: string, by: Reciter, start = true, only = false) => {
     const el = audio.current;
     if (!el) return;
     setFailed(false);
     setTime({ at: 0, of: 0 });
     setCurrent(key);
+    setAlone(only);
     keepLastRead(key);
     el.src = urlOf(key, by);
     // Asked for at once, while the press that began it still counts.
@@ -80,7 +87,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     (key: string) => {
       const el = audio.current;
       if (!el) return;
-      if (key === current && !failed) {
+      // One that was recited alone and has ended begins again, and runs on.
+      if (key === current && !failed && !(alone && el.ended)) {
         if (el.paused) el.play().catch(() => {});
         else el.pause();
         return;
@@ -88,8 +96,22 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       setQueue([...document.querySelectorAll<HTMLElement>("[data-ayah]")].map((e) => e.dataset.ayah!));
       load(key, reciter);
     },
-    [current, failed, load, reciter],
+    [current, alone, failed, load, reciter],
   );
+
+  const playOnly = useCallback(
+    (key: string) => {
+      const el = audio.current;
+      if (!el) return;
+      if (key === current && alone && !failed && !el.ended) return toggle(key);
+      setQueue([...document.querySelectorAll<HTMLElement>("[data-ayah]")].map((e) => e.dataset.ayah!));
+      load(key, reciter, true, true);
+    },
+    [current, alone, failed, load, reciter, toggle],
+  );
+
+  // A word that is said by itself is heard by itself.
+  useEffect(() => beforeWord(() => audio.current?.pause()), []);
 
   const playSurah = useCallback(
     (surah: number) => {
@@ -107,9 +129,9 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       try {
         localStorage.setItem("quran-reciter", id);
       } catch {}
-      if (current) load(current, next, !audio.current?.paused);
+      if (current) load(current, next, !audio.current?.paused, alone);
     },
-    [current, load],
+    [current, alone, load],
   );
 
   const place = current ? queue.indexOf(current) : -1;
@@ -127,12 +149,12 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
   // The ayah after is fetched ahead, so that the recitation runs on.
   useEffect(() => {
-    if (!playing || !next) return;
+    if (!playing || !next || alone) return;
     const ahead = new Audio();
     ahead.preload = "auto";
     ahead.src = urlOf(next, reciter);
     return () => ahead.removeAttribute("src");
-  }, [playing, next, reciter]);
+  }, [playing, next, alone, reciter]);
 
   // Follows the recitation down the page.
   useEffect(() => {
@@ -163,8 +185,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   }, [current, previous, next, load, reciter]);
 
   const shared = useMemo(
-    () => ({ current, playing, toggle, playSurah, reciter, setReciter, close }),
-    [current, playing, toggle, playSurah, reciter, setReciter, close],
+    () => ({ current, playing, toggle, playOnly, only: alone ? current : null, playSurah, reciter, setReciter, close }),
+    [current, playing, toggle, playOnly, alone, playSurah, reciter, setReciter, close],
   );
 
   const ended = () => {
@@ -172,7 +194,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     if (repeat && audio.current) {
       audio.current.currentTime = 0;
       audio.current.play().catch(() => {});
-    } else if (next) load(next, reciter);
+    } else if (next && !alone) load(next, reciter);
     else setPlaying(false);
   };
 
@@ -182,7 +204,10 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       <audio
         ref={audio}
         preload="auto"
-        onPlay={() => setPlaying(true)}
+        onPlay={() => {
+          hush();
+          setPlaying(true);
+        }}
         onPause={() => setPlaying(false)}
         onEnded={ended}
         onError={() => {

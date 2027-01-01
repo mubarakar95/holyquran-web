@@ -8,7 +8,7 @@ import MushafPage from "@/components/MushafPage";
 import AudioPlayer from "@/components/AudioPlayer";
 import Sidebar from "@/components/Sidebar";
 import { Reciter, RECITERS, TOTAL_PAGES, HighlightWord, AudioMode, RepeatMode } from "@/lib/types";
-import { fetchPage, fetchTranslationPage } from "@/lib/quran-api";
+import { fetchPage } from "@/lib/quran-api";
 import { preloadNeighborPages } from "@/lib/qcf4";
 import { PageData as ApiPageData } from "@/lib/types";
 import ErrorBoundary from "@/components/ErrorBoundary";
@@ -34,6 +34,8 @@ import { connect, openingAt, pageIn, setWhole, showOpening, useOpening, useWhole
 import { markRead } from "@/lib/record";
 import { SURAHS } from "@/lib/surahs";
 import { THEMES } from "@/lib/theme";
+import { isChosen, pageOf, useTongue } from "@/lib/tongue";
+import { sayWords, useSaid } from "@/lib/word-audio";
 
 const THEME_NAMES: Record<Theme, string> = { light: "Light", creme: "Parchment", dark: "Dark" };
 
@@ -57,8 +59,9 @@ export default function Reader() {
   const [highlightWord, setHighlightWord] = useState<HighlightWord | null>(null);
   const [showTranslation, setShowTranslation] = useState(false);
   const [showWordByWord, setShowWordByWord] = useState(false);
-  const [translations, setTranslations] = useState<Record<number, Map<string, string>>>({});
-  const translationMap = translations[currentPage] ?? null;
+  const tongue = useTongue();
+  const [translations, setTranslations] = useState<Record<string, Map<string, string>>>({});
+  const translationMap = translations[`${tongue.code} ${currentPage}`] ?? null;
   const [audioMode, setAudioMode] = useState<AudioMode>("arabic");
   // The server knows neither the screen nor what was saved: both are read once the page is up.
   const [twoPageMode, setTwoPageMode] = useState(false);
@@ -72,7 +75,7 @@ export default function Reader() {
   const [playerArabicPlaybackRate, setPlayerArabicPlaybackRate] = useState(1);
   const [playerMalayalamPlaybackRate, setPlayerMalayalamPlaybackRate] = useState(1);
   const [playerRepeatMode, setPlayerRepeatMode] = useState<RepeatMode>("none");
-  const [playMalayalamRequest, setPlayMalayalamRequest] = useState<{ verseKey: string; mode?: AudioMode; timestamp: number } | null>(null);
+  const [playMalayalamRequest, setPlayMalayalamRequest] = useState<{ verseKey: string; mode?: AudioMode; only?: boolean; timestamp: number } | null>(null);
   const [activeAyahSheetKey, setActiveAyahSheetKey] = useState<string | null>(null);
   const [hoverDelay, setHoverDelay] = useState(80);
   const [hoverFontSize, setHoverFontSize] = useState(18);
@@ -112,6 +115,13 @@ export default function Reader() {
   const handleOpenAyahSheet = useCallback((verseKey: string) => {
     setActiveAyahSheetKey(verseKey);
   }, []);
+
+  // With another language chosen, the Malayalam recording makes way for the recitation.
+  const voiced = useRef(tongue.code);
+  useEffect(() => {
+    if (voiced.current === "ml" && tongue.code !== "ml") setAudioMode("arabic");
+    voiced.current = tongue.code;
+  }, [tongue.code]);
 
   const handlePlayAyah = useCallback((verseKey: string, mode: AudioMode) => {
     setAudioMode(mode);
@@ -228,7 +238,7 @@ export default function Reader() {
           const isOffline = typeof navigator !== "undefined" && !navigator.onLine;
           setError(isOffline
             ? "Offline — this page hasn't been downloaded yet. Open Menu → Settings → Downloads to download pages for offline use."
-            : "പേജ് ലോഡ് ചെയ്യാൻ കഴിഞ്ഞില്ല");
+            : "This page could not be loaded. Check your connection and try again.");
           setPageData(null);
           setLoading(false);
         }
@@ -256,16 +266,18 @@ export default function Reader() {
 
   // For every page the book keeps ready, as they show while one turns.
   useEffect(() => {
+    if (!isChosen(tongue)) return;
     let cancelled = false;
     for (let page = Math.max(1, currentPage - 4); page <= Math.min(TOTAL_PAGES, currentPage + 5); page++) {
-      fetchTranslationPage(page)
+      const name = `${tongue.code} ${page}`;
+      pageOf(tongue, page)
         .then((map) => {
-          if (!cancelled) setTranslations((all) => (all[page] === map ? all : { ...all, [page]: map }));
+          if (!cancelled) setTranslations((all) => (all[name] === map ? all : { ...all, [name]: map }));
         })
         .catch(() => {});
     }
     return () => { cancelled = true; };
-  }, [currentPage]);
+  }, [currentPage, tongue]);
 
   useEffect(() => {
     if (!savedTheme) return;
@@ -525,6 +537,24 @@ export default function Reader() {
     setHighlightVerseKey((prev) => (prev === key ? null : key));
   }, []);
 
+  // While a recitation is checked, nothing else is to be heard.
+  const checks = useRef(false);
+  useEffect(() => void (checks.current = !!take), [take]);
+  const handlePlayOnly = useCallback((key: string) => {
+    if (checks.current) return handleVerseClick(key);
+    setPlayMalayalamRequest({ verseKey: key, only: true, timestamp: Date.now() });
+  }, [handleVerseClick]);
+  const handleSayWords = useCallback((key: string, positions: number[]) => {
+    if (!checks.current) sayWords(key, positions);
+  }, []);
+  // A word that is said alone is lit as one that is recited.
+  const said = useSaid();
+  const litWord = useMemo<HighlightWord | null>(() => {
+    if (!said) return highlightWord;
+    const [s, a, w] = said.split(":");
+    return { verseKey: `${s}:${a}`, wordIndex: +w - 1, wordIndices: [+w - 1] };
+  }, [said, highlightWord]);
+
   const renderMushafPage = useCallback(
     (pageNum: number, isSingle: boolean = !effectiveTwoPageMode) => (
       <MushafPage
@@ -532,13 +562,15 @@ export default function Reader() {
         currentPage={pageNum}
         isSinglePage={isSingle}
         highlightVerseKey={highlightVerseKey}
-        highlightWord={highlightWord}
+        highlightWord={litWord}
         onVerseClick={handleVerseClick}
         showTranslation={showTranslation}
-        translationMap={translations[pageNum] ?? null}
+        translationMap={translations[`${tongue.code} ${pageNum}`] ?? null}
         showWordByWord={showWordByWord}
         onOpenAyahSheet={handleOpenAyahSheet}
         onPlayAyah={handlePlayAyah}
+        onPlayOnly={handlePlayOnly}
+        onSayWords={handleSayWords}
         activeAyahSheetKey={activeAyahSheetKey}
         onAyahSheetChange={setActiveAyahSheetKey}
         hoverDelay={hoverDelay}
@@ -548,7 +580,10 @@ export default function Reader() {
     [
       effectiveTwoPageMode,
       highlightVerseKey,
-      highlightWord,
+      litWord,
+      tongue,
+      handlePlayOnly,
+      handleSayWords,
       handleVerseClick,
       showTranslation,
       translations,
@@ -579,6 +614,9 @@ export default function Reader() {
         </div>
         <p lang="ar" className="arabic px-3 text-[34px] leading-[1.25] max-sm:hidden">{surah.arabic}</p>
         <PageSide page={currentPage} />
+        <button type="button" className="icon-btn" aria-haspopup="dialog" aria-label={`Language: ${tongue.english}`} title={`Language: ${tongue.english}`} onClick={openSettings}>
+          <Qalam name="globe" size={21} nuqta="var(--mid)" />
+        </button>
         <button
           type="button"
           onClick={() => setTheme(THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length])}
@@ -608,8 +646,9 @@ export default function Reader() {
               currentAyahIndex={currentAyahIndex}
               onAyahIndexChange={setCurrentAyahIndex}
               translationMap={translationMap}
-              highlightVerseKey={highlightVerseKey}
-              highlightWord={highlightWord}
+              highlightVerseKey={litWord?.verseKey ?? highlightVerseKey}
+              highlightWord={litWord}
+              onSay={handleSayWords}
             />
           </div>
           {!showSwipeWBW && (
@@ -638,6 +677,7 @@ export default function Reader() {
                   onPick={handleVerseClick}
                   onPlay={handlePlayAyah}
                   onOpen={handleOpenAyahSheet}
+                  onOnly={handlePlayOnly}
                 />
               )}
             </div>
@@ -694,6 +734,7 @@ export default function Reader() {
           onVerseChange={handleVerseChange}
           onWordHighlight={(word) => setHighlightWord(word)}
           audioMode={audioMode}
+          malayalam={tongue.code === "ml"}
           onAudioModeChange={setAudioMode}
           highlightVerseKey={highlightVerseKey}
           currentPage={currentPage}

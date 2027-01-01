@@ -1,8 +1,8 @@
 import Link from "next/link";
 import type { Ayah } from "@/lib/quran";
 import { surahHref } from "@/lib/search";
-import { toArabicDigits } from "@/lib/types";
 import AyahActions from "./AyahActions";
+import AyahNumber from "./AyahNumber";
 import { InLanguage } from "./InLanguage";
 
 /** An ayah with its translations. Which of them show is up to the reader, in site.css. */
@@ -16,7 +16,7 @@ export default function AyahRow({ ayah }: { ayah: Ayah }) {
         <AyahActions ayah={ayah.key} page={ayah.page} />
       </header>
       <p lang="ar" className="arabic ayah-arabic">
-        <span data-copy>{ayah.arabic}</span> <span className="ayah-end">{`\u06dd${toArabicDigits(ayah.number)}`}</span>{" "}
+        <span data-copy>{ayah.arabic}</span> <AyahNumber ayah={ayah.key} />{" "}
       </p>
       <div className="ayah-meanings">
         <p lang="en" data-copy className="ayah-meaning in-en">{ayah.en}</p>

@@ -2,6 +2,8 @@ export interface WordGroup {
   arabicWords: string[];
   meaning: string | null;
   wordIndices: number[];
+  /** Which words of the ayah they are, from 1, without the signs that stand alone. */
+  places: number[];
 }
 
 // Quranic pause/annotation marks (ۣۖۗۘۙۚۛۜ۟۠ۡۢۤۥۦۧۨ۩۪ۭ۫۬)
@@ -21,7 +23,7 @@ export function groupAyahWords(arabicText: string, meanings: string[]): WordGrou
         groups[groups.length - 1].arabicWords.push(token);
         groups[groups.length - 1].wordIndices.push(tokenIdx);
       } else {
-        groups.push({ arabicWords: [token], meaning: null, wordIndices: [tokenIdx] });
+        groups.push({ arabicWords: [token], meaning: null, wordIndices: [tokenIdx], places: [] });
       }
       return;
     }
@@ -30,13 +32,14 @@ export function groupAyahWords(arabicText: string, meanings: string[]): WordGrou
     meaningIdx++;
 
     if (meaning) {
-      groups.push({ arabicWords: [token], meaning, wordIndices: [tokenIdx] });
+      groups.push({ arabicWords: [token], meaning, wordIndices: [tokenIdx], places: [meaningIdx] });
     } else {
       if (groups.length > 0) {
         groups[groups.length - 1].arabicWords.push(token);
         groups[groups.length - 1].wordIndices.push(tokenIdx);
+        groups[groups.length - 1].places.push(meaningIdx);
       } else {
-        groups.push({ arabicWords: [token], meaning: null, wordIndices: [tokenIdx] });
+        groups.push({ arabicWords: [token], meaning: null, wordIndices: [tokenIdx], places: [meaningIdx] });
       }
     }
   });

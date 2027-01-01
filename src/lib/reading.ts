@@ -63,6 +63,7 @@ export function setPrefs(change: Partial<Prefs>) {
   prefs.write(next);
   wear(next);
 }
+export const prefsNow = (): Prefs => ({ ...PREFS, ...prefs.read() });
 export const usePrefs = (): Prefs => ({ ...PREFS, ...prefs.use() });
 
 export const useBookmarks = bookmarks.use;

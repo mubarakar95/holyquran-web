@@ -5,8 +5,7 @@ import { createPortal } from "react-dom";
 import { PageLine, loadPageFont, fetchPageData, getCachedPageData, isFontLoaded, SURAH_NAMES, getVocalizedSurahTitle } from "@/lib/qcf4";
 import { HighlightWord, JUZ_DATA, toArabicDigits, AudioMode } from "@/lib/types";
 import { surahOfPage } from "@/lib/pages";
-import { fetchMalayalamWBW } from "@/lib/malayalam-wbw";
-import { fetchTranslationPage } from "@/lib/quran-api";
+import { pageOf, useTongue, useWords, wordsOf } from "@/lib/tongue";
 import { fetchAyahAlignment, fetchPageAlignments, subscribeAlignments, PhraseAlignment } from "@/lib/ar-ml-alignments";
 import MadaniFrame from "@/components/MadaniFrame";
 import MadaniAyahMarker from "@/components/MadaniAyahMarker";
@@ -26,6 +25,10 @@ interface MushafPageProps {
   showWordByWord?: boolean;
   onOpenAyahSheet?: (verseKey: string) => void;
   onPlayAyah?: (verseKey: string, mode: AudioMode) => void;
+  /** Recites an ayah, and nothing after it. */
+  onPlayOnly?: (verseKey: string) => void;
+  /** Says these words of an ayah alone, by their places in it, from 1. */
+  onSayWords?: (verseKey: string, positions: number[]) => void;
   isSinglePage?: boolean;
   activeAyahSheetKey?: string | null;
   onAyahSheetChange?: (verseKey: string | null) => void;
@@ -204,6 +207,8 @@ function MushafPageInner({
   showWordByWord = false,
   onOpenAyahSheet,
   onPlayAyah,
+  onPlayOnly,
+  onSayWords,
   isSinglePage = false,
   activeAyahSheetKey,
   onAyahSheetChange,
@@ -244,7 +249,9 @@ function MushafPageInner({
     return true;
   });
   const [error, setError] = useState<string | null>(null);
-  const [wbwData, setWbwData] = useState<Record<string, string[]> | null>(null);
+  const tongue = useTongue();
+  const meant = wordsOf(tongue);
+  const wbwData = useWords(tongue, currentPage);
   const [dataLoadingSlow, setDataLoadingSlow] = useState(false);
   const [localAyahSheet, setLocalAyahSheet] = useState<{ verseKey: string } | null>(null);
 
@@ -314,6 +321,8 @@ function MushafPageInner({
       verseKey?: string | null
     ) => {
       e.stopPropagation();
+      const place = e.currentTarget.dataset.word?.split(":");
+      if (place && verseKey) onSayWords?.(verseKey, [Number(place[2])]);
       if (!meaning) return;
 
       // If already open on this exact word, toggle it off
@@ -352,7 +361,7 @@ function MushafPageInner({
         isBelow,
       });
     },
-    [hoveredWordCodes, dismissTooltip, flatWords, wbwData, wordByWordMap, showWordByWord]
+    [hoveredWordCodes, dismissTooltip, flatWords, wbwData, wordByWordMap, showWordByWord, onSayWords]
   );
 
   const handleWordMouseEnter = useCallback(
@@ -470,6 +479,7 @@ function MushafPageInner({
   }, [dismissTooltip]);
 
   const [sheetTranslationMap, setSheetTranslationMap] = useState<Map<string, string> | null>(null);
+  useEffect(() => setSheetTranslationMap(null), [tongue]);
   const [ayahAlignments, setAyahAlignments] = useState<Record<string, PhraseAlignment[]>>({});
   const [sheetSelectedPositions, setSheetSelectedPositions] = useState<Set<number> | null>(null);
 
@@ -553,7 +563,7 @@ function MushafPageInner({
     if (translationMap?.get(vk) || sheetTranslationMap?.get(vk)) return;
 
     let cancelled = false;
-    fetchTranslationPage(currentPage)
+    pageOf(tongue, currentPage)
       .then((map) => {
         if (!cancelled) setSheetTranslationMap(map);
       })
@@ -562,7 +572,7 @@ function MushafPageInner({
     return () => {
       cancelled = true;
     };
-  }, [currentSheetVk, currentPage, translationMap, sheetTranslationMap]);
+  }, [currentSheetVk, currentPage, translationMap, sheetTranslationMap, tongue]);
 
 
   useEffect(() => {
@@ -627,17 +637,6 @@ function MushafPageInner({
       clearTimeout(slowTimer);
     };
   }, [currentPage]);
-
-  useEffect(() => {
-    if (wbwData) return;
-    let cancelled = false;
-    fetchMalayalamWBW()
-      .then((data) => {
-        if (!cancelled) setWbwData(data);
-      })
-      .catch(() => {});
-    return () => { cancelled = true; };
-  }, [wbwData]);
 
   const highlightedWordCodes = useMemo(() => {
     if (!highlightWord || lines.length === 0) return null;
@@ -733,7 +732,7 @@ function MushafPageInner({
         }}
       >
         <div className="word-hover-tooltip-content glass">
-          <div className="word-hover-tooltip-ml" style={{ fontSize: `${hoverFontSize}px` }}>
+          <div className="word-hover-tooltip-ml" lang={meant.code} dir={meant.rtl ? "rtl" : "ltr"} style={{ fontSize: `${hoverFontSize}px` }}>
             {hoverTooltip.meaning}
           </div>
           {hoverTooltip.arabic && (
@@ -776,7 +775,7 @@ function MushafPageInner({
                           char={w.char}
                           verseKey={w.verse_key}
                           highlighted={isHighlighted}
-                          onClick={() => w.verse_key && onVerseClick?.(w.verse_key)}
+                          onClick={(e) => (e.stopPropagation(), w.verse_key && onPlayOnly?.(w.verse_key))}
                         />
                       );
                     }
@@ -821,8 +820,8 @@ function MushafPageInner({
                   })}
                 </div>
                 {translation && (
-                  <div className="verse-block-translation" dir="ltr">
-                    <span className="verse-block-verse-num">{vk.replace(":", ":")}</span>
+                  <div className="verse-block-translation" lang={tongue.code} dir={tongue.rtl ? "rtl" : "ltr"}>
+                    <button type="button" className="verse-block-verse-num" title={`Recite ${vk} only`} aria-label={`Recite ${vk} only`} onClick={(e) => (e.stopPropagation(), onPlayOnly?.(vk))}>{vk}</button>
                     {translation}
                   </div>
                 )}
@@ -875,7 +874,7 @@ function MushafPageInner({
                 <Qalam name="play" size={16} nuqta="var(--amber)" />
                 العربية
               </button>
-              <button
+              {tongue.code === "ml" && <button
                 type="button"
                 className="chip"
                 onClick={() => onPlayAyah ? onPlayAyah(vk, "malayalam") : onOpenAyahSheet?.(vk)}
@@ -883,12 +882,14 @@ function MushafPageInner({
               >
                 <Qalam name="play" size={16} nuqta="var(--blue)" />
                 മലയാളം
-              </button>
+              </button>}
               <IconButton icon="close" size={19} label="Close" onClick={closeAyahSheet} />
             </div>
             <div className="sheet-body space-y-2">
             {(() => {
               const effectiveAlignments: { phrase: string; arabicPositions: number[] }[] = (() => {
+                // Only the Malayalam goes along with the words closely enough to be lit with them.
+                if (tongue.code !== "ml") return [];
                 if (ayahAlignments[vk] && ayahAlignments[vk].length > 0) {
                   return ayahAlignments[vk];
                 }
@@ -929,7 +930,7 @@ function MushafPageInner({
               })();
 
               return translation ? (
-                <div className="card ayah-sheet-translation p-4" dir="ltr">
+                <div className="card ayah-sheet-translation p-4" lang={tongue.code} dir={tongue.rtl ? "rtl" : "ltr"}>
                   {effectiveAlignments.length > 0 ? (
                     effectiveAlignments.map((item, idx) => {
                       const positions = Array.isArray(item.arabicPositions) ? item.arabicPositions : [];
@@ -972,7 +973,7 @@ function MushafPageInner({
                   )}
                 </div>
               ) : (
-                <div className="card ayah-sheet-translation animate-pulse p-4 text-[var(--muted)]" dir="ltr">വിവർത്തനം ലഭ്യമാക്കുന്നു...</div>
+                <div className="card ayah-sheet-translation animate-pulse p-4 text-[var(--muted)]" dir="ltr">{tongue.code === "ml" ? "വിവർത്തനം ലഭ്യമാക്കുന്നു..." : "Loading the translation…"}</div>
               );
             })()}
             <div className="card p-1.5">
@@ -1002,6 +1003,7 @@ function MushafPageInner({
                     key={i}
                     onClick={() => {
                       if (wordPositions.length === 0) return;
+                      onSayWords?.(vk, wordPositions);
                       setSheetSelectedPositions((prev) => {
                         if (prev && wordPositions.every((pos) => prev.has(pos))) {
                           return null;
@@ -1010,9 +1012,9 @@ function MushafPageInner({
                       });
                     }}
                     className={`ayah-sheet-word-row ${rowActiveClass}`}
-                    title="Click to highlight corresponding Malayalam phrase"
+                    title="Hear it, and see where it is in the ayah"
                   >
-                    <span className="ayah-sheet-ml">{groupMl || ""}</span>
+                    <span className="ayah-sheet-ml" lang={meant.code} dir="auto">{groupMl || ""}</span>
                     <span className="ayah-sheet-arabic">
                       {[...g.words].reverse().map((gw, j) => (
                         <span key={j} style={{ fontFamily: `"${gw.font}", serif` }}>{gw.char}{j < g.words.length - 1 ? " " : ""}</span>
@@ -1126,7 +1128,7 @@ function MushafPageInner({
                               );
                             })}
                           </span>
-                          <span className="wbw-ml">{group.mlText}</span>
+                          <span className="wbw-ml" lang={meant.code} dir="auto">{group.mlText}</span>
                         </span>
                         );
                     }
@@ -1142,7 +1144,7 @@ function MushafPageInner({
                           char={w.char}
                           verseKey={w.verse_key}
                           highlighted={isVerseHighlighted}
-                          onClick={() => w.verse_key && onVerseClick?.(w.verse_key)}
+                          onClick={(e) => (e.stopPropagation(), w.verse_key && onPlayOnly?.(w.verse_key))}
                         />
                       );
                     }
@@ -1214,7 +1216,7 @@ function MushafPageInner({
                           char={word.char}
                           verseKey={word.verse_key}
                           highlighted={isVerseHighlighted}
-                          onClick={() => word.verse_key && onVerseClick?.(word.verse_key)}
+                          onClick={(e) => (e.stopPropagation(), word.verse_key && onPlayOnly?.(word.verse_key))}
                         />
                       );
                     }
@@ -1260,7 +1262,7 @@ function MushafPageInner({
                         onMouseLeave={handleWordMouseLeave}
                       >
                         {word.char}
-                        {mlText && <span className="wbw-ml">{mlText}</span>}
+                        {mlText && <span className="wbw-ml" lang={meant.code} dir="auto">{mlText}</span>}
                       </span>
                     );
                   })}
@@ -1295,7 +1297,7 @@ const MushafPage = React.memo(MushafPageInner, (prev, next) => {
     prev.hoverDelay === next.hoverDelay &&
     prev.hoverFontSize === next.hoverFontSize &&
     sameHighlight &&
-    (prev.showTranslation ? prev.translationMap === next.translationMap : true)
+    prev.translationMap === next.translationMap
   );
 });
 export default MushafPage;

@@ -10,6 +10,7 @@ import Qalam, { type QalamName } from "@/components/glass/Qalam";
 import WaveSeek from "@/components/glass/WaveSeek";
 import { IconButton, Spinner } from "@/components/glass/kit";
 import { SURAHS } from "@/lib/surahs";
+import { beforeWord, hush } from "@/lib/word-audio";
 
 function getArabicClauseTimings(
   verseKey: string,
@@ -93,7 +94,9 @@ interface AudioPlayerProps {
   onPlaybackRateChange?: (rate: number) => void;
   repeatMode?: RepeatMode;
   onRepeatModeChange?: (mode: RepeatMode) => void;
-  playRequest?: { verseKey: string; mode?: AudioMode; timestamp: number } | null;
+  playRequest?: { verseKey: string; mode?: AudioMode; only?: boolean; timestamp: number } | null;
+  /** Whether the Malayalam recording is offered. */
+  malayalam?: boolean;
 }
 
 
@@ -139,9 +142,13 @@ export default function AudioPlayer({
   repeatMode: repeatModeProp,
   onRepeatModeChange,
   playRequest,
+  malayalam = true,
 }: AudioPlayerProps) {
 
   const [isPlaying, setIsPlaying] = useState(false);
+  // An ayah is loaded. It stays so while it is paused, to go on from where it was.
+  const [open, setOpen] = useState(false);
+  if (isPlaying && !open) setOpen(true);
   const [currentAyahIndex, setCurrentAyahIndex] = useState(0);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
@@ -205,6 +212,11 @@ export default function AudioPlayer({
   const onVerseChangeRef = useRef(onVerseChange);
   const onWordHighlightRef = useRef(onWordHighlight);
   const stoppedRef = useRef(false);
+  const heldRef = useRef(false);
+  /** What comes after the short silence between two parts. */
+  const nextRef = useRef<(() => void) | null>(null);
+  /** The ayah that is recited by itself, if it is. */
+  const onlyRef = useRef<string | null>(null);
   const volumeRef = useRef(volume);
   const segmentsRef = useRef<Awaited<ReturnType<typeof fetchChapterSegments>>>([]);
   const mlSegmentsRef = useRef<import("@/lib/types").AyahSegments | null>(null);
@@ -386,6 +398,17 @@ export default function AudioPlayer({
     }
   }, []);
 
+  /** Goes on after a silence, or if it is paused by then, when it is played again. */
+  const later = useCallback((go: () => void, ms: number) => {
+    if (transitionTimerRef.current) clearTimeout(transitionTimerRef.current);
+    nextRef.current = go;
+    if (heldRef.current) return;
+    transitionTimerRef.current = setTimeout(() => {
+      nextRef.current = null;
+      go();
+    }, ms);
+  }, []);
+
   const advanceToNextAyah = useCallback(() => {
     if (stoppedRef.current) return;
     cancelAnimationFrame(rafRef.current);
@@ -403,6 +426,16 @@ export default function AudioPlayer({
       return;
     }
 
+    if (onlyRef.current) {
+      onlyRef.current = null;
+      setIsPlaying(false);
+      setOpen(false);
+      setCurrentTime(0);
+      setPlayingMalayalam(false);
+      onVerseChangeRef.current?.(null);
+      return;
+    }
+
     if (isLastAyah) {
       if (repeat === "page") {
         setCurrentAyahIndex(0);
@@ -413,6 +446,7 @@ export default function AudioPlayer({
         return;
       }
       setIsPlaying(false);
+      setOpen(false);
       setCurrentAyahIndex(0);
       setCurrentTime(0);
       setDuration(0);
@@ -450,8 +484,21 @@ export default function AudioPlayer({
   }, [cleanupAudio]);
 
   useEffect(() => {
-    if (!isPlaying || ayahs.length === 0) return;
-    if (currentAyahIndex >= ayahs.length) return;
+    if (!open || ayahs.length === 0) return;
+    // Something else was chosen while it was paused, or the page was turned under an ayah that is recited alone.
+    const here = ayahs[currentAyahIndex];
+    const left = onlyRef.current && (!here || `${here.surah.number}:${here.numberInSurah}` !== onlyRef.current);
+    if (!isPlayingRef.current || left) {
+      onlyRef.current = null;
+      setIsPlaying(false);
+      setOpen(false);
+      setCurrentTime(0);
+      setDuration(0);
+      return;
+    }
+    if (!here) return;
+    heldRef.current = false;
+    nextRef.current = null;
 
     if (audioRef.current) {
       cleanupAudio(audioRef.current);
@@ -525,12 +572,11 @@ export default function AudioPlayer({
       // Handlers to coordinate transitions between Malayalam translation and Arabic recitation
       function scheduleTransitionToAr(cIdx: number) {
         if (stoppedRef.current) return;
-        if (transitionTimerRef.current) clearTimeout(transitionTimerRef.current);
         mlAudio.pause();
         onWordHighlightRef.current?.(null);
 
         // Smooth pause (220ms) between Malayalam translation and Arabic recitation
-        transitionTimerRef.current = setTimeout(() => {
+        later(() => {
           if (stoppedRef.current) return;
           playArabicClause(cIdx);
         }, 220);
@@ -587,7 +633,6 @@ export default function AudioPlayer({
 
       function scheduleTransitionToNextClause(cIdx: number) {
         if (stoppedRef.current) return;
-        if (transitionTimerRef.current) clearTimeout(transitionTimerRef.current);
         arAudio.pause();
         onWordHighlightRef.current?.(null);
 
@@ -601,7 +646,7 @@ export default function AudioPlayer({
         }
 
         // Smooth pause (250ms) before starting next Malayalam clause
-        transitionTimerRef.current = setTimeout(() => {
+        later(() => {
           if (stoppedRef.current) return;
           playMalayalamClause(nextIdx);
         }, 250);
@@ -884,6 +929,7 @@ export default function AudioPlayer({
     const handleError = () => {
       cancelAnimationFrame(rafRef.current);
       setIsPlaying(false);
+      setOpen(false);
     };
 
     const handleTimeUpdate = () => {
@@ -927,14 +973,17 @@ export default function AudioPlayer({
       audio.load();
       audio.defaultPlaybackRate = currentModeRate;
       audio.playbackRate = currentModeRate;
+      if (heldRef.current) return;
       audio.play().then(() => {
         audio.defaultPlaybackRate = currentModeRate;
         audio.playbackRate = currentModeRate;
         cancelAnimationFrame(rafRef.current);
         rafRef.current = requestAnimationFrame(trackWordFn);
-      }).catch(() => {
-        if (audioRef.current === audio) {
+      }).catch((e: DOMException) => {
+        // Paused before it began, it only waits.
+        if (audioRef.current === audio && e.name !== "AbortError") {
           setIsPlaying(false);
+          setOpen(false);
         }
       });
     });
@@ -948,7 +997,29 @@ export default function AudioPlayer({
         audioRef.current = null;
       }
     };
-  }, [isPlaying, currentAyahIndex, ayahs, reciter.id, audioMode, playLoop, segmentedMode, cleanupAudio, advanceToNextAyah]);
+  }, [open, currentAyahIndex, ayahs, reciter.id, audioMode, playLoop, segmentedMode, cleanupAudio, advanceToNextAyah, later]);
+
+  // Pausing keeps the ayah where it is, and playing goes on from there.
+  useEffect(() => {
+    if (isPlaying) {
+      hush();
+      if (!heldRef.current) return;
+      heldRef.current = false;
+      if (nextRef.current) later(nextRef.current, 220);
+      else audioRef.current?.play().catch(() => {});
+      return;
+    }
+    if (!audioRef.current) return;
+    heldRef.current = true;
+    mlAudioRef.current?.pause();
+    arAudioRef.current?.pause();
+    audioRef.current.pause();
+    if (transitionTimerRef.current) clearTimeout(transitionTimerRef.current);
+    cancelAnimationFrame(rafRef.current);
+  }, [isPlaying, later]);
+
+  // A word that is said by itself is heard by itself.
+  useEffect(() => beforeWord(() => setIsPlaying(false)), []);
 
   useEffect(() => {
     if (audioRef.current) {
@@ -987,6 +1058,12 @@ export default function AudioPlayer({
       (a) => `${a.surah.number}:${a.numberInSurah}` === playRequest.verseKey
     );
     if (targetIdx !== -1) {
+      // Pressed again, an ayah that is recited alone pauses, and goes on.
+      if (playRequest.only && audioRef.current && onlyRef.current === playRequest.verseKey) {
+        setIsPlaying((p) => !p);
+        return;
+      }
+      onlyRef.current = playRequest.only ? playRequest.verseKey : null;
       if (playRequest.mode) {
         onAudioModeChange?.(playRequest.mode);
       }
@@ -1003,35 +1080,18 @@ export default function AudioPlayer({
   }, [playRequest, ayahs, audioMode, onAudioModeChange]);
 
   const togglePlay = useCallback(() => {
-    setIsPlaying((prev) => {
-      if (!prev) {
-        const hk = highlightVerseKeyRef.current;
-        if (hk) {
-          const idx = ayahsRef.current.findIndex(
-            (a) => `${a.surah.number}:${a.numberInSurah}` === hk
-          );
-          if (idx !== -1) setCurrentAyahIndex(idx);
-        }
-        if (audioModeRef.current === "both") {
-          if (audioRef.current && audioRef.current.src) {
-            audioRef.current.play().catch(() => {});
-            cancelAnimationFrame(rafRef.current);
-            rafRef.current = requestAnimationFrame(trackWordFn);
-            return true;
-          }
-          setPlayingMalayalam(true);
-        }
-        return true;
+    const hk = highlightVerseKeyRef.current;
+    if (!isPlayingRef.current && hk) {
+      // Another ayah that was lit meanwhile is played from its beginning.
+      const idx = ayahsRef.current.findIndex(
+        (a) => `${a.surah.number}:${a.numberInSurah}` === hk
+      );
+      if (idx !== -1 && idx !== currentAyahIndexRef.current) {
+        onlyRef.current = null;
+        setCurrentAyahIndex(idx);
       }
-      if (audioRef.current) {
-        audioRef.current.pause();
-        cancelAnimationFrame(rafRef.current);
-      }
-      if (mlAudioRef.current) mlAudioRef.current.pause();
-      if (arAudioRef.current) arAudioRef.current.pause();
-      if (transitionTimerRef.current) clearTimeout(transitionTimerRef.current);
-      return false;
-    });
+    }
+    setIsPlaying((prev) => !prev);
   }, []);
 
   const stop = useCallback(() => {
@@ -1049,7 +1109,10 @@ export default function AudioPlayer({
       audioRef.current = null;
     }
     cancelAnimationFrame(rafRef.current);
+    onlyRef.current = null;
+    onVerseChangeRef.current?.(null);
     setIsPlaying(false);
+    setOpen(false);
     setCurrentAyahIndex(0);
     setCurrentTime(0);
     setDuration(0);
@@ -1065,7 +1128,7 @@ export default function AudioPlayer({
 
   const skipAyah = useCallback(
     (direction: 1 | -1) => {
-      if (transitionTimerRef.current) clearTimeout(transitionTimerRef.current);
+      onlyRef.current = null;
       setPlayingMalayalam(audioModeRef.current === "both");
       setPlayLoop(0);
       currentClauseIndexRef.current = 0;
@@ -1084,6 +1147,7 @@ export default function AudioPlayer({
     if (audioModeRef.current !== mode) {
       onAudioModeChange?.(mode);
     }
+    onlyRef.current = null;
     setPlayingMalayalam(mode === "both");
     setPlayLoop(0);
     setCurrentAyahIndex((prev) => {
@@ -1269,7 +1333,7 @@ export default function AudioPlayer({
           />
         )}
 
-        <button
+        {(malayalam || audioMode !== "arabic") && <button
           type="button"
           onClick={() => {
             const idx = AUDIO_MODES.indexOf(audioMode);
@@ -1306,7 +1370,7 @@ export default function AudioPlayer({
           title={`Audio: ${MODE_NAMES[audioMode]}`}
         >
           {shortModeLabel(audioMode)}
-        </button>
+        </button>}
 
         {/* ── Segmented Mode toggle for Both (Ml+Ar) mode ── */}
         {audioMode === "both" && (

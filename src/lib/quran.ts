@@ -100,11 +100,11 @@ export async function getAyahs(surah: number, from = 1, to = SURAHS[surah - 1].a
 export const arabicOf = (surah: number, ayah: number) => text[surah - 1].verses[ayah - 1].text;
 
 /** Words and phrases with their meanings. Null where the two do not line up, rather than a wrong meaning. */
-export function getWords(surah: number, ayah: number): { arabic: string; ml: string | null }[] | null {
+export function getWords(surah: number, ayah: number): { arabic: string; ml: string | null; places: number[] }[] | null {
   const arabic = arabicOf(surah, ayah);
   const ml = meanings[`${surah}:${ayah}`];
   if (ml?.length !== arabic.split(/\s+/).filter(Boolean).length) return null;
-  return groupAyahWords(arabic, ml).map((g) => ({ arabic: g.arabicWords.join(" "), ml: g.meaning }));
+  return groupAyahWords(arabic, ml).map((g) => ({ arabic: g.arabicWords.join(" "), ml: g.meaning, places: g.places }));
 }
 
 // Some notes in the data are about how to show a pair rather than about its ayahs.

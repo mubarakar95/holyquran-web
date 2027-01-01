@@ -497,6 +497,27 @@ html.dark .site-footer {
   color: var(--accent);
   white-space: nowrap;
 }
+button.ayah-end {
+  padding: 0 0.12em;
+  border-radius: 0.3em;
+  line-height: inherit;
+  transition: background 0.2s;
+}
+button.ayah-end:is(:hover:enabled, [aria-pressed="true"]) {
+  background: color-mix(in srgb, var(--mid) 24%, transparent);
+}
+
+/* A word can be pressed and heard, see SayWords.tsx. */
+:is(.ayah-arabic [data-copy], .ayah-large[data-copy]) {
+  cursor: pointer;
+}
+:is(.ayah-arabic [data-copy], .ayah-large[data-copy])::highlight(word-near) {
+  color: var(--accent);
+}
+:is(.ayah-arabic [data-copy], .ayah-large[data-copy])::highlight(word-said) {
+  background-color: color-mix(in srgb, var(--amber) 34%, transparent);
+  color: var(--amber-ink);
+}
 .ayah-meaning {
   max-width: 68ch;
   margin-top: 10px;
@@ -586,10 +607,17 @@ html[data-flow="on"] .reading-ayahs :is(.ayah-head, .ayah-meanings) {
   gap: 8px;
 }
 .words > li {
-  padding: 4px 14px 10px;
   border-radius: 18px;
   background: var(--track);
   text-align: center;
+  transition: background 0.2s;
+}
+.words > li > button {
+  padding: 4px 14px 10px;
+  border-radius: inherit;
+}
+.words > li[data-said] {
+  background: color-mix(in srgb, var(--amber) 30%, transparent);
 }
 
 /* ---------------------------------------------------------------- player */

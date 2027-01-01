@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { languageOf } from "@/lib/languages";
 import { surahIn, wordsIn, type Word } from "@/lib/meanings";
 import { usePrefs } from "@/lib/reading";
+import { inMushafOf, ofService, sayWords, useSaid } from "@/lib/word-audio";
 
 /** What a promise came to, with what it was for, so that an old answer is never shown for a new question. */
 function useAnswer<T>(about: string | null, ask: () => Promise<T>) {
@@ -45,13 +46,17 @@ export function InLanguage({ surah, ayah, named }: { surah: number; ayah: number
 }
 
 /** Word by word: in the reader's language where there are meanings in it, in Malayalam for its readers, and else in English. */
-export function WordsIn({ surah, ayah, ml }: { surah: number; ayah: number; ml: { arabic: string; ml: string | null }[] | null }) {
+export function WordsIn({ surah, ayah, ml }: { surah: number; ayah: number; ml: { arabic: string; ml: string | null; places: number[] }[] | null }) {
   const prefs = usePrefs();
   const language = languageOf(prefs.other);
   const own = !language && prefs.ml && ml;
   const code = language?.words ? language.code : "en";
   const answer = useAnswer(own ? null : `${code} ${surah}:${ayah}`, () => wordsIn(code, surah, ayah));
-  const words: Word[] | null | undefined = own ? ml.map((w) => ({ arabic: w.arabic, meaning: w.ml ?? "" })) : answer?.value;
+  const key = `${surah}:${ayah}`;
+  const words: (Word & { places: number[] })[] | null | undefined = own
+    ? ml.map((w) => ({ arabic: w.arabic, meaning: w.ml ?? "", places: w.places.flatMap((p) => inMushafOf(key, p)) }))
+    : answer?.value?.map((w, i) => ({ ...w, places: [ofService(key, i + 1)] }));
+  const heard = useSaid();
   const said = own ? "ml" : code;
   return (
     <section className="card panel">
@@ -59,9 +64,11 @@ export function WordsIn({ surah, ayah, ml }: { surah: number; ayah: number; ml: 
       {words ? (
         <ul dir="rtl" className="words scrolls">
           {words.map((w, i) => (
-            <li key={i}>
+            <li key={i} data-said={w.places.some((p) => heard === `${key}:${p}`) || undefined}>
+              <button type="button" title="Hear this word" onClick={() => sayWords(key, w.places)}>
               <span lang="ar" className="arabic block text-[27px] leading-[1.9]">{w.arabic}</span>
               <span lang={said} dir={!own && language?.words && language.rtl ? "rtl" : "ltr"} className="block text-[13px] leading-snug [&[dir=rtl]]:leading-loose text-[var(--muted)]">{w.meaning}</span>
+              </button>
             </li>
           ))}
         </ul>

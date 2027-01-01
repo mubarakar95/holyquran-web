@@ -258,7 +258,6 @@ body {
 .wbw-ml {
   text-align: center;
   font-size: var(--ml-font-size, 0.5rem);
-  direction: ltr;
   font-family: system-ui, -apple-system, sans-serif;
   color: var(--muted);
   line-height: 1.15;

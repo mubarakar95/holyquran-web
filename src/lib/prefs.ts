@@ -5,6 +5,8 @@ export interface Prefs {
   ml: boolean;
   /** The code of one more language, or nothing. */
   other: string;
+  /** The code of the language that was chosen to read in, or nothing: see tongue.ts. */
+  tongue: string;
   /** Arabic alone, running on from ayah to ayah. */
   flow: boolean;
   /** Sizes of the Arabic and of the translations, in pixels. */
@@ -12,7 +14,7 @@ export interface Prefs {
   meaning: number;
 }
 
-export const PREFS: Prefs = { en: true, ml: true, other: "", flow: false, arabic: 32, meaning: 17 };
+export const PREFS: Prefs = { en: true, ml: true, other: "", tongue: "", flow: false, arabic: 32, meaning: 17 };
 export const ARABIC_SIZES = { min: 22, max: 54, step: 4 };
 export const MEANING_SIZES = { min: 14, max: 26, step: 2 };
 

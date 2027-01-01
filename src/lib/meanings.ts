@@ -3,13 +3,20 @@ import type { Language } from "./languages";
 /** Meanings in the reader's own language, asked for as they are needed and kept while the page is open. */
 const kept = new Map<string, Promise<unknown>>();
 
+/** The services turn away who asks for much at once, and answer a moment later. */
+async function patiently(url: string): Promise<Response> {
+  for (let wait = 700; ; wait *= 2) {
+    const res = await fetch(url).catch(() => null);
+    if (res?.ok) return res;
+    if (wait > 3000) throw new Error(`The meaning could not be loaded (${res?.status ?? "no answer"})`);
+    await new Promise((r) => setTimeout(r, wait));
+  }
+}
+
 function ask<T>(url: string, read: (body: never) => T): Promise<T> {
   let found = kept.get(url) as Promise<T> | undefined;
   if (!found) {
-    found = fetch(url).then(async (res) => {
-      if (!res.ok) throw new Error(`The meaning could not be loaded (${res.status})`);
-      return read((await res.json()) as never);
-    });
+    found = patiently(url).then(async (res) => read((await res.json()) as never));
     found.catch(() => kept.delete(url));
     kept.set(url, found);
   }

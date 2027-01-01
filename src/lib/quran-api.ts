@@ -51,11 +51,18 @@ const numberOf = (key: string) => {
   return globalAyah(surah, ayah);
 };
 
+/** The service puts the bismillah before the first ayah of a surah, where it would be counted among its words. */
+function withoutBismillah({ surah, numberInSurah, text }: PageData["ayahs"][number]) {
+  const words = text.trim().split(/\s+/);
+  return numberInSurah === 1 && surah.number !== 1 && surah.number !== 9 && words.length > 4 ? words.slice(4).join(" ") : text;
+}
+
 /** The ayahs of a page as it is drawn. */
 export async function fetchPage(pageNumber: number): Promise<PageData> {
   const parts = await gather(pageNumber, fetchServicePage, (d) => d.ayahs.map((a) => a.number));
   const [from, until] = ayahsOfPage(pageNumber);
-  return { number: pageNumber, ayahs: parts.flatMap((d) => d.ayahs).filter((a) => a.number >= from && a.number < until) };
+  const ayahs = parts.flatMap((d) => d.ayahs).filter((a) => a.number >= from && a.number < until);
+  return { number: pageNumber, ayahs: ayahs.map((a) => ({ ...a, text: withoutBismillah(a) })) };
 }
 
 const drawnTranslations = new Map<number, Map<string, string>>();

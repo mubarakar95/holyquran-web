@@ -11,6 +11,7 @@ import { HOME } from "@/lib/site";
 import { SURAHS } from "@/lib/surahs";
 import { outline } from "./outline";
 import Rail, { type Open } from "./Rail";
+import SayWords from "./SayWords";
 import SiteFooter from "./SiteFooter";
 import SiteHeader from "./SiteHeader";
 
@@ -60,6 +61,7 @@ export default function Desk({ children }: { children: ReactNode }) {
         <main id="content" className="stage">{children}</main>
       </div>
       <SiteFooter />
+      {!mushaf && <SayWords />}
     </div>
   );
 }

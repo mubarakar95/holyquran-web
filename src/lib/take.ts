@@ -2,6 +2,7 @@ import { useSyncExternalStore } from "react";
 import { learn } from "./hifz";
 import { isWord } from "./slips";
 import { kept } from "./reading";
+import { hush } from "./word-audio";
 import { canRecite, drop, finish, recite, type Looked, type Mistake, type Passage, type Reason, type Word } from "./recite";
 
 /** One recitation that is being checked, or was. There is never more than one. */
@@ -73,6 +74,7 @@ export function offerTake(passage: Passage) {
 /** Call it from a press. */
 export function startTake(passage: Passage) {
   clearTimeout(ending);
+  hush();
   show({ passage, status: "loading", share: 0, current: null, furthest: null, mistakes: [], words: [] });
   recite(passage, (e) => {
     if (e.type === "level") return loudness.ears.forEach((ear) => ear(e.level));

@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import { TOTAL_PAGES, JUZ_DATA, Reciter, RECITERS } from "@/lib/types";
 import DownloadManager from "@/components/DownloadManager";
 import AuraCard from "@/components/glass/AuraCard";
+import LanguageField from "@/components/site/LanguageField";
 import Qalam, { type QalamName } from "@/components/glass/Qalam";
 import { Bead, IconButton, IconTile, LitButton, Segments, Spinner, SwitchRow, TINTS } from "@/components/glass/kit";
 
@@ -275,6 +276,11 @@ export default function Sidebar({
               )}
 
               <section className="card space-y-3 p-3.5">
+                <Heading icon="translate" text="Language" />
+                <LanguageField />
+              </section>
+
+              <section className="card space-y-3 p-3.5">
                 <Heading icon="moon" text="Theme" />
                 <Segments
                   label="Theme"
@@ -328,7 +334,7 @@ export default function Sidebar({
               <section className="card space-y-4 p-3.5">
                 <Heading icon="tune" text="Text size" />
                 <Stepper label="Arabic Font Size" what="Arabic font size" value={arFontSize} step={10} onChange={onArFontSizeChange} />
-                <Stepper label="Malayalam Font Size" what="font size" value={mlFontSize} step={10} onChange={onMlFontSizeChange} />
+                <Stepper label="Translation Font Size" what="translation font size" value={mlFontSize} step={10} onChange={onMlFontSizeChange} />
                 <Stepper label="Line Height" what="line height" value={lineHeight} step={5} onChange={onLineHeightChange} />
               </section>
 

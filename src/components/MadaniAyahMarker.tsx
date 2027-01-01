@@ -7,7 +7,8 @@ interface MadaniAyahMarkerProps {
   char?: string;
   verseKey?: string | null;
   highlighted?: boolean;
-  onClick?: () => void;
+  /** Recites the ayah, and nothing after it. */
+  onClick?: (e: React.SyntheticEvent) => void;
 }
 
 function MadaniAyahMarkerInner({ char, verseKey, highlighted, onClick }: MadaniAyahMarkerProps) {
@@ -23,7 +24,15 @@ function MadaniAyahMarkerInner({ char, verseKey, highlighted, onClick }: MadaniA
         highlighted ? "highlighted scale-110" : "hover:scale-105 active:scale-95"
       }`}
       onClick={onClick}
-      title={verseKey ? `Ayah ${verseKey}` : undefined}
+      role={onClick && "button"}
+      tabIndex={onClick && 0}
+      aria-label={verseKey ? `Recite ayah ${verseKey} only` : undefined}
+      onKeyDown={(e) => {
+        if (e.key !== "Enter") return;
+        e.preventDefault();
+        onClick?.(e);
+      }}
+      title={verseKey ? `Recite ayah ${verseKey} only` : undefined}
     >
       <svg
         viewBox="0 0 52 69"

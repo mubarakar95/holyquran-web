@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { AyahInfo, HighlightWord } from "@/lib/types";
-import { fetchMalayalamWBW } from "@/lib/malayalam-wbw";
+import { useTongue, useWords, wordsOf } from "@/lib/tongue";
 import { groupAyahWords, type WordGroup } from "@/lib/word-groups";
 import { loadPageFont, fetchPageData, PageLine } from "@/lib/qcf4";
 import Qalam from "@/components/glass/Qalam";
@@ -17,10 +17,14 @@ interface SwipeWBWViewProps {
   translationMap?: Map<string, string> | null;
   highlightVerseKey?: string | null;
   highlightWord?: HighlightWord | null;
+  /** Says these words of an ayah alone, by their places in it, from 1. */
+  onSay: (verseKey: string, words: number[]) => void;
 }
 
-export default function SwipeWBWView({ ayahs, currentPage, mlFontSize, currentAyahIndex, onAyahIndexChange, translationMap, highlightVerseKey, highlightWord }: SwipeWBWViewProps) {
-  const [wbwData, setWbwData] = useState<Record<string, string[]> | null>(null);
+export default function SwipeWBWView({ ayahs, currentPage, mlFontSize, currentAyahIndex, onAyahIndexChange, translationMap, highlightVerseKey, highlightWord, onSay }: SwipeWBWViewProps) {
+  const tongue = useTongue();
+  const spoken = wordsOf(tongue);
+  const wbwData = useWords(tongue, currentPage);
   const [prevIndex, setPrevIndex] = useState<number | null>(null);
   const [slideDir, setSlideDir] = useState<"next" | "prev">("next");
   const [pageLines, setPageLines] = useState<PageLine[]>([]);
@@ -47,37 +51,29 @@ export default function SwipeWBWView({ ayahs, currentPage, mlFontSize, currentAy
     const load = () => {
       maleVoiceRef.current =
         window.speechSynthesis.getVoices().find(
-          (v) => v.lang.startsWith("ml") && v.name.toLowerCase().includes("male")
+          (v) => v.lang.startsWith(spoken.code) && v.name.toLowerCase().includes("male")
         ) || null;
     };
     load();
     window.speechSynthesis.addEventListener("voiceschanged", load);
     return () => window.speechSynthesis.removeEventListener("voiceschanged", load);
-  }, []);
+  }, [spoken.code]);
 
-  const speakMalayalam = useCallback((e: React.PointerEvent, text: string) => {
+  const speakMeaning = useCallback((e: React.PointerEvent, text: string) => {
     e.stopPropagation();
     if (!text) return;
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = "ml-IN";
+    utterance.lang = spoken.code === "ml" ? "ml-IN" : spoken.code;
     utterance.rate = 0.85;
     if (maleVoiceRef.current) utterance.voice = maleVoiceRef.current;
     window.speechSynthesis.speak(utterance);
-  }, []);
+  }, [spoken.code]);
 
   useEffect(() => {
     loadPageFont("QCF4_Hafs_01").catch(() => {});
     showMinimap();
   }, [showMinimap]);
-
-  useEffect(() => {
-    let cancelled = false;
-    fetchMalayalamWBW()
-      .then((data) => { if (!cancelled) setWbwData(data); })
-      .catch(() => {});
-    return () => { cancelled = true; };
-  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -215,10 +211,11 @@ export default function SwipeWBWView({ ayahs, currentPage, mlFontSize, currentAy
     return (
       <div className={`card overflow-hidden ${isSingle ? "opacity-50" : ""}`}>
         {fullTranslation && (
-          <div className="swipe-full-translation" dir="ltr">
+          <div className="swipe-full-translation" lang={tongue.code} dir={tongue.rtl ? "rtl" : "ltr"}>
             <span className="mr-2 text-[12px] font-bold text-[var(--accent)]">{aVK}</span>
             {(() => {
-              if (!groupsArr || groupsArr.length === 0) return fullTranslation;
+              // Only the Malayalam goes along with the words closely enough to be lit with them.
+              if (tongue.code !== "ml" || !groupsArr || groupsArr.length === 0) return fullTranslation;
               const mlTokens = fullTranslation.trim().split(/\s+/).filter(Boolean);
               if (mlTokens.length === 0) return fullTranslation;
               const tokensPerGroup = mlTokens.length / groupsArr.length;
@@ -260,7 +257,7 @@ export default function SwipeWBWView({ ayahs, currentPage, mlFontSize, currentAy
                     <button
                       type="button"
                       className="icon-btn !h-9 !w-9 bg-[var(--track)]"
-                      onPointerDown={(e) => speakMalayalam(e, group.meaning!)}
+                      onPointerDown={(e) => speakMeaning(e, group.meaning!)}
                       aria-label="Speak meaning"
                     >
                       <Qalam name="sound" size={18} />
@@ -268,13 +265,13 @@ export default function SwipeWBWView({ ayahs, currentPage, mlFontSize, currentAy
                   ) : (
                     <span className="w-9 shrink-0" />
                   )}
-                  <span className="swipe-ml">
+                  <span className="swipe-ml" lang={spoken.code} dir="auto">
                     {group.meaning || ""}
                   </span>
                 </div>
-                <span className="swipe-arabic" dir="rtl">
+                <button type="button" className="swipe-arabic" dir="rtl" title="Hear it" onClick={() => onSay(aVK, group.places)}>
                   {group.arabicWords.join(" ")}
-                </span>
+                </button>
               </div>
             );
           })
