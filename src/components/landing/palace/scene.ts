@@ -327,8 +327,8 @@ export async function palace(canvas: HTMLCanvasElement, cast: Cast) {
         // It is beside the mushaf, and wholly in the window however narrow that is.
         const tan = Math.tan((camera.fov * Math.PI) / 360);
         const half = tan * 6.3 * camera.aspect;
-        const size = Math.min(1, camera.aspect / 1.6) * 1.04;
-        rim.set(Math.min(half * 0.7, half - size * 1.08), 1.42, 0.3);
+        const size = Math.min(1, camera.aspect / 1.6) * 1.17;
+        rim.set(Math.min(half * 0.68, half - size * 1.02), 1.42, 0.3);
         const unit = high / 2 / (tan * rim.distanceTo(camera.position));
         rim.project(camera);
         cast.stand(((rim.x + 1) / 2) * wide, ((1 - rim.y) / 2) * high, unit * size);
