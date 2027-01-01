@@ -5,8 +5,30 @@ import { copyFile, readFile, writeFile } from "node:fs/promises";
 const out = "../../public/recite";
 const common = { bundle: true, minify: true, platform: "browser", target: "safari16.4", legalComments: "inline" };
 
+/**
+ * Tilawa hears how long a sound is held, every 20 ms, but says nothing of it. This keeps what it heard, with where
+ * each word was, for worker.js to measure the madd by. The build stops if the places for it are no longer there.
+ */
+const holds = {
+  name: "holds",
+  setup(b) {
+    b.onLoad({ filter: /runtime[/\\]v6-session\.js$/ }, async ({ path }) => {
+      let text = await readFile(path, "utf8");
+      for (const [at, added] of [
+        ["    const appendChunkBuffers = (ch) => {\n", "        heardHolds.push(ch.prosodyHolds20ms);\n"],
+        ["    const openingChunks = [];\n", "    const heardHolds = [];\n    globalThis.heldIn = () => ({ words: getAlignedTimeline(true), frames: heardHolds });\n"],
+      ]) {
+        if (text.split(at).length !== 2) throw new Error(`v6-session.js has changed: ${at}`);
+        text = text.replace(at, at + added);
+      }
+      return { contents: text, loader: "js" };
+    });
+  },
+};
+
 await build({
   ...common,
+  plugins: [holds],
   entryPoints: ["worker.js"],
   format: "esm",
   // The runtime for the processor alone, which is half the size.

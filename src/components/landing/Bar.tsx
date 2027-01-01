@@ -36,7 +36,7 @@ export default function Bar({ at }: { at: Place }) {
   const [asked, setAsked] = useState(false);
   const heard = useSound();
   // All but the bookmarks, which a newcomer has none of.
-  const places = usePlaces().slice(0, 4);
+  const places = usePlaces().slice(0, 5);
   const told = shut && !asked;
   const here = CHAPTERS.findIndex(([p]) => p === at);
 

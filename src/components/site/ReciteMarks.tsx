@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { moves } from "@/lib/light";
-import { after, isOpen, nameOf, useHidden, useTake, type Take } from "@/lib/take";
+import { isWord } from "@/lib/slips";
+import { after, isOpen, loudness, nameOf, useHidden, useTake, type Take } from "@/lib/take";
 import type { Word } from "@/lib/recite";
 
-type Mark = "now" | "said" | "wrong" | "missed" | "hidden";
-const MARKS: Mark[] = ["hidden", "said", "now", "missed", "wrong"];
+/** `sound` is the right word, with a slip in how it was said. */
+type Mark = "now" | "said" | "sound" | "wrong" | "missed" | "hidden";
+const MARKS: Mark[] = ["hidden", "said", "now", "sound", "missed", "wrong"];
 
 /*
  * Some words that the checker and the mushaf part are one in the text of the
@@ -23,7 +25,9 @@ function inText({ surah, ayah, word }: Word) {
 function markOf(word: Word, take: Take, hide: boolean): Mark | undefined {
   const { passage, furthest, current, mistakes } = take;
   if (word.surah !== passage.surah || word.ayah < passage.from || word.ayah > passage.to) return;
-  const wrong = mistakes.find((m) => after(word, m.at) >= 0 && after(word, m.to) <= 0);
+  const slips = mistakes.filter((m) => after(word, m.at) >= 0 && after(word, m.to) <= 0);
+  const wrong = slips.find((m) => isWord(m.kind)) ?? slips[0];
+  if (wrong && !isWord(wrong.kind)) return "sound";
   if (wrong) return wrong.kind === "wrong_word" || wrong.kind === "added_word" ? "wrong" : "missed";
   if (isOpen(take) && current && after(word, current) === 0) return "now";
   if (furthest && after(word, furthest) <= 0) return "said";
@@ -97,7 +101,62 @@ export default function ReciteMarks() {
     if (place) follow(place);
   }, [place]);
 
-  return null;
+  return <Light place={place} />;
+}
+
+/** The light of the voice. It goes from word to word as they are heard, and is as bright as the voice is loud. */
+function Light({ place }: { place: string | null }) {
+  const light = useRef<HTMLElement>(null);
+  const to = useRef(place);
+  useEffect(() => {
+    to.current = place;
+  }, [place]);
+  const on = place !== null;
+  useEffect(() => {
+    if (!on) return;
+    const { style } = light.current!;
+    const still = !moves();
+    const quiet = loudness.hear((level) => style.setProperty("--level", level.toFixed(2)));
+    let [frame, was] = [0, performance.now()];
+    let at: number[] | null = null;
+    const go = (now: number) => {
+      frame = requestAnimationFrame(go);
+      const k = still ? 1 : 1 - Math.exp((was - now) / 75);
+      was = now;
+      const box = to.current && boxOf(to.current);
+      if (!box) {
+        style.opacity = "0";
+        at = null;
+        return;
+      }
+      const next = [box.left, box.top, box.width, box.height];
+      // To another line it does not fly over the page, but goes out and is lit there.
+      const same = at && Math.abs(at[1] - next[1]) < next[3] * 0.6;
+      at = same ? at!.map((v, i) => v + (next[i] - v) * k) : next;
+      style.opacity = same ? "1" : "0";
+      style.transform = `translate(${at[0].toFixed(1)}px, ${at[1].toFixed(1)}px)`;
+      style.width = `${at[2].toFixed(1)}px`;
+      style.height = `${at[3].toFixed(1)}px`;
+    };
+    frame = requestAnimationFrame(go);
+    return () => {
+      cancelAnimationFrame(frame);
+      quiet();
+    };
+  }, [on]);
+  return on ? <i ref={light} aria-hidden className="recite-light" /> : null;
+}
+
+/** Where a word is in the window, if it can be seen. */
+function boxOf(name: string): DOMRect | null {
+  for (const el of document.querySelectorAll<HTMLElement>(`.mushaf-word[data-word="${name}"]`)) {
+    const box = el.getBoundingClientRect();
+    if (box.width && box.right > 0 && box.left < innerWidth) return box;
+  }
+  const range = rangeOf(name);
+  const pane = range?.startContainer.parentElement!.closest(".main-scroll")?.getBoundingClientRect();
+  const box = range?.getBoundingClientRect();
+  return box && (!pane || (box.bottom > pane.top && box.top < pane.bottom)) ? box : null;
 }
 
 const textOf = (surah: number, ayah: number) => {
@@ -106,18 +165,24 @@ const textOf = (surah: number, ayah: number) => {
 };
 const wordsIn = (text: Text) => [...text.data.matchAll(/\S+/g)].map((m) => [m.index, m.index + m[0].length] as const);
 
-/** Brings a word into sight, given as "2:255:3". The mushaf turns its own pages. */
-export function follow(name: string) {
+function rangeOf(name: string) {
   const [surah, ayah, word] = name.split(":").map(Number);
   const text = textOf(surah, ayah);
-  if (!text) return;
+  if (!text) return null;
   const spans = wordsIn(text);
   const [a, b] = spans[Math.min(inText({ surah, ayah, word }), spans.length) - 1] ?? spans[0];
   const range = document.createRange();
   range.setStart(text, a);
   range.setEnd(text, b);
+  return range;
+}
+
+/** Brings a word into sight, given as "2:255:3". The mushaf turns its own pages. */
+export function follow(name: string) {
+  const range = rangeOf(name);
+  if (!range) return;
   const { top, bottom } = range.getBoundingClientRect();
-  const scroller = text.parentElement!.closest<HTMLElement>(".main-scroll");
+  const scroller = range.startContainer.parentElement!.closest<HTMLElement>(".main-scroll");
   const pane = scroller && scroller.scrollHeight > scroller.clientHeight + 1 && getComputedStyle(scroller).overflowY !== "visible" ? scroller : null;
   const from = Math.max(70, pane?.getBoundingClientRect().top ?? 0);
   const to = Math.min(innerHeight - 130, pane?.getBoundingClientRect().bottom ?? innerHeight);

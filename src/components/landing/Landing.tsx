@@ -26,7 +26,7 @@ import Words from "./Words";
 
 const ANSWERS: [string, string][] = [
   ["Does it cost anything?", "No. Every surah, translation and recitation here is free to use."],
-  ["What does the .si stand for?", "For us, superintelligence, put to one good use: helping you learn the Quran. Today that is an AI that follows your recitation word by word and marks a slip. It does not explain or interpret the Quran. For that, turn to people of knowledge."],
+  ["What does the .si stand for?", "For us, superintelligence, put to one good use: helping you learn the Quran. Today that is an AI that follows your recitation word by word, marks a slip in the words, the letters or the tajweed, and tells you what to recite again. It does not explain or interpret the Quran. For that, turn to people of knowledge."],
   ["Is my voice sent anywhere?", "No. The AI runs in your own browser, and what it hears never leaves your device. It can be wrong, so keep reciting to a teacher as well."],
   ["Do I need an account?", "Not to read, listen, search or bookmark. You can sign in under Learn and Similar verses if you want your progress there kept on more than one device."],
   ["Whose translations are these?", `The English is by ${EDITIONS.en.by}. There are ${MANY} languages, and the name of each translator is under About and sources. A translation carries meanings of the Quran, not the Quran itself.`],

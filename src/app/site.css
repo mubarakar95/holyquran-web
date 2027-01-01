@@ -263,7 +263,7 @@ html.dark .site-footer {
   text-overflow: ellipsis;
 }
 .site-tools > .search-box {
-  width: clamp(150px, 34vw - 198px, 380px);
+  width: clamp(150px, 40vw - 390px, 380px);
   margin-right: 6px;
 }
 .site-menu {
@@ -695,32 +695,6 @@ html[data-flow="on"] .reading-ayahs :is(.ayah-head, .ayah-meanings) {
   line-height: 1.3;
   font-variant-numeric: tabular-nums;
 }
-.recite-review {
-  position: absolute;
-  right: 0;
-  bottom: calc(100% + 8px);
-  width: min(420px, 100%);
-  border-radius: 26px;
-  background: var(--sheet);
-  box-shadow: 0 18px 50px -12px var(--shade), inset 0 0 0 1px var(--hairline);
-  overflow: hidden;
-}
-.recite-review > ul {
-  max-height: min(46dvh, 380px);
-  padding: 6px;
-  overflow-y: auto;
-}
-.recite-review i {
-  width: 9px;
-  height: 9px;
-  border-radius: 2px;
-  background: var(--missed);
-  transform: rotate(45deg);
-}
-.recite-review i:is([data-kind="wrong_word"], [data-kind="added_word"]) {
-  background: var(--wrong);
-}
-
 :root {
   --wrong: #d1435b;
   --missed: #d98a1c;
@@ -728,36 +702,6 @@ html[data-flow="on"] .reading-ayahs :is(.ayah-head, .ayah-meanings) {
 .dark {
   --wrong: #f07f93;
   --missed: #efb04f;
-}
-::highlight(recite-said) {
-  color: var(--accent);
-}
-::highlight(recite-now) {
-  background-color: color-mix(in srgb, #7d9bd0 46%, transparent);
-}
-::highlight(recite-wrong) {
-  background-color: color-mix(in srgb, #d1435b 26%, transparent);
-}
-::highlight(recite-missed) {
-  background-color: color-mix(in srgb, #e39a2b 32%, transparent);
-}
-::highlight(recite-hidden) {
-  color: transparent;
-}
-.mushaf-word[data-heard="said"] {
-  background-color: color-mix(in srgb, #7d9bd0 14%, transparent);
-}
-.mushaf-word[data-heard="now"] {
-  background-color: color-mix(in srgb, #7d9bd0 46%, transparent);
-}
-.mushaf-word[data-heard="wrong"] {
-  background-color: color-mix(in srgb, #d1435b 26%, transparent);
-}
-.mushaf-word[data-heard="missed"] {
-  background-color: color-mix(in srgb, #e39a2b 32%, transparent);
-}
-.mushaf-word[data-heard="hidden"] {
-  opacity: 0;
 }
 @media (max-width: 639px) {
   .recite-bar {
@@ -1285,7 +1229,7 @@ html.dark :is(.site, .journey-foot) {
     display: flex;
     align-items: center;
     gap: 9px;
-    padding: 0 clamp(13px, 1.3vw, 22px);
+    padding: 0 clamp(8px, 2.4vw - 15px, 20px);
     color: color-mix(in srgb, var(--foreground) 74%, transparent);
     font-size: 14.5px;
     font-weight: 600;

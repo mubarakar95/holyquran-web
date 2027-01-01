@@ -9,12 +9,14 @@ import Say from "./Say";
 import { sound } from "./sound";
 
 /** What the check can find, by the names that it has on the site. */
-const KINDS = ["Different word", "Left out", "Extra word", "Passage skipped"] as const;
+const KINDS = ["Different word", "Left out", "Extra word", "Shadda not heard", "Qalqalah not heard", "Passage skipped"] as const;
 /** What is slipped on, one each time the ayahs are said: the words, and the kind it is. */
 const SLIPS: { at: number[]; kind: number }[] = [
   { at: [3], kind: 1 },
+  { at: [2], kind: 3 },
   { at: [7], kind: 0 },
-  { at: [5, 6, 7, 8], kind: 3 },
+  { at: [4], kind: 4 },
+  { at: [5, 6, 7, 8], kind: 5 },
   { at: [1], kind: 2 },
 ];
 /** How long a word takes, how long a slip stands, and how long it rests when all is said. */
@@ -110,7 +112,7 @@ export default function Listen({ ayahs, full, shown }: { ayahs: { key: string; a
         {full && <Petals />}
         <div className="listen-first">
           <h2>An AI <br />that listens.</h2>
-          <p>Recite, and it follows you word by word.</p>
+          <p>Recite, and it follows your words, your letters and your tajweed.</p>
         </div>
 
         <div className="heard">
@@ -130,7 +132,7 @@ export default function Listen({ ayahs, full, shown }: { ayahs: { key: string; a
           </ul>
         </div>
 
-        <Say title={<>A slip, <br />caught at <br />the word.</>} href="/mushaf" go="Recite to it" inert={!inside}>
+        <Say title={<>A slip, <br />caught at <br />the word.</>} href="/ai" go="Recite to it" inert={!inside}>
           It runs on your own device, so your voice never leaves it. It can be wrong: keep reciting to a teacher too.
         </Say>
       </div>

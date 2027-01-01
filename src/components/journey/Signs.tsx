@@ -25,10 +25,10 @@ const LINES: Record<string, [id: number, line: string]> = {
   "/bookmarks": [PLACES.bookmarks, "The ayahs you kept a place in."],
 };
 
-/** Every way into the site: the places its navigation has, and search. */
+/** The ways into the site that have a building in the city, and search. */
 export function useDoors(): Door[] {
   return [
-    ...usePlaces().map(({ href, label, icon, tint, note }) => ({ id: LINES[href][0], href, label, icon, tint, note, line: LINES[href][1] })),
+    ...usePlaces().filter((p) => p.href in LINES).map(({ href, label, icon, tint, note }) => ({ id: LINES[href][0], href, label, icon, tint, note, line: LINES[href][1] })),
     { id: PLACES.search, href: "/search", label: "Search", icon: "search", tint: TINTS.rose, note: "Any word", line: "An ayah, by any word you remember of it." },
   ];
 }

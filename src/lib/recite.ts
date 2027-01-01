@@ -10,13 +10,34 @@ export interface Word {
   ayah: number;
   word: number;
 }
-export type MistakeKind = "wrong_word" | "omitted_word" | "added_word" | "skipped_passage";
+export type WordKind = "wrong_word" | "omitted_word" | "added_word" | "skipped_passage";
+/** How a word was said, where it is the right one: its letters, its vowels, and the rules of tajweed. */
+export type SoundKind =
+  | "short_vowel" | "long_vowel" | "vowel_length" | "missing_shadda" | "madd_natural" | "tafkheem" | "ghunna" | "qalqalah"
+  | "consonant_h_ha" | "consonant_ain_hamza" | "consonant_sad_sin" | "consonant_dad_dal" | "consonant_ta_ta" | "consonant_qaf_kaf"
+  | "consonant_dhal_zay" | "consonant_tha_sin" | "consonant_zha_dhal" | "consonant_kha_ha" | "consonant_shin_sin" | "consonant_other";
+export type MistakeKind = WordKind | SoundKind;
+/** The rules that a word holds, as the reference has them. */
+export type Rule = "shadda" | "ghunna" | "qalqalah" | "heavy" | "tabii" | "munfasil" | "muttasil" | "lazim" | "aarid" | "leen";
+/** One word that was recited. */
+export interface Looked {
+  at: Word;
+  text: string;
+  rules: Rule[];
+  /** It was heard too unclearly to be judged. */
+  unsure?: true;
+  /** How many times as long as an ordinary madd of the same reader its long one was held. */
+  held?: number;
+}
 export interface Mistake {
   id: string;
   kind: MistakeKind;
   at: Word;
   /** The last word concerned, where several were passed over. */
   to: Word;
+  /** The sound that was wanted, and the one that was heard, in the letters of the reference. */
+  want?: string;
+  heard?: string;
 }
 export type Heard =
   | { type: "loading"; share: number }
@@ -27,7 +48,8 @@ export type Heard =
   | { type: "mistake"; mistake: Mistake }
   /** What looked like a mistake was not one. */
   | { type: "cleared"; id: string }
-  | { type: "done"; mistakes: Mistake[] }
+  /** `words` is every word that was recited, where sounds were asked for, and `whole` whether its last ayah was finished. */
+  | { type: "done"; mistakes: Mistake[]; words?: Looked[]; whole?: boolean }
   | { type: "error"; reason: Reason };
 export type Reason = "denied" | "microphone" | "unsupported" | "load" | "failed";
 
@@ -58,8 +80,12 @@ let take = 0;
 /** What is open for the take there is now. */
 let close: (() => void) | null = null;
 
-/** Begins a take, ending any other. Call it from a press, or some phones refuse the microphone. */
-export function recite(passage: Passage, hear: (heard: Heard) => void) {
+/**
+ * Begins a take, ending any other. Call it from a press, or some phones refuse the microphone.
+ * Without a passage it finds out what is recited, wherever that is. `sounds` is whether the letters,
+ * the vowels and the tajweed of each word are checked as well.
+ */
+export function recite(passage: Passage | null, hear: (heard: Heard) => void, sounds = false) {
   const mine = ++take;
   close?.();
   const tell = (heard: Heard) => {
@@ -99,7 +125,7 @@ export function recite(passage: Passage, hear: (heard: Heard) => void) {
     if (data.type === "error") fail(data.reason);
     else tell(data);
   };
-  engine.postMessage({ type: "start", take: mine, passage });
+  engine.postMessage({ type: "start", take: mine, passage, sounds });
 
   (async () => {
     const stream = await asked;
