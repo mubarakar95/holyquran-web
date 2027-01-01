@@ -1,11 +1,11 @@
 "use client";
 
-import Image from "next/image";
 import { useCallback, useRef, type ReactNode } from "react";
 import { MANY } from "@/lib/languages";
 import { HOME } from "@/lib/site";
 import { SURAHS } from "@/lib/surahs";
-import { useNear, useScene } from "./palace/useScene";
+import { useScene } from "./palace/useScene";
+import Still from "./Still";
 import { Go } from "./Say";
 
 /** Some that many begin with, or go back to. Their stars are lit, one after another. */
@@ -15,7 +15,6 @@ const WALK = [1, 36, 18, 55, 67, 12, 112, 19, 56, 93, 2, 97, 78, 31, 49, 114];
 export default function End({ full, shown, children }: { full: boolean; shown: boolean; children: ReactNode }) {
   const root = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLDivElement>(null);
-  const near = useNear(root);
   const make = useCallback(async (view: HTMLCanvasElement, scene: HTMLElement) => {
     const { stars } = await import("./palace/stars");
     return stars(view, { ayahs: SURAHS.map((s) => s.ayahs), walk: WALK, hold: scene.querySelector(".end-hold")! });
@@ -25,7 +24,7 @@ export default function End({ full, shown, children }: { full: boolean; shown: b
   return (
     <section ref={root} className="scene scene-end" data-place="lake" data-track data-state={state}>
       <div className="scene-view">
-        <Image src="/landing/lake/night.webp" alt="" fill sizes="(min-width: 1024px) 60vw, 100vw" loading={near ? "eager" : "lazy"} className="front-still" draggable={false} />
+        <Still of="lake/night" />
         <div ref={canvas} aria-hidden className="front-live" />
       </div>
       <div className="end-hold">

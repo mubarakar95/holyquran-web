@@ -1,11 +1,11 @@
 "use client";
 
-import Image from "next/image";
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { useLastRead } from "@/lib/reading";
 import { inSurahHref, surahHref } from "@/lib/search";
 import { SURAHS } from "@/lib/surahs";
 import { AYAHS, NAME } from "./palace/name";
+import Still from "./Still";
 import { useScene } from "./palace/useScene";
 import Podium, { SCREENS } from "./Podium";
 import { Go } from "./Say";
@@ -52,7 +52,7 @@ export default function Front({ full, shown, asleep, met, onReady }: Props) {
     <section ref={root} className="scene scene-front" data-place="palace" data-track data-state={state} data-inside={inside || undefined}>
       <div className="scene-view">
         {/* By day and by night. The one that the theme hides is never loaded. */}
-        {["day", "night"].map((t) => <Image key={t} src={`/landing/palace/${t}-front.webp`} alt="" fill sizes="(min-width: 1024px) 60vw, 100vw" className={`front-still by-${t}`} draggable={false} />)}
+        <Still first of={{ day: "palace/day-front", night: "palace/night-front" }} />
         <div ref={canvas} aria-hidden className="front-live" />
         {/* The scene asks this for the lettering of the mushaf. */}
         <span aria-hidden lang="ar" className="arabic" />

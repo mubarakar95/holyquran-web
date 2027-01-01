@@ -28,14 +28,20 @@ export const progress = new WeakMap<Element, number>();
 
 const clamp = (n: number) => Math.min(1, Math.max(0, n));
 
+/** What moves with its scene. Only these are told how far that is: see landing.css. */
+const MOVES = [
+  ".scene-view", ".front-first > h1", ".front-ask", ".front-second", ".podium", ".say", ".hifz-page", ".keep", ".keep-rail", ".afloat", ".faces",
+  ".said", ".said-name", ".app-ground", ".devices", ".heard", ".twins", ".parts-first", ".hifz-first", ".voices-first", ".listen-first", ".words-first", ".twins-first",
+].join();
+
 /**
- * Tells every [data-track] how far it has come in, as --in, and how far it has
- * then gone, as --p, both from 0 to 1. In full motion the figures ease after
+ * Tells every [data-track] how far it has come in, as --l-in, and how far it has
+ * then gone, as --l-p, both from 0 to 1. In full motion the figures ease after
  * the scroll, which is what gives the layers their weight.
  */
 export function useTracks(root: RefObject<HTMLElement | null>, full: boolean) {
   useEffect(() => {
-    const tracks = [...root.current!.querySelectorAll<HTMLElement>("[data-track]")].map((el) => ({ el, come: -1, gone: -1 }));
+    const tracks = [...root.current!.querySelectorAll<HTMLElement>("[data-track]")].map((el) => ({ el, moves: [] as HTMLElement[], asked: -9999, seen: null as boolean | null, come: -1, gone: -1 }));
     let frame = 0;
     const step = () => {
       frame = 0;
@@ -49,13 +55,24 @@ export function useTracks(root: RefObject<HTMLElement | null>, full: boolean) {
       };
       tracks.forEach((track, i) => {
         const { top, height } = boxes[i];
+        const now = performance.now();
+        // What is in it may have been put there since.
+        const fresh = now - track.asked > 1000 && top < tall * 2 && top > -height - tall;
+        if (fresh) {
+          track.asked = now;
+          track.moves = [...track.el.querySelectorAll<HTMLElement>(MOVES)];
+        }
+        const tell = (name: string, far: number) => [track.el, ...track.moves].forEach((el) => el.style.setProperty(name, far.toFixed(4)));
+        // What cannot be seen stands still: see landing.css.
+        const seen = top < tall && top > -height;
+        if (seen !== track.seen) track.el.toggleAttribute("data-seen", (track.seen = seen));
         const come = near(track.come, clamp((tall - top) / tall));
         const gone = near(track.gone, clamp(-top / Math.max(1, height - tall)));
-        if (come !== track.come) {
-          track.el.style.setProperty("--in", come.toFixed(4));
+        if (come !== track.come || fresh) {
+          tell("--l-in", come);
           track.el.toggleAttribute("data-here", come > 0.985);
         }
-        if (gone !== track.gone) track.el.style.setProperty("--p", gone.toFixed(4));
+        if (gone !== track.gone || fresh) tell("--l-p", gone);
         track.come = come;
         track.gone = gone;
         // A scene that is drawn turns from the moment it comes in until it has left.

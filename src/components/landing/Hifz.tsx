@@ -8,6 +8,7 @@ import LivePages from "./LivePage";
 import type { Drawn } from "./palace/view";
 import { useNear, useScene } from "./palace/useScene";
 import { Go } from "./Say";
+import Still from "./Still";
 import { SURAHS } from "@/lib/surahs";
 import { sound } from "./sound";
 
@@ -71,7 +72,7 @@ export default function Hifz({ said: spoken, word, full, shown }: { said: string
     const go = () => {
       frame = requestAnimationFrame(go);
       if (!el.parentElement!.hasAttribute("data-on") && was >= 0) return;
-      const gone = Math.min(1, Math.max(0, (+scene.style.getPropertyValue("--p") - FROM) / (TO - FROM)));
+      const gone = Math.min(1, Math.max(0, (+scene.style.getPropertyValue("--l-p") - FROM) / (TO - FROM)));
       if (gone === was) return;
       // A hand may have moved it since.
       if (was < 0 || Math.abs(from - at) > 2) at = was < 0 ? gone * all : from;
@@ -124,7 +125,7 @@ export default function Hifz({ said: spoken, word, full, shown }: { said: string
       return true;
     };
     const step = () => {
-      const gone = +root.current!.style.getPropertyValue("--p");
+      const gone = +root.current!.style.getPropertyValue("--l-p");
       if (document.hidden || gone < 0.1 || gone > 0.47) return;
       const all = words();
       if (!all.length) return;
@@ -181,7 +182,7 @@ export default function Hifz({ said: spoken, word, full, shown }: { said: string
     <section ref={root} className="scene scene-hifz" data-place="school" data-track data-state={state}>
       <div className="scene-view">
         {/* By day and by night. The one that the theme hides is never loaded. */}
-        {["day", "night"].map((t) => <Image key={t} src={`/landing/school/${t}.webp`} alt="" fill sizes="(min-width: 1024px) 60vw, 100vw" loading={near ? "eager" : "lazy"} className={`front-still by-${t}`} draggable={false} />)}
+        <Still of={{ day: "school/day", night: "school/night" }} />
         <div ref={canvas} aria-hidden className="front-live" />
 
         <div className="hifz-first">
@@ -189,7 +190,7 @@ export default function Hifz({ said: spoken, word, full, shown }: { said: string
           <p>A few ayahs a day, and a light for every juz you keep.</p>
         </div>
 
-        <div className="say hifz-tell">
+        <div className="say hifz-tell" data-goes={!inside || undefined}>
           <h2>Say it <br />from <br />memory.</h2>
           <p>The words hide, and come back one by one as you recite. A slip is shown right where it happens.</p>
           {/* Without motion the pages are only shown, and nothing is counted. */}

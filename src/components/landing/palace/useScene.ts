@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { boxOf, measures, standing } from "../place";
-import { coarser, type Drawn } from "./view";
+import { anew, fetchAhead, paced } from "./care";
+import type { Drawn } from "./view";
 
 interface Options<T extends Drawn> {
   scene: RefObject<HTMLElement | null>;
@@ -18,9 +19,8 @@ interface Options<T extends Drawn> {
   half: number;
 }
 
-/** Over how many frames it is told whether the device keeps up, and how long each may take, in milliseconds. */
+/** Over how many frames it is told whether the device keeps up. */
 const FRAMES = 50;
-const SLOW = 23;
 
 /** One scene is made at a time. Many at once would hold the page up. */
 let line: Promise<unknown> = Promise.resolve();
@@ -47,8 +47,15 @@ export function useScene<T extends Drawn>({ scene, canvas, full, wanted, asleep 
     const near = new IntersectionObserver(([e]) => e.isIntersecting && setClose(true), { rootMargin: "45% 0px" });
     const far = new IntersectionObserver(([e]) => e.isIntersecting || setClose(false), { rootMargin: "70% 0px" });
     for (const o of [near, far]) o.observe(scene.current!);
-    return () => [near, far].forEach((o) => o.disconnect());
-  }, [scene]);
+    // Two windows off, all that it is made of begins to come.
+    const ahead = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return;
+      ahead.disconnect();
+      void fetchAhead(scene.current!.dataset.place!);
+    }, { rootMargin: "200% 0px" });
+    if (wanted) ahead.observe(scene.current!);
+    return () => [near, far, ahead].forEach((o) => o.disconnect());
+  }, [scene, wanted]);
 
   useEffect(() => {
     moves.current = full;
@@ -66,18 +73,18 @@ export function useScene<T extends Drawn>({ scene, canvas, full, wanted, asleep 
     let it: T | undefined;
     let [gone, frame, seen, was, begun, p, wasFull] = [false, 0, false, 0, 0, -1, true];
     const hand = { x: 0, y: 0 };
-    /** How long the last frames took, and how many they were. */
-    let [spent, many] = [0, 0];
+    /** How long each of the last frames took. */
+    let took: number[] = [];
     const draw = (now: number) => {
       frame = 0;
       if (gone || !it || !seen) return;
       const past = Math.min(0.05, (now - was) / 1000);
       // A long stop is something else, such as the next scene being made.
       if (now - was < 120) {
-        spent += now - was;
-        if (++many === FRAMES) {
-          if (spent / many > SLOW && coarser()) it.size(view.clientWidth, view.clientHeight);
-          spent = many = 0;
+        if (took.push(now - was) === FRAMES) {
+          // The middle one, so a short stop now and then does not count.
+          if (paced(took.sort((a, b) => a - b)[FRAMES >> 1])) it.size(wide, high);
+          took = [];
         }
       }
       was = now;
@@ -107,8 +114,10 @@ export function useScene<T extends Drawn>({ scene, canvas, full, wanted, asleep 
       seen = e.isIntersecting;
       if (seen) soon();
     });
+    let [wide, high] = [1, 1];
     const box = new ResizeObserver(() => {
-      it?.size(view.clientWidth, view.clientHeight);
+      [wide, high] = [view.clientWidth, view.clientHeight];
+      it?.size(wide, high);
       again();
     });
     const theme = new MutationObserver(() => void it?.theme().then(again, () => {}));
@@ -128,6 +137,7 @@ export function useScene<T extends Drawn>({ scene, canvas, full, wanted, asleep 
           return;
         }
         live.current = it = made;
+        anew();
         eye.observe(el);
         box.observe(view);
         theme.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });

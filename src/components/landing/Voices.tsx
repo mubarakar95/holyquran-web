@@ -9,6 +9,7 @@ import type { Court } from "./palace/court";
 import { useNear, useScene } from "./palace/useScene";
 import Afloat from "./Afloat";
 import Say from "./Say";
+import Still from "./Still";
 import { COURT } from "./passages";
 import { faceOf, sound, useSound } from "./sound";
 
@@ -47,21 +48,29 @@ export default function Voices({ ayahs, full, shown }: { ayahs: Record<string, {
 
   const make = useCallback(async (view: HTMLCanvasElement): Promise<Court> => {
     const { court } = await import("./palace/court");
+    /** As large as each was last laid out. From there it is only scaled, which costs nothing. */
+    const laid = new WeakMap<HTMLElement, number>();
+    let wide = view.clientWidth;
     const lay = (el: HTMLElement | null | undefined, x: number, y: number, size: number, on: number, side = 0) => {
       if (!el) return;
+      let own = laid.get(el) ?? 0;
+      if (Math.abs(size / own - 1) > 0.12 || !own) {
+        laid.set(el, (own = Math.max(1, Math.round(size))));
+        el.style.setProperty("--size", `${own}px`);
+      }
       // It stays within the window.
       const edge = size / 2 + 6;
-      const at = Math.min(view.clientWidth - edge, Math.max(edge, x));
-      el.style.transform = `translate(-50%, -50%) translate(${at.toFixed(1)}px, ${y.toFixed(1)}px) perspective(700px) rotateY(${side.toFixed(3)}rad)`;
-      el.style.setProperty("--size", `${size.toFixed(1)}px`);
-      el.style.setProperty("--on", on.toFixed(3));
+      const at = Math.min(wide - edge, Math.max(edge, x));
+      el.style.transform = `translate(-50%, -50%) translate(${at.toFixed(1)}px, ${y.toFixed(1)}px) perspective(700px) rotateY(${side.toFixed(3)}rad) scale(${(size / own).toFixed(3)})`;
+      el.style.setProperty("--l-on", on.toFixed(3));
     };
     return court(view, {
       many: RECITERS.length,
+      sized: (w) => void (wide = w),
       face: (i, x, y, size, on, side) => lay(faces.current[i], x, y, size, on, side),
       foot: (x, y) => {
-        words.current?.style.setProperty("--x", `${x.toFixed(1)}px`);
-        words.current?.style.setProperty("--y", `${y.toFixed(1)}px`);
+        words.current?.style.setProperty("--l-x", `${x.toFixed(1)}px`);
+        words.current?.style.setProperty("--l-y", `${y.toFixed(1)}px`);
       },
       orb: (x, y, size, on) => lay(orb.current, x, y, size, on, 0.18),
     });
@@ -113,7 +122,7 @@ export default function Voices({ ayahs, full, shown }: { ayahs: Record<string, {
     <section ref={root} className="scene scene-voices" data-place="court" data-track data-state={state}>
       <div className="scene-view" onPointerMove={move}>
         {/* By day and by night. The one that the theme hides is never loaded. */}
-        {["day", "night"].map((t) => <Image key={t} src={`/landing/court/${t}.webp`} alt="" fill sizes="(min-width: 1024px) 60vw, 100vw" loading={near ? "eager" : "lazy"} className={`front-still by-${t}`} draggable={false} />)}
+        <Still of={{ day: "court/day", night: "court/night" }} />
         <div ref={canvas} aria-hidden className="front-live" />
         <div className="voices-first">
           <h2>Hear it until <br />it stays.</h2>

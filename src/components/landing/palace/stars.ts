@@ -1,7 +1,8 @@
 import * as THREE from "three";
 import { boxOf, standing } from "../place";
 import { ease, lerp, some } from "@/components/journey/film/time";
-import { most, clear, depths, GRID, picture, VERTEX, view, WIDE, type Drawn } from "./view";
+import { isSmall, most } from "./care";
+import { clear, depths, GRID, picture, VERTEX, view, WIDE, type Drawn } from "./view";
 
 /*
  * The lake at the end of the day. Over it are 114 stars, one for each surah and
@@ -61,8 +62,10 @@ export interface StarsCast {
 }
 
 export async function stars(canvas: HTMLCanvasElement, { ayahs, walk, hold }: StarsCast) {
-  const small = Math.min(window.innerWidth, window.innerHeight) < 700;
+  const small = isSmall();
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+  // To ask whether each shader is well holds the page up until the graphics card has answered.
+  renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production";
   const ratio = Math.min(window.devicePixelRatio || 1, small ? 2 : 1.5);
   const [full, behindNear, masks, depth] = await Promise.all([picture(`lake/night${small ? "-small" : ""}`), picture("lake/night-far"), picture("lake/masks"), depths("lake")]);
   const scene = new THREE.Scene();

@@ -51,25 +51,25 @@
   mix-blend-mode: screen;
 }
 
-/* In running text. What is wrong has a line of its own shape, so that it is not told by colour alone. */
-::highlight(recite-said) {
+/* In running text, and nowhere else: said of every element, it made the styling of each page five times slower. What is wrong has a line of its own shape, so that it is not told by colour alone. */
+:is([data-copy][lang="ar"], [lang="ar"] [data-copy])::highlight(recite-said) {
   color: var(--said);
 }
-::highlight(recite-now) {
+:is([data-copy][lang="ar"], [lang="ar"] [data-copy])::highlight(recite-now) {
   color: var(--said);
 }
-::highlight(recite-sound) {
+:is([data-copy][lang="ar"], [lang="ar"] [data-copy])::highlight(recite-sound) {
   color: var(--sound);
   text-decoration: underline dotted 3px var(--sound);
 }
-::highlight(recite-wrong) {
+:is([data-copy][lang="ar"], [lang="ar"] [data-copy])::highlight(recite-wrong) {
   color: var(--wrong);
   text-decoration: underline wavy 2px var(--wrong);
 }
-::highlight(recite-missed) {
+:is([data-copy][lang="ar"], [lang="ar"] [data-copy])::highlight(recite-missed) {
   text-decoration: underline dashed 3px var(--missed);
 }
-::highlight(recite-hidden) {
+:is([data-copy][lang="ar"], [lang="ar"] [data-copy])::highlight(recite-hidden) {
   color: transparent;
 }
 

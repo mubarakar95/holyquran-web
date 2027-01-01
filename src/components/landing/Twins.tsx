@@ -1,13 +1,13 @@
 "use client";
 
-import Image from "next/image";
 import { useCallback, useRef } from "react";
 import { auraStyle } from "@/lib/aura";
 import { SURAHS } from "@/lib/surahs";
 import type { Drawn } from "./palace/view";
-import { useNear, useScene } from "./palace/useScene";
+import { useScene } from "./palace/useScene";
 import Petals from "./Petals";
 import Say from "./Say";
+import Still from "./Still";
 
 interface Props {
   pair: { surah: number; ayah: number; words: { text: string; only: boolean }[] }[];
@@ -21,7 +21,6 @@ interface Props {
 export default function Twins({ pair, pairs, full, shown }: Props) {
   const root = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLDivElement>(null);
-  const near = useNear(root);
   const make = useCallback(async (view: HTMLCanvasElement, scene: HTMLElement): Promise<Drawn> => {
     const { panes } = await import("./palace/panes");
     return panes(view, {
@@ -35,7 +34,7 @@ export default function Twins({ pair, pairs, full, shown }: Props) {
     <section ref={root} className="scene scene-twins" data-place="arches" data-track data-state={state}>
       <div className="scene-view">
         {/* By day and by night. The one that the theme hides is never loaded. */}
-        {["day", "night"].map((t) => <Image key={t} src={`/landing/arches/${t}.webp`} alt="" fill sizes="(min-width: 1024px) 60vw, 100vw" loading={near ? "eager" : "lazy"} className={`front-still by-${t}`} draggable={false} />)}
+        <Still of={{ day: "arches/day", night: "arches/night" }} />
         <div ref={canvas} aria-hidden className="front-live" />
         {full && <Petals />}
         <div className="twins-first">

@@ -47,7 +47,7 @@ const [ART, HIGH] = [948, 1460];
 
 /** Leather with gold on it, from a picture: its colour, how rough and how much metal it is, and how high it stands. */
 function tooled(w: number, h: number, draw: (pen: CanvasRenderingContext2D) => void) {
-  const art = drawn(w, h, draw);
+  const art = drawn(w, h, draw, true);
   const colour = (art.image as HTMLCanvasElement).getContext("2d")!.getImageData(0, 0, w, h);
   const [how, high] = [new ImageData(w, h), new ImageData(w, h)];
   const [seen, rough_, tall] = [colour.data, how.data, high.data];

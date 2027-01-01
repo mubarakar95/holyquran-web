@@ -1,7 +1,8 @@
 import * as THREE from "three";
 import { drawing, studio } from "@/components/journey/film/kit";
 import { clamp, ease, lerp, some } from "@/components/journey/film/time";
-import { most, clear, depths, drawn, GRID, picture, VERTEX, view, WIDE, type Drawn } from "./view";
+import { isSmall, most } from "./care";
+import { clear, depths, drawn, GRID, picture, VERTEX, view, WIDE, type Drawn } from "./view";
 import { TALL, volume } from "./volume";
 
 /*
@@ -73,8 +74,10 @@ export interface HallCast {
 }
 
 export async function hall(canvas: HTMLCanvasElement, cast: HallCast) {
-  const small = Math.min(window.innerWidth, window.innerHeight) < 700;
+  const small = isSmall();
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+  // To ask whether each shader is well holds the page up until the graphics card has answered.
+  renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production";
   renderer.toneMapping = THREE.NeutralToneMapping;
   const ratio = Math.min(window.devicePixelRatio || 1, small ? 2 : 1.5);
   const [masks, depth] = await Promise.all([picture("hall/masks"), depths("hall"), document.fonts.load(`60px ${cast.family}`, written(1234567890)).catch(() => [])]);

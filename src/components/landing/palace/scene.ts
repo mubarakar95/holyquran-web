@@ -3,7 +3,8 @@ import { studio } from "@/components/journey/film/kit";
 import { clamp, ease, lerp, some } from "@/components/journey/film/time";
 import { book as mushaf } from "./book";
 import { bobs, BOOK, EYE, FOV, hovers, LOOK, opening, RAISED, SHUT, TALL, turns } from "./seat";
-import { most, clear, cloud, depths, drawn, GRID, picture, VERTEX, view, WIDE, type Drawn } from "./view";
+import { isSmall, most } from "./care";
+import { clear, cloud, depths, drawn, GRID, picture, VERTEX, view, WIDE, type Drawn } from "./view";
 
 /* The palace over the clouds: see view.ts for how its pictures come to have depth. */
 
@@ -58,8 +59,10 @@ export interface Cast {
 }
 
 export async function palace(canvas: HTMLCanvasElement, cast: Cast) {
-  const small = Math.min(window.innerWidth, window.innerHeight) < 700;
+  const small = isSmall();
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+  // To ask whether each shader is well holds the page up until the graphics card has answered.
+  renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production";
   renderer.toneMapping = THREE.NeutralToneMapping;
   const ratio = Math.min(window.devicePixelRatio || 1, small ? 2 : 1.5);
   const [masks, depth] = await Promise.all([

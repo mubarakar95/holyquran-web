@@ -2,7 +2,8 @@ import * as THREE from "three";
 import { studio } from "@/components/journey/film/kit";
 import { ease, lerp, some } from "@/components/journey/film/time";
 import { glazed, pierced } from "./lantern";
-import { most, clear, depths, drawn, GRID, picture, VERTEX, view, WIDE, type Drawn } from "./view";
+import { isSmall, most } from "./care";
+import { clear, depths, drawn, GRID, picture, VERTEX, view, WIDE, type Drawn } from "./view";
 
 /*
  * The water court of the palace. Each voice is a lantern on the pool, and the
@@ -105,6 +106,8 @@ void main() {
 }`;
 
 export interface CourtCast {
+  /** Told how wide the window is, when that changes. */
+  sized: (wide: number) => void;
   /** How many voices there are. The first is chosen. */
   many: number;
   /** Told where the face of each voice floats in the window, how large it is and how much of it is there. */
@@ -119,8 +122,10 @@ export interface CourtCast {
 const TOP = 88;
 
 export async function court(canvas: HTMLCanvasElement, cast: CourtCast) {
-  const small = Math.min(window.innerWidth, window.innerHeight) < 700;
+  const small = isSmall();
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+  // To ask whether each shader is well holds the page up until the graphics card has answered.
+  renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production";
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.autoClear = true;
   const ratio = Math.min(window.devicePixelRatio || 1, small ? 2 : 1.5);
@@ -303,6 +308,7 @@ export async function court(canvas: HTMLCanvasElement, cast: CourtCast) {
 
     size(w: number, h: number) {
       [wide, high] = [w, h];
+      cast.sized(w);
       renderer.setPixelRatio(Math.min(ratio, Math.sqrt(most() / (w * h))));
       renderer.setSize(w, h, false);
       renderer.getDrawingBufferSize(wet.size.value);

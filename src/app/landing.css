@@ -1,9 +1,30 @@
 /*
  * The first page: a palace garden from dawn to night, with a part of the site
- * in each hour of it. The film lies over it at first. Every [data-track] is
- * told by components/landing/motion.ts how far it has come in, as --in, and how
- * far it has then gone, as --p. --k is how much of the movement is wanted.
+ * in each hour of it. The film lies over it at first. What moves in a
+ * [data-track] is told by components/landing/motion.ts, which names it, how far
+ * that has come in, as --l-in, and how far it has then gone, as --l-p. --k is how much of the movement is wanted.
  */
+
+/* As numbers, what has come to its end no longer changes. The first five are not handed down: when they were, every word of a mushaf page was styled anew with every frame. What needs one from what it is in asks for it, as `inherit`. */
+@property --l-in { syntax: "<number>"; inherits: false; initial-value: 1; }
+@property --l-p { syntax: "<number>"; inherits: false; initial-value: 0; }
+@property --l-on { syntax: "<number>"; inherits: false; initial-value: 0; }
+@property --l-gone { syntax: "<number>"; inherits: false; initial-value: 0; }
+@property --l-turn { syntax: "<number>"; inherits: false; initial-value: 0; }
+@property --l-come { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --l-a { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --l-a0 { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --l-b { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --l-b0 { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --l-o { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --l-o0 { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --l-up { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --l-up0 { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --l-down { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --l-down0 { syntax: "<number>"; inherits: true; initial-value: 0; }
+/* Where the words of the ayah stand, which is no business of what is in them. */
+@property --l-x { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --l-y { syntax: "<length>"; inherits: false; initial-value: 0px; }
 
 .film-over {
   position: fixed;
@@ -66,9 +87,6 @@ html.creme .landing .by-day {
   letter-spacing: -0.02em;
   line-height: 0.96;
 }
-.scene {
-  --on: clamp(0, calc((var(--in, 1) - 0.55) * 2.6), 1);
-}
 .landing .lit-btn {
   width: max-content;
   max-width: 100%;
@@ -87,6 +105,24 @@ html.creme .landing .by-day {
 .scene + .scene {
   margin-top: -100svh;
 }
+/* What moves by itself does so only while it can be seen. Out of sight, each of these would still be styled with every frame. */
+.landing .scene:not([data-seen], .scene-end) *,
+.landing .scene:not([data-seen], .scene-end) *::before,
+.landing .scene:not([data-seen], .scene-end) *::after,
+.scene-parts:not([data-open]) .feats *,
+.scene-parts:not([data-open]) .feats *::before,
+.scene-parts:not([data-open]) .feats *::after,
+.hifz-tell:not([data-goes]) *,
+.hifz-tell:not([data-goes]) *::before,
+.hifz-tell:not([data-goes]) *::after,
+.keep:not([data-on]) *,
+.keep:not([data-on]) *::before,
+.keep:not([data-on]) *::after,
+.keep-card[data-off] *,
+.keep-card[data-off] *::before,
+.keep-card[data-off] *::after {
+  animation-play-state: paused !important;
+}
 .scene-view {
   position: sticky;
   top: 0;
@@ -98,7 +134,7 @@ html.dark .scene-view {
   background: #1a1440;
 }
 .scene + .scene > .scene-view {
-  border-radius: calc(clamp(0, (1 - var(--in, 1)) * 6, 1) * 64px) calc(clamp(0, (1 - var(--in, 1)) * 6, 1) * 64px) 0 0;
+  border-radius: calc(clamp(0, (1 - var(--l-in, 1)) * 6, 1) * 64px) calc(clamp(0, (1 - var(--l-in, 1)) * 6, 1) * 64px) 0 0;
   box-shadow: 0 -30px 80px -20px #1a0a3a59;
 }
 /* A warm light at the edges. What follows the voice says so, as [data-hears], and sound.ts tells it alone: told to the page, it would all be styled anew with every frame. */
@@ -110,13 +146,6 @@ html.dark .scene-view {
   opacity: calc(var(--voice, 0) * var(--k));
   pointer-events: none;
   will-change: opacity;
-}
-/* How far a scene has gone is told to all that is in it. These have no use for it, and stop it here: a page of the mushaf alone is 400 parts that would be styled anew with every frame. */
-:is(.live-page > *, .keep-card, .hifz-count, .hifz-tell .arabic, .feat, .face, .orb, .afloat-ring, .heard-words, .night-know, .landing-foot) {
-  --p: 0;
-  --in: 1;
-  --gone: 0;
-  --turn: 0;
 }
 .glass-card {
   display: block;
@@ -142,13 +171,16 @@ html:not(.dark, .creme) .landing .glass-card {
 
 /* A palace that the page goes into: palace/scene.ts draws it, and this lays the words over it. */
 .scene-front {
-  --go: calc(var(--p, 0) * 1.35);
   height: 420svh;
 }
 .scene-front .scene-view {
   isolation: isolate;
 }
 .landing .front-still {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   object-fit: cover;
 }
 html.dark .front-still.by-day,
@@ -200,7 +232,7 @@ html.dark :is(.front-first, .front-second) {
   letter-spacing: -0.052em;
   text-align: center;
   color: inherit;
-  opacity: calc(1 - var(--p, 0) * 7);
+  opacity: calc(1 - var(--l-p, 0) * 7);
 }
 .landing .front-first > h1 > br {
   display: none;
@@ -219,8 +251,8 @@ html.dark :is(.front-first, .front-second) {
   padding: 90px 24px clamp(34px, 7svh, 72px);
   text-align: center;
   background: radial-gradient(ellipse 50% 62% at 50% 66%, #fbe6d8f5 38%, #fbe6d8b0 66%, #fbe6d800);
-  translate: -50% calc(clamp(0, var(--p, 0) * 6, 1) * 90px);
-  opacity: calc(1 - var(--p, 0) * 7);
+  translate: -50% calc(clamp(0, var(--l-p, 0) * 6, 1) * 90px);
+  opacity: calc(1 - var(--l-p, 0) * 7);
 }
 html.dark .front-ask {
   background: radial-gradient(ellipse 50% 62% at 50% 66%, #171638f0 38%, #171638a6 66%, #17163800);
@@ -234,22 +266,23 @@ html.dark .front-ask {
   color: inherit;
 }
 .front-second {
-  --on: clamp(0, (var(--p, 0) - 0.42) * 5, 1);
+  --l-on: clamp(0, (var(--l-p, 0) - 0.42) * 5, 1);
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr) minmax(0, 1fr);
   align-items: center;
   width: min(1720px, 100vw - 64px);
   margin-inline: auto;
   padding-top: 70px;
-  opacity: var(--on);
+  opacity: var(--l-on);
 }
 .front-second[inert] {
   pointer-events: none;
 }
 .front-open {
+  --l-on: inherit;
   position: relative;
   max-width: 420px;
-  translate: calc((1 - var(--on)) * -70px) 0;
+  translate: calc((1 - var(--l-on)) * -70px) 0;
 }
 /* A little of the sky's own colour behind the words. */
 .front-open::before {
@@ -277,12 +310,12 @@ html.dark .front-open::before {
 }
 /* The phone stands on marble, before the terrace and at the foot of the window. All is measured in the height of its picture. */
 .podium {
-  --on: clamp(0, (var(--p, 0) - 0.42) * 5, 1);
+  --l-on: clamp(0, (var(--l-p, 0) - 0.42) * 5, 1);
   /* The stand comes up from under the window, and the phone down into its holder. */
-  --up0: clamp(0, (var(--p, 0) - 0.34) * 5.5, 1);
-  --up: calc(1 - (1 - var(--up0)) * (1 - var(--up0)));
-  --down0: clamp(0, (var(--p, 0) - 0.44) * 6.5, 1);
-  --down: calc(var(--down0) * var(--down0) * (3 - 2 * var(--down0)));
+  --l-up0: clamp(0, (var(--l-p, 0) - 0.34) * 5.5, 1);
+  --l-up: calc(1 - (1 - var(--l-up0)) * (1 - var(--l-up0)));
+  --l-down0: clamp(0, (var(--l-p, 0) - 0.44) * 6.5, 1);
+  --l-down: calc(var(--l-down0) * var(--l-down0) * (3 - 2 * var(--l-down0)));
   --tall: min(82svh, 100svh - 84px, 56vw);
   --u: calc(var(--tall) * 0.01146);
   position: absolute;
@@ -293,7 +326,7 @@ html.dark .front-open::before {
   perspective: calc(var(--u) * 170);
   perspective-origin: 50% 40%;
   visibility: hidden;
-  translate: -50% calc((1 - var(--up)) * 62%);
+  translate: -50% calc((1 - var(--l-up)) * 62%);
   pointer-events: none;
 }
 .scene-front[data-inside] .podium {
@@ -314,9 +347,9 @@ html:not(.dark) .podium > .by-night {
   left: calc(50% - var(--u) * 14);
   width: calc(var(--u) * 28);
   aspect-ratio: 634 / 1366;
-  opacity: clamp(0, calc(var(--down) * 4), 1);
+  opacity: clamp(0, calc(var(--l-down) * 4), 1);
   transform-style: preserve-3d;
-  transform: translateY(calc((1 - var(--down)) * -7svh)) rotateY(calc(15deg + (1 - var(--down)) * 12deg));
+  transform: translateY(calc((1 - var(--l-down)) * -7svh)) rotateY(calc(15deg + (1 - var(--l-down)) * 12deg));
 }
 
 /* -------------------------------------------------------------- the thirty */
@@ -330,7 +363,7 @@ html:not(.dark) .podium > .by-night {
 }
 /* The words stand on the dome, which is dark by day as well. */
 .parts-first {
-  --gone: clamp(0, calc((var(--p, 0) - 0.08) * 7), 1);
+  --l-gone: clamp(0, calc((var(--l-p, 0) - 0.08) * 7), 1);
   position: absolute;
   inset: 0 0 auto;
   display: grid;
@@ -339,8 +372,8 @@ html:not(.dark) .podium > .by-night {
   text-align: center;
   color: #fff6ea;
   background: radial-gradient(ellipse 62% 78% at 50% 42%, #04211fc7, #04211f8a 48%, transparent 76%);
-  opacity: calc(1 - var(--gone));
-  translate: 0 calc(var(--gone) * var(--k) * -70px);
+  opacity: calc(1 - var(--l-gone));
+  translate: 0 calc(var(--l-gone) * var(--k) * -70px);
   pointer-events: none;
 }
 .landing .parts-first > h2 {
@@ -399,7 +432,7 @@ html:not(.dark) .podium > .by-night {
 
 /* Beside what a scene shows, in few words, with one way on. */
 .say {
-  --on: clamp(0, calc((var(--p, 0) - 0.28) * 8), 1);
+  --l-on: clamp(0, calc((var(--l-p, 0) - 0.28) * 8), 1);
   position: absolute;
   top: 53.5%;
   left: max(28px, 5vw);
@@ -407,8 +440,8 @@ html:not(.dark) .podium > .by-night {
   justify-items: start;
   width: min(440px, 29vw);
   color: #fff6ea;
-  opacity: var(--on);
-  translate: calc((1 - var(--on)) * var(--k) * -70px) -50%;
+  opacity: var(--l-on);
+  translate: calc((1 - var(--l-on)) * var(--k) * -70px) -50%;
 }
 .say::before {
   content: "";
@@ -418,7 +451,7 @@ html:not(.dark) .podium > .by-night {
   background: radial-gradient(closest-side, #04211feb 30%, #04211f99 62%, #04211f00);
 }
 .scene-parts .say {
-  --on: clamp(0, calc((var(--p, 0) - 0.3) * 9), 1);
+  --l-on: clamp(0, calc((var(--l-p, 0) - 0.3) * 9), 1);
 }
 .landing .say > h2 {
   margin: 0;
@@ -446,7 +479,7 @@ html:not(.dark) .podium > .by-night {
   isolation: isolate;
 }
 .hifz-first {
-  --gone: clamp(0, calc((var(--p, 0) - 0.03) * 13), 1);
+  --l-gone: clamp(0, calc((var(--l-p, 0) - 0.03) * 13), 1);
   position: absolute;
   inset: 0 0 auto;
   display: grid;
@@ -455,8 +488,8 @@ html:not(.dark) .podium > .by-night {
   text-align: center;
   color: #fff6ea;
   background: radial-gradient(ellipse 60% 78% at 50% 42%, color-mix(in srgb, var(--ink) 82%, transparent), color-mix(in srgb, var(--ink) 52%, transparent) 50%, transparent 76%);
-  opacity: calc(1 - var(--gone));
-  translate: 0 calc(var(--gone) * var(--k) * -70px);
+  opacity: calc(1 - var(--l-gone));
+  translate: 0 calc(var(--l-gone) * var(--k) * -70px);
   pointer-events: none;
 }
 .landing .hifz-first > h2 {
@@ -478,15 +511,15 @@ html:not(.dark) .podium > .by-night {
   color: inherit;
 }
 /* First the page is here. Then it goes up, and what the app does comes after it, as fast as the page is moved. */
-.scene-hifz {
-  --turn: clamp(0, (var(--p, 0) - 0.42) * 6.2, 1);
+.scene-hifz :is(.hifz-tell, .hifz-page, .keep, .keep-rail) {
+  --l-turn: clamp(0, (var(--l-p, 0) - 0.42) * 6.2, 1);
 }
 .hifz-tell,
 .hifz-page {
-  --on: clamp(0, (var(--p, 0) - 0.09) * 12, 1);
+  --l-on: clamp(0, (var(--l-p, 0) - 0.09) * 12, 1);
 }
 .scene-hifz .hifz-tell {
-  top: calc(53.5% - var(--turn) * 100svh);
+  top: calc(53.5% - var(--l-turn) * 100svh);
 }
 .scene-hifz .say::before {
   background: radial-gradient(closest-side, color-mix(in srgb, var(--ink) 88%, transparent) 30%, color-mix(in srgb, var(--ink) 58%, transparent) 62%, transparent);
@@ -502,9 +535,9 @@ html:not(.dark) .podium > .by-night {
 }
 .hifz-page {
   position: absolute;
-  opacity: var(--on);
-  translate: -50% calc(-50% + (1 - var(--on)) * var(--k) * 60px - var(--turn) * 100svh);
-  scale: calc(0.94 + var(--on) * 0.06);
+  opacity: var(--l-on);
+  translate: -50% calc(-50% + (1 - var(--l-on)) * var(--k) * 60px - var(--l-turn) * 100svh);
+  scale: calc(0.94 + var(--l-on) * 0.06);
 }
 /* Two pages of the mushaf, open, with their edges. */
 :is(.parts-page, .hifz-page) {
@@ -917,15 +950,12 @@ html.dark .hifz-page [data-now] {
   isolation: isolate;
   z-index: 2;
   color: #fff6ea;
-  translate: 0 calc((1 - var(--turn)) * 100svh);
+  translate: 0 calc((1 - var(--l-turn)) * 100svh);
   visibility: hidden;
   pointer-events: none;
 }
 /* What is not seen does not move. */
 .keep:not([data-on]) *,
-.keep-card[data-off] * {
-  animation-play-state: paused !important;
-}
 .keep[data-on] {
   visibility: visible;
   pointer-events: auto;
@@ -967,7 +997,7 @@ html.dark .hifz-page [data-now] {
   padding: 6px max(28px, 5vw) 22px;
   scrollbar-width: none;
   overscroll-behavior-x: contain;
-  translate: calc((1 - var(--turn)) * var(--k) * 26vw) 0;
+  translate: calc((1 - var(--l-turn)) * var(--k) * 26vw) 0;
 }
 .keep-rail::-webkit-scrollbar {
   display: none;
@@ -1360,7 +1390,7 @@ html.dark .keep-ground {
 }
 /* The words lie on the near water, which is dark by day as well. */
 .voices-first {
-  --gone: clamp(0, calc((var(--p, 0) - 0.06) * 8), 1);
+  --l-gone: clamp(0, calc((var(--l-p, 0) - 0.06) * 8), 1);
   position: absolute;
   inset: auto 0 0;
   display: grid;
@@ -1369,8 +1399,8 @@ html.dark .keep-ground {
   text-align: center;
   color: #fff6ea;
   background: radial-gradient(ellipse 58% 74% at 50% 66%, #04211fb8, #04211f73 50%, transparent 78%);
-  opacity: calc(1 - var(--gone));
-  translate: 0 calc(var(--gone) * var(--k) * 70px);
+  opacity: calc(1 - var(--l-gone));
+  translate: 0 calc(var(--l-gone) * var(--k) * 70px);
   pointer-events: none;
 }
 .landing .voices-first > h2 {
@@ -1398,11 +1428,15 @@ html.dark .keep-ground {
 .afloat {
   --r: 7.6;
   position: absolute;
-  top: calc(var(--y, 72svh) + 1.5em);
-  left: var(--x, 68vw);
+  --l-x: 68vw;
+  --l-y: 72svh;
+  top: 0;
+  left: 0;
+  margin-top: 1.5em;
+  translate: var(--l-x) var(--l-y);
   z-index: 2;
   font-size: clamp(34px, min(3.7vw, 6.8svh), 68px);
-  opacity: clamp(0, calc((var(--p, 0) - 0.24) * 9), 1);
+  opacity: clamp(0, calc((var(--l-p, 0) - 0.24) * 9), 1);
   perspective: 24em;
   pointer-events: none;
 }
@@ -1561,8 +1595,9 @@ html.dark .keep-ground {
   width: var(--size, 60px);
   height: var(--size, 60px);
   border-radius: 50%;
-  opacity: var(--on, 0);
+  opacity: var(--l-on, 0);
   cursor: pointer;
+  will-change: transform;
 }
 .faces[inert] {
   pointer-events: none;
@@ -1703,7 +1738,7 @@ html.dark .keep-ground {
   justify-content: center;
   gap: 62px 22px;
   width: min(560px, 90vw);
-  opacity: clamp(0, calc((var(--p, 0) - 0.26) * 8), 1);
+  opacity: clamp(0, calc((var(--l-p, 0) - 0.26) * 8), 1);
 }
 [data-state="flat"] :is(.face, .orb) {
   --size: 82px;
@@ -1737,14 +1772,14 @@ html.dark .keep-ground {
   isolation: isolate;
 }
 .words-first {
-  --gone: clamp(0, calc((var(--p, 0) - 0.05) * 9), 1);
+  --l-gone: clamp(0, calc((var(--l-p, 0) - 0.05) * 9), 1);
   position: absolute;
   inset: 0 0 auto;
   padding: calc(84px + 2.4svh) 20px 0;
   text-align: center;
   color: var(--front-ink, #2a0f33);
-  opacity: calc(1 - var(--gone));
-  translate: 0 calc(var(--gone) * var(--k) * -60px);
+  opacity: calc(1 - var(--l-gone));
+  translate: 0 calc(var(--l-gone) * var(--k) * -60px);
   pointer-events: none;
 }
 html.dark .words-first {
@@ -1830,7 +1865,7 @@ html.dark .words-first {
   font-size: 16px;
   font-weight: 650;
   letter-spacing: -0.01em;
-  opacity: clamp(0, var(--p, 0) * 12 - 1, 1);
+  opacity: clamp(0, var(--l-p, 0) * 12 - 1, 1);
   translate: -50% 0;
   pointer-events: none;
 }
@@ -1841,7 +1876,7 @@ html.dark .said-name {
 @media (min-width: 1024px) {
   .said-name,
   .said {
-    left: calc(50% + clamp(0, var(--p, 0) * 3.2, 1) * 4.6vw);
+    left: calc(50% + clamp(0, var(--l-p, 0) * 3.2, 1) * 4.6vw);
   }
 }
 /* ---------------------------------------------------------------- the app */
@@ -1859,7 +1894,7 @@ html.dark .said-name {
   inset: -3svh auto -3svh 50%;
   width: max(128vw, 196svh);
   translate: calc(-50% + 14vw) 0;
-  scale: calc(1.1 - var(--p, 0) * var(--k) * 0.1);
+  scale: calc(1.1 - var(--l-p, 0) * var(--k) * 0.1);
 }
 .app-ground > img {
   object-fit: cover;
@@ -1871,14 +1906,14 @@ html:not(.dark) .app-ground > .by-night {
 /* The phones, as they were photographed: tools/palace/bake-devices.mjs. All is measured in one step, --u, of which there are 100 across. */
 .devices {
   --u: min(0.635vw, 1.06svh);
-  --come: clamp(0, calc(var(--in, 1) * 1.6 - 0.6 + var(--p, 0) * 3), 1);
+  --l-come: clamp(0, calc(var(--l-in, 1) * 1.6 - 0.6 + var(--l-p, 0) * 3), 1);
   /* How far the one has turned, and the other has come, and is open. */
-  --a0: clamp(0, calc((var(--p, 0) - 0.05) * 6), 1);
-  --a: calc(var(--a0) * var(--a0) * (3 - 2 * var(--a0)));
-  --b0: clamp(0, calc((var(--p, 0) - 0.15) * 7), 1);
-  --b: calc(1 - (1 - var(--b0)) * (1 - var(--b0)));
-  --o0: clamp(0, calc((var(--p, 0) - 0.3) * 6), 1);
-  --o: calc(var(--o0) * var(--o0) * (3 - 2 * var(--o0)));
+  --l-a0: clamp(0, calc((var(--l-p, 0) - 0.05) * 6), 1);
+  --l-a: calc(var(--l-a0) * var(--l-a0) * (3 - 2 * var(--l-a0)));
+  --l-b0: clamp(0, calc((var(--l-p, 0) - 0.15) * 7), 1);
+  --l-b: calc(1 - (1 - var(--l-b0)) * (1 - var(--l-b0)));
+  --l-o0: clamp(0, calc((var(--l-p, 0) - 0.3) * 6), 1);
+  --l-o: calc(var(--l-o0) * var(--l-o0) * (3 - 2 * var(--l-o0)));
   position: absolute;
   top: 54%;
   left: 66.5%;
@@ -1901,11 +1936,12 @@ html:not(.dark) .app-ground > .by-night {
 }
 /* It is here first, in the middle, and then goes aside for the other. Neither is ever seen from behind or from its edge, where a picture is as thin as paper. */
 .device-phone {
+  --l-p: inherit;
   top: calc(var(--u) * 3);
   left: calc(var(--u) * 5);
   width: calc(var(--u) * 32.5);
   aspect-ratio: 634 / 1366;
-  transform: translate3d(calc((1 - var(--a)) * var(--k) * var(--u) * 29), calc(var(--k) * var(--u) * ((1 - var(--come)) * 84 - var(--p, 0) * 3)), 0) scale(calc(1 + (1 - var(--a)) * var(--k) * 0.06)) rotateY(calc((1 - var(--a)) * var(--k) * -17deg)) rotateZ(calc((1 - var(--a)) * var(--k) * 2deg));
+  transform: translate3d(calc((1 - var(--l-a)) * var(--k) * var(--u) * 29), calc(var(--k) * var(--u) * ((1 - var(--l-come)) * 84 - var(--l-p, 0) * 3)), 0) scale(calc(1 + (1 - var(--l-a)) * var(--k) * 0.06)) rotateY(calc((1 - var(--l-a)) * var(--k) * -17deg)) rotateZ(calc((1 - var(--l-a)) * var(--k) * 2deg));
 }
 /* It stands before the phone, over its right edge, and keeps some light from it. */
 .device-duo::before {
@@ -1913,16 +1949,17 @@ html:not(.dark) .app-ground > .by-night {
   position: absolute;
   inset: -4% 50% -10% -16%;
   background: radial-gradient(closest-side, #1a0618b3 45%, #1a061800);
-  opacity: var(--o);
+  opacity: var(--l-o);
   transform: translateZ(calc(var(--u) * -3));
 }
 .device-duo {
+  --l-p: inherit;
   z-index: 1;
   top: calc(var(--u) * 20);
   left: calc(var(--u) * 29);
   width: calc(var(--u) * 68);
   aspect-ratio: 1621 / 1188;
-  transform: translate3d(0, calc(var(--k) * var(--u) * ((1 - var(--b)) * var(--rise, 88) - var(--p, 0) * 1.5)), 0) rotateX(calc((1 - var(--b)) * var(--k) * 14deg)) rotateY(calc((1 - var(--o)) * var(--k) * -9deg));
+  transform: translate3d(0, calc(var(--k) * var(--u) * ((1 - var(--l-b)) * var(--rise, 88) - var(--l-p, 0) * 1.5)), 0) rotateX(calc((1 - var(--l-b)) * var(--k) * 14deg)) rotateY(calc((1 - var(--l-o)) * var(--k) * -9deg));
 }
 .device-body {
   position: absolute;
@@ -1960,7 +1997,7 @@ html:not(.dark) .app-ground > .by-night {
   left: 0;
   transform-origin: 100% 50%;
   /* It comes half open, as a book that is held, and is laid flat. */
-  transform: rotateY(calc((1 - var(--o)) * var(--k) * 34deg));
+  transform: rotateY(calc((1 - var(--l-o)) * var(--k) * 34deg));
 }
 .duo-half > .device-edge {
   inset: 2% 1.4% 3.6% 0;
@@ -2019,6 +2056,7 @@ html.dark .device-shell {
   }
 }
 .app-tag {
+  --l-p: inherit;
   position: absolute;
   z-index: 2;
   top: calc(var(--u) * 72);
@@ -2035,7 +2073,7 @@ html.dark .device-shell {
   white-space: nowrap;
   background: linear-gradient(#fffaf5f5, #ffe6dcf0);
   box-shadow: 0 20px 36px -14px #2a0f1ecc, inset 0 0 0 1px #fff;
-  opacity: clamp(0, calc((var(--p, 0) - 0.44) * 12), 1);
+  opacity: clamp(0, calc((var(--l-p, 0) - 0.44) * 12), 1);
   translate: -50% 0;
   animation: word-in 0.6s;
 }
@@ -2065,7 +2103,7 @@ html.dark .app-tag {
   background: radial-gradient(closest-side, #2a0f33e6 30%, #2a0f3399 62%, #2a0f3300);
 }
 .app-say {
-  --on: clamp(0, calc((var(--p, 0) - 0.03) * 7), 1);
+  --l-on: clamp(0, calc((var(--l-p, 0) - 0.03) * 7), 1);
 }
 .get {
   position: relative;
@@ -2151,15 +2189,15 @@ html.dark .get-how {
   isolation: isolate;
 }
 .listen-first {
-  --gone: clamp(0, calc((var(--p, 0) - 0.06) * 9), 1);
+  --l-gone: clamp(0, calc((var(--l-p, 0) - 0.06) * 9), 1);
   position: absolute;
   inset: 0 0 auto;
   padding: calc(84px + 3svh) 20px 110px;
   text-align: center;
   color: #fff6ea;
   background: radial-gradient(ellipse 58% 76% at 50% 42%, #2a0f1ed1, #2a0f1e8c 50%, transparent 76%);
-  opacity: calc(1 - var(--gone));
-  translate: 0 calc(var(--gone) * var(--k) * -60px);
+  opacity: calc(1 - var(--l-gone));
+  translate: 0 calc(var(--l-gone) * var(--k) * -60px);
   pointer-events: none;
 }
 .landing .listen-first > h2 {
@@ -2177,7 +2215,7 @@ html.dark .get-how {
   color: inherit;
 }
 .heard {
-  --on: clamp(0, calc((var(--p, 0) - 0.12) * 9), 1);
+  --l-on: clamp(0, calc((var(--l-p, 0) - 0.12) * 9), 1);
   position: absolute;
   top: 38%;
   left: 67%;
@@ -2186,8 +2224,8 @@ html.dark .get-how {
   gap: 2.2svh;
   width: 62vw;
   color: #fff6ea;
-  opacity: var(--on);
-  translate: -50% calc(-50% + (1 - var(--on)) * var(--k) * 60px);
+  opacity: var(--l-on);
+  translate: -50% calc(-50% + (1 - var(--l-on)) * var(--k) * 60px);
 }
 .heard::before {
   content: "";
@@ -2296,15 +2334,15 @@ html.dark .get-how {
   isolation: isolate;
 }
 .twins-first {
-  --gone: clamp(0, calc((var(--p, 0) - 0.05) * 9), 1);
+  --l-gone: clamp(0, calc((var(--l-p, 0) - 0.05) * 9), 1);
   position: absolute;
   inset: 0 0 auto;
   padding: calc(84px + 2.4svh) 20px 90px;
   text-align: center;
   color: #fff6ea;
   background: radial-gradient(ellipse 58% 76% at 50% 40%, #2a0f1ec7, #2a0f1e80 50%, transparent 76%);
-  opacity: calc(1 - var(--gone));
-  translate: 0 calc(var(--gone) * var(--k) * -60px);
+  opacity: calc(1 - var(--l-gone));
+  translate: 0 calc(var(--l-gone) * var(--k) * -60px);
   pointer-events: none;
 }
 .landing .twins-first > h2 {
@@ -2325,7 +2363,7 @@ html.dark .get-how {
   gap: 20px;
   width: min(860px, calc(100vw - 32px));
   translate: -50% 0;
-  opacity: calc(1 - clamp(0, var(--p, 0) * 6, 1));
+  opacity: calc(1 - clamp(0, var(--l-p, 0) * 6, 1));
 }
 [data-state="live"] .twins {
   opacity: 0;
@@ -2334,7 +2372,7 @@ html.dark .get-how {
 /* Where there is no 3D they stay, beside what is said about them, and over it on a phone. */
 [data-state="flat"] .twins {
   bottom: 24%;
-  opacity: clamp(0, calc((var(--p, 0) - 0.14) * 8), 1);
+  opacity: clamp(0, calc((var(--l-p, 0) - 0.14) * 8), 1);
 }
 @media (min-aspect-ratio: 1/1) {
   [data-state="flat"] .twins {
@@ -2550,7 +2588,6 @@ body:has(.site-player) .landing-foot {
  */
 @media (max-width: 1023px), (max-height: 619px) {
   .landing .scene {
-    --on: clamp(0, calc((var(--in, 1) - 0.3) * 2.2), 1);
     height: auto;
   }
   .landing .scene + .scene {
@@ -2591,7 +2628,7 @@ body:has(.site-player) .landing-foot {
     height: calc(100svh - 104px - 60px);
     margin-inline: auto;
     text-align: center;
-    translate: 0 calc((1 - var(--on)) * -40px);
+    translate: 0 calc((1 - var(--l-on)) * -40px);
   }
   .landing .front-open::before {
     inset: -120px -60px auto;
@@ -2631,8 +2668,10 @@ body:has(.site-player) .landing-foot {
 
 /* The row of cards needs its way on every screen. */
 @media (max-width: 1023px), (max-height: 619px) {
+  .landing .scene-hifz :is(.hifz-tell, .hifz-page, .keep, .keep-rail) {
+    --l-turn: clamp(0, (var(--l-p, 0) - 0.42) * 5.4, 1);
+  }
   .landing .scene.scene-hifz {
-    --turn: clamp(0, (var(--p, 0) - 0.42) * 5.4, 1);
     height: 640svh;
   }
 }
@@ -2645,7 +2684,7 @@ body:has(.site-player) .landing-foot {
     justify-items: center;
     width: min(560px, 100vw - 32px);
     text-align: center;
-    translate: -50% calc((1 - var(--on)) * var(--k) * 60px);
+    translate: -50% calc((1 - var(--l-on)) * var(--k) * 60px);
   }
   .say::before {
     inset: -90px -40vw -60px;
@@ -2677,7 +2716,7 @@ body:has(.site-player) .landing-foot {
   }
   .landing .scene-hifz .hifz-tell {
     top: auto;
-    bottom: calc(26px + env(safe-area-inset-bottom, 0px) + var(--turn) * 100svh);
+    bottom: calc(26px + env(safe-area-inset-bottom, 0px) + var(--l-turn) * 100svh);
   }
   .hifz-count {
     justify-content: center;
@@ -2701,8 +2740,10 @@ body:has(.site-player) .landing-foot {
   .afloat {
     --r: 5;
     z-index: 3;
-    top: calc(var(--y, 58svh) + 1.9em);
+    --l-y: 58svh;
     left: 50%;
+    margin-top: 1.9em;
+    translate: 0 var(--l-y);
     font-size: min(11.4vw, 5.6svh, 66px);
   }
   .landing .afloat-told {
@@ -2731,7 +2772,7 @@ body:has(.site-player) .landing-foot {
     display: none;
   }
   .said {
-    translate: -50% calc(clamp(0, var(--p, 0) * 3.2, 1) * -230px);
+    translate: -50% calc(clamp(0, var(--l-p, 0) * 3.2, 1) * -230px);
   }
   .app-ground {
     translate: -50% -9svh;
@@ -2747,7 +2788,7 @@ body:has(.site-player) .landing-foot {
     top: calc(var(--u) * 2);
     left: calc(var(--u) * 5);
     width: calc(var(--u) * 36);
-    transform: translate3d(calc((1 - var(--b)) * var(--k) * var(--u) * 27), calc(var(--k) * var(--u) * ((1 - var(--come)) * 120 + (1 - var(--b)) * 12)), 0) scale(calc(1 + (1 - var(--b)) * var(--k) * 0.24)) rotateY(calc((1 - var(--a)) * var(--k) * -17deg)) rotateZ(calc((1 - var(--a)) * var(--k) * 2deg));
+    transform: translate3d(calc((1 - var(--l-b)) * var(--k) * var(--u) * 27), calc(var(--k) * var(--u) * ((1 - var(--l-come)) * 120 + (1 - var(--l-b)) * 12)), 0) scale(calc(1 + (1 - var(--l-b)) * var(--k) * 0.24)) rotateY(calc((1 - var(--l-a)) * var(--k) * -17deg)) rotateZ(calc((1 - var(--l-a)) * var(--k) * 2deg));
   }
   .device-duo {
     --rise: 140;
@@ -2795,7 +2836,7 @@ body:has(.site-player) .landing-foot {
 }
 @media (min-width: 640px) and (max-width: 1023px) {
   .said {
-    translate: -50% calc(clamp(0, var(--p, 0) * 3.2, 1) * -290px);
+    translate: -50% calc(clamp(0, var(--l-p, 0) * 3.2, 1) * -290px);
   }
 }
 @media (max-width: 639px) {
@@ -2831,7 +2872,7 @@ body:has(.site-player) .landing-foot {
 /* On a phone that is not tall, a card has room for a small picture and for few words. */
 @media (max-width: 1023px) and (max-height: 760px) {
   .afloat {
-    top: calc(var(--y, 58svh) + 1.45em);
+    margin-top: 1.45em;
   }
   .landing .afloat-told {
     top: 1.8em;
@@ -2857,7 +2898,7 @@ body:has(.site-player) .landing-foot {
     width: 30vw;
   }
   .landing .scene-hifz .hifz-tell {
-    top: calc(56% - var(--turn) * 120svh);
+    top: calc(56% - var(--l-turn) * 120svh);
   }
   .landing .say > h2 {
     font-size: min(4.4vw, 10svh);
@@ -2882,7 +2923,7 @@ body:has(.site-player) .landing-foot {
     display: none;
   }
   .afloat {
-    top: calc(var(--y, 72svh) + 0.9em);
+    margin-top: 0.9em;
     font-size: 28px;
   }
   .landing .afloat-told,
@@ -3009,7 +3050,7 @@ body:has(.site-player) .landing-foot {
 /* A desk that is low: what is recited is seen down to its name. */
 @media (min-width: 1024px) and (min-height: 620px) and (max-height: 760px) {
   .afloat {
-    top: calc(var(--y, 72svh) + 0.9em);
+    margin-top: 0.9em;
     font-size: clamp(30px, min(3.3vw, 6svh), 46px);
   }
 }

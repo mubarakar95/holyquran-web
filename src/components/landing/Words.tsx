@@ -1,12 +1,12 @@
 "use client";
 
-import Image from "next/image";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { LANGUAGES, MANY } from "@/lib/languages";
 import { surahHref } from "@/lib/search";
 import type { Globe } from "./palace/globe";
-import { useNear, useScene } from "./palace/useScene";
+import { useScene } from "./palace/useScene";
 import Say from "./Say";
+import Still from "./Still";
 import Petals from "./Petals";
 import { sound, useSound } from "./sound";
 
@@ -34,7 +34,6 @@ const SAID = [0, 0.32, 0.46, 0.72];
 export default function Words({ words, full, shown }: { words: { arabic: string; ml: string | null }[]; full: boolean; shown: boolean }) {
   const root = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLDivElement>(null);
-  const near = useNear(root);
   const [at, setAt] = useState(0);
 
   const make = useCallback(async (view: HTMLCanvasElement, scene: HTMLElement): Promise<Globe> => {
@@ -75,7 +74,7 @@ export default function Words({ words, full, shown }: { words: { arabic: string;
     <section ref={root} className="scene scene-words" data-place="terrace" data-track data-state={state}>
       <div className="scene-view">
         {/* By day and by night. The one that the theme hides is never loaded. */}
-        {["day", "night"].map((t) => <Image key={t} src={`/landing/terrace/${t}.webp`} alt="" fill sizes="(min-width: 1024px) 60vw, 100vw" loading={near ? "eager" : "lazy"} className={`front-still by-${t}`} draggable={false} />)}
+        <Still of={{ day: "terrace/day", night: "terrace/night" }} />
         <div ref={canvas} aria-hidden className="front-live" />
         {full && <Petals />}
         <div className="words-first">

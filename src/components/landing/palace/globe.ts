@@ -1,7 +1,8 @@
 import * as THREE from "three";
 import { studio } from "@/components/journey/film/kit";
 import { ease, lerp, some } from "@/components/journey/film/time";
-import { most, clear, depths, drawn, GRID, picture, VERTEX, view, WIDE, type Drawn } from "./view";
+import { ask, isSmall, most } from "./care";
+import { clear, depths, drawn, GRID, picture, VERTEX, view, WIDE, type Drawn } from "./view";
 
 /*
  * The open terrace of the palace, with the Earth on its stand: seas of the
@@ -118,12 +119,16 @@ export interface GlobeCast {
   loud: () => number;
 }
 
-/** What is on every pane. Each word is as wide as it is, on glass that is as wide as the word. */
-const written = (tongues: GlobeCast["tongues"]) => {
-  const map = drawn(CELL_W * 4, CELL_H * tongues.length, (pen) => {
+/** What is on every pane. Each word is as wide as it is, on glass that is as wide as the word. One language is drawn at a time, so the page goes on between them. */
+const written = async (tongues: GlobeCast["tongues"]) => {
+  let pen!: CanvasRenderingContext2D;
+  const map = drawn(CELL_W * 4, CELL_H * tongues.length, (p) => void (pen = p));
+  {
     pen.textAlign = "center";
     pen.textBaseline = "middle";
-    tongues.forEach(({ name, says, rtl, font }, row) => says.forEach((text, col) => {
+    for (const [row, { name, says, rtl, font }] of tongues.entries()) {
+      await new Promise((r) => setTimeout(r, 12));
+      says.forEach((text, col) => {
       const [x, y] = [(col + 0.5) * CELL_W, (row + 0.5) * CELL_H];
       // It is measured once, as large as it may be, and is made smaller by as much as it is too wide.
       pen.font = `650 66px ${font}`;
@@ -172,8 +177,9 @@ const written = (tongues: GlobeCast["tongues"]) => {
       pen.fillStyle = "#35093a";
       pen.font = `650 ${size}px ${font}`;
       pen.fillText(text, x, top + 90);
-    }));
-  });
+      });
+    }
+  }
   map.anisotropy = 8;
   return map;
 };
@@ -214,17 +220,16 @@ const RAD = Math.PI / 180;
 const on = (lat: number, lon: number, r = 1) => new THREE.Vector3(Math.cos(lat * RAD) * Math.sin(lon * RAD) * r, Math.sin(lat * RAD) * r, Math.cos(lat * RAD) * Math.cos(lon * RAD) * r);
 
 export async function globe(canvas: HTMLCanvasElement, cast: GlobeCast) {
-  const small = Math.min(window.innerWidth, window.innerHeight) < 700;
+  const small = isSmall();
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+  // To ask whether each shader is well holds the page up until the graphics card has answered.
+  renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production";
   renderer.toneMapping = THREE.NeutralToneMapping;
   const ratio = Math.min(window.devicePixelRatio || 1, small ? 2 : 1.5);
   const [masks, depth, points] = await Promise.all([
     picture("terrace/masks"),
     depths("terrace"),
-    fetch("/landing/terrace/land.bin").then(async (r) => {
-      if (!r.ok) throw new Error("No land");
-      return new Int16Array(await r.arrayBuffer());
-    }),
+    ask("terrace/land.bin").then(async (r) => new Int16Array(await r.arrayBuffer())),
     document.fonts.load(`60px ${cast.family}`, cast.ayah.map((w) => w.says).join(" ")).catch(() => []),
   ]);
 
@@ -322,7 +327,7 @@ export async function globe(canvas: HTMLCanvasElement, cast: GlobeCast) {
 
   // The panes, each on a thread of gold from the place under it.
   const step = new THREE.Vector3(0, 0, 1);
-  const pane = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: PANE_V, fragmentShader: PANE, uniforms: { map: { value: written(cast.tongues) }, step_: { value: step }, voice: voice_, on: { value: 0 } } });
+  const pane = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: PANE_V, fragmentShader: PANE, uniforms: { map: { value: await written(cast.tongues) }, step_: { value: step }, voice: voice_, on: { value: 0 } } });
   const thread = new THREE.CylinderGeometry(0.006, 0.006, 1, 6).rotateX(Math.PI / 2);
   const gold = new THREE.MeshBasicMaterial({ color: "#ffd58c", transparent: true, toneMapped: false });
   const many_ = cast.tongues.length;

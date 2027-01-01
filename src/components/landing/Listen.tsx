@@ -1,11 +1,11 @@
 "use client";
 
-import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Drawn } from "./palace/view";
 import { useNear, useScene } from "./palace/useScene";
 import Petals from "./Petals";
 import Say from "./Say";
+import Still from "./Still";
 import { sound } from "./sound";
 
 /** What the check can find, by the names that it has on the site. */
@@ -56,7 +56,7 @@ export default function Listen({ ayahs, full, shown }: { ayahs: { key: string; a
       setSaid(n);
     };
     const step = () => {
-      const gone = +root.current!.style.getPropertyValue("--p");
+      const gone = +root.current!.style.getPropertyValue("--l-p");
       if (document.hidden || gone < 0.08) return;
       const { reciting, key } = sound.now;
       const which = keys.split(",").indexOf(key);
@@ -107,7 +107,7 @@ export default function Listen({ ayahs, full, shown }: { ayahs: { key: string; a
     <section ref={root} className="scene scene-listen" data-place="iwan" data-track data-state={state}>
       <div className="scene-view">
         {/* By day and by night. The one that the theme hides is never loaded. */}
-        {["day", "night"].map((t) => <Image key={t} src={`/landing/iwan/${t}.webp`} alt="" fill sizes="(min-width: 1024px) 60vw, 100vw" loading={near ? "eager" : "lazy"} className={`front-still by-${t}`} draggable={false} />)}
+        <Still of={{ day: "iwan/day", night: "iwan/night" }} />
         <div ref={canvas} aria-hidden className="front-live" />
         {full && <Petals />}
         <div className="listen-first">

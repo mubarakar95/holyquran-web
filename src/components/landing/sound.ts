@@ -538,7 +538,7 @@ export function useHeard(root: RefObject<HTMLElement | null>, open: boolean): Pl
       if (!sound.now.on) return;
       if (t - found > 300) {
         found = t;
-        hears = [...el.querySelectorAll<HTMLElement>("[data-hears]")];
+        hears = [...el.querySelectorAll<HTMLElement>("[data-hears]")].filter((e) => e.closest<HTMLElement>("[data-track]")?.hasAttribute("data-seen") ?? true);
       }
       const [voice, far] = [sound.level().toFixed(2), sound.far().toFixed(3)];
       if (voice !== told[0] || far !== told[1])

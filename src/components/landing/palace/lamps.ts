@@ -1,7 +1,8 @@
 import * as THREE from "three";
 import { studio } from "@/components/journey/film/kit";
 import { clamp, ease, lerp, some } from "@/components/journey/film/time";
-import { most, clear, depths, drawn, GRID, picture, VERTEX, view, WIDE, type Drawn } from "./view";
+import { isSmall, most } from "./care";
+import { clear, depths, drawn, GRID, picture, VERTEX, view, WIDE, type Drawn } from "./view";
 
 /*
  * The school where the Quran is learned by heart. A lamp hangs in it for each
@@ -125,8 +126,10 @@ function brasswork() {
 }
 
 export async function lamps(canvas: HTMLCanvasElement, loud: () => number) {
-  const small = Math.min(window.innerWidth, window.innerHeight) < 700;
+  const small = isSmall();
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+  // To ask whether each shader is well holds the page up until the graphics card has answered.
+  renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production";
   renderer.toneMapping = THREE.NeutralToneMapping;
   const ratio = Math.min(window.devicePixelRatio || 1, small ? 2 : 1.5);
   const [masks, depth] = await Promise.all([picture("school/masks"), depths("school")]);

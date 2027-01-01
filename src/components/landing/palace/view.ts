@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { lerp, some } from "@/components/journey/film/time";
+import { ask } from "./care";
 
 /*
  * The pictures of the palace were made from a plain model of it, and
@@ -9,17 +10,6 @@ import { lerp, some } from "@/components/journey/film/time";
  */
 export const GRID = [192, 108] as const;
 export const WIDE = 16 / 9;
-/** The most points that a scene is drawn with, however large the window is. A device that cannot keep up is given fewer. */
-const MOST = 1.8e6;
-const LEAST = 0.45e6;
-let fine = MOST;
-export const most = () => fine;
-/** Draws with fewer points from now on. Tells whether there were any to spare. */
-export function coarser() {
-  if (fine <= LEAST) return false;
-  fine = Math.max(LEAST, fine * 0.65);
-  return true;
-}
 export const VERTEX = `varying vec2 v; void main() { v = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
 
 /** Where a picture was taken from. */
@@ -53,8 +43,7 @@ export function view(at: THREE.Vector3, to: THREE.Vector3, fov: number) {
 
 /** A picture, which is made ready away from the page, so the page does not stop for it. */
 export async function picture(path: string) {
-  const got = await fetch(`/landing/${path}.webp`);
-  if (!got.ok) throw new Error(`No ${path}`);
+  const got = await ask(`${path}.webp`);
   const image = await createImageBitmap(await got.blob(), { imageOrientation: "flipY", premultiplyAlpha: "none", colorSpaceConversion: "none" });
   const t = new THREE.Texture(image);
   t.flipY = false;
@@ -70,17 +59,17 @@ export async function picture(path: string) {
 }
 /** How far off each layer is, on the grid. */
 export async function depths(path: string) {
-  const got = await fetch(`/landing/${path}/depth.bin`);
-  if (!got.ok) throw new Error("No depth");
+  const got = await ask(`${path}/depth.bin`);
   const all = new Uint16Array(await got.arrayBuffer());
   return (layer: number) => (x: number, y: number) => all[(layer * GRID[1] + y) * GRID[0] + x] / 256;
 }
 
-export function drawn(w: number, h: number, draw: (pen: CanvasRenderingContext2D) => void) {
+/** `read` is for one that is read again after: it is then kept where it can be, for to fetch it back from the graphics card holds the page up. */
+export function drawn(w: number, h: number, draw: (pen: CanvasRenderingContext2D) => void, read = false) {
   const canvas = document.createElement("canvas");
   canvas.width = w;
   canvas.height = h;
-  draw(canvas.getContext("2d")!);
+  draw(canvas.getContext("2d", { willReadFrequently: read })!);
   return new THREE.CanvasTexture(canvas);
 }
 

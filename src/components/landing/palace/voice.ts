@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { ease } from "@/components/journey/film/time";
-import { most, clear, drawn, GRID, picture, VERTEX, view, WIDE, type Drawn } from "./view";
+import { isSmall, most } from "./care";
+import { clear, drawn, GRID, picture, VERTEX, view, WIDE, type Drawn } from "./view";
 
 /*
  * The hall that listens, over the clouds. A voice goes through it as a sheaf
@@ -103,8 +104,10 @@ export interface Voice {
 }
 
 export async function voice(canvas: HTMLCanvasElement, of: Voice): Promise<Drawn> {
-  const small = Math.min(window.innerWidth, window.innerHeight) < 700;
+  const small = isSmall();
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+  // To ask whether each shader is well holds the page up until the graphics card has answered.
+  renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production";
   const ratio = Math.min(window.devicePixelRatio || 1, small ? 2 : 1.5);
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(FOV, WIDE, 0.1, 400);

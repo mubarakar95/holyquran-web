@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import DotNumber from "@/components/glass/DotNumber";
 import Qalam, { type QalamName } from "@/components/glass/Qalam";
@@ -10,6 +9,7 @@ import LivePages from "./LivePage";
 import type { Hall } from "./palace/hall";
 import { useNear, useScene } from "./palace/useScene";
 import Say from "./Say";
+import Still from "./Still";
 import { PLACES, sound, useSound } from "./sound";
 
 /** What the mushaf can do, one after another, and the two pages that each is shown on. */
@@ -55,14 +55,18 @@ export default function Parts({ beside, fatihah, full, shown }: { beside: { arab
   const make = useCallback(async (view: HTMLCanvasElement, scene: HTMLElement): Promise<Hall> => {
     const { hall } = await import("./palace/hall");
     setOpen(0);
+    // It stays where it is, and to ask for its place has the page laid out, so it is not asked for with every frame.
+    let [seat, until] = [{ x: 0, y: 0, high: 1 }, 0];
     return hall(view, {
       family: getComputedStyle(scene.querySelector(".parts-letters")!).fontFamily,
       page: SHOWS[0].first,
       pages: PLACES_OPEN,
       open: setOpen,
       seat: () => {
+        if (performance.now() < until) return seat;
+        until = performance.now() + 600;
         const [all, two] = [view.getBoundingClientRect(), book.current!.querySelector(".spread")!.getBoundingClientRect()];
-        return { x: (two.left + two.width / 2 - all.left) / all.width, y: (two.top + two.height / 2 - all.top) / all.height, high: two.height / all.height };
+        return (seat = { x: (two.left + two.width / 2 - all.left) / all.width, y: (two.top + two.height / 2 - all.top) / all.height, high: two.height / all.height });
       },
     });
   }, []);
@@ -167,7 +171,7 @@ export default function Parts({ beside, fatihah, full, shown }: { beside: { arab
     <section ref={root} className="scene scene-parts" data-place="hall" data-track data-state={state} data-inside={inside || undefined} data-open={lies || undefined} data-out={state === "flat" || open > 0 || undefined}>
       <div className="scene-view">
         {/* By day and by night. The one that the theme hides is never loaded. */}
-        {["day", "night"].map((t) => <Image key={t} src={`/landing/hall/${t}.webp`} alt="" fill sizes="(min-width: 1024px) 60vw, 100vw" loading={near ? "eager" : "lazy"} className={`front-still by-${t}`} draggable={false} />)}
+        <Still of={{ day: "hall/day", night: "hall/night" }} />
         <div ref={canvas} aria-hidden className="front-live" />
         <span aria-hidden lang="ar" className="arabic parts-letters" />
 
