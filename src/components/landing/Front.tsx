@@ -29,14 +29,10 @@ interface Props {
 export default function Front({ full, shown, asleep, met, onReady }: Props) {
   const root = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLDivElement>(null);
-  const podium = useRef<HTMLDivElement>(null);
   const make = useCallback(async (view: HTMLCanvasElement, scene: HTMLElement) => {
     const { palace } = await import("./palace/scene");
-    const stand = (x: number, y: number, unit: number) => {
-      for (const [name, of] of [["--sx", x], ["--sy", y], ["--unit", unit]] as const) podium.current?.style.setProperty(name, `${of.toFixed(1)}px`);
-    };
     const letters = (of: string) => getComputedStyle(scene.querySelector(of)!).fontFamily;
-    return palace(view, { family: letters(".arabic"), name: NAME, ayahs: AYAHS, title: TITLE, face: letters("h1"), met: () => met.current, stand });
+    return palace(view, { family: letters(".arabic"), name: NAME, ayahs: AYAHS, title: TITLE, face: letters("h1"), met: () => met.current });
   }, [met]);
   const { state, inside } = useScene({ scene: root, canvas, full, wanted: shown, asleep, make, half: 0.42 });
   useEffect(() => {
@@ -75,7 +71,7 @@ export default function Front({ full, shown, asleep, met, onReady }: Props) {
             <p>114 surahs on 604 pages, laid out as the mushaf is printed.</p>
           </div>
         </div>
-        <Podium ref={podium} at={at} />
+        <Podium at={at} />
       </div>
     </section>
   );

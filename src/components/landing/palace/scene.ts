@@ -53,8 +53,6 @@ export interface Cast {
   /** The title, in one line and in two, and its lettering. */
   title: string[];
   face: string;
-  /** Where the stand of the phone is: the middle of its rim, and how large a step is there. */
-  stand?: (x: number, y: number, unit: number) => void;
   /** Whether one comes to it from the film, which ends with the mushaf where it is here. */
   met?: () => boolean;
 }
@@ -219,7 +217,6 @@ export async function palace(canvas: HTMLCanvasElement, cast: Cast) {
   let [wide, high] = [1, 1];
   const sway = { x: 0, y: 0 };
   const spot = new THREE.Vector3();
-  const rim = new THREE.Vector3();
 
   const it: Drawn = {
     /** Puts on the hour that goes with the theme. */
@@ -323,16 +320,6 @@ export async function palace(canvas: HTMLCanvasElement, cast: Cast) {
         petals.setMatrixAt(i, one.matrix);
       }
       petals.instanceMatrix.needsUpdate = true;
-      if (cast.stand && !tall) {
-        // It is beside the mushaf, and wholly in the window however narrow that is.
-        const tan = Math.tan((camera.fov * Math.PI) / 360);
-        const half = tan * 6.3 * camera.aspect;
-        const size = Math.min(1, camera.aspect / 1.6) * 1.17;
-        rim.set(Math.min(half * 0.68, half - size * 1.02), 1.42, 0.3);
-        const unit = high / 2 / (tan * rim.distanceTo(camera.position));
-        rim.project(camera);
-        cast.stand(((rim.x + 1) / 2) * wide, ((1 - rim.y) / 2) * high, unit * size);
-      }
       renderer.render(scene, camera);
     },
 

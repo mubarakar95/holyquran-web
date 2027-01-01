@@ -268,77 +268,48 @@ html.dark .front-open::before {
   line-height: 1.45;
   color: inherit;
 }
-/* The phone hangs over a carved stand as the mushaf does. palace/scene.ts tells where that is: the middle of its rim, and how large a step is there. */
+/* The phone stands on marble, before the terrace and at the foot of the window. All is measured in the height of its picture. */
 .podium {
   --on: clamp(0, (var(--p, 0) - 0.42) * 5, 1);
-  /* The stand is there before the phone comes to it, and once the tree is out of its way. */
-  --stood: clamp(0, (var(--p, 0) - 0.41) * 14, 1);
-  --high: min(var(--unit, 21svh) * 2.45, var(--sy, 71svh) - 98px);
-  --u: calc(var(--high) / 60.3);
+  /* The stand comes up from under the window, and the phone down into its holder. */
+  --up0: clamp(0, (var(--p, 0) - 0.34) * 5.5, 1);
+  --up: calc(1 - (1 - var(--up0)) * (1 - var(--up0)));
+  --down0: clamp(0, (var(--p, 0) - 0.44) * 6.5, 1);
+  --down: calc(var(--down0) * var(--down0) * (3 - 2 * var(--down0)));
+  --tall: min(82svh, 100svh - 84px, 56vw);
+  --u: calc(var(--tall) * 0.01146);
   position: absolute;
-  top: var(--sy, 71svh);
-  left: var(--sx, 84vw);
-  width: 0;
-  height: 0;
+  bottom: 0;
+  left: calc(50% + min(34.5vw, 61svh));
+  width: calc(var(--tall) * 16 / 9);
+  height: var(--tall);
   perspective: calc(var(--u) * 170);
+  perspective-origin: 50% 40%;
+  visibility: hidden;
+  translate: -50% calc((1 - var(--up)) * 62%);
   pointer-events: none;
+}
+.scene-front[data-inside] .podium {
+  visibility: visible;
 }
 .podium > * {
   position: absolute;
 }
-.podium-stone {
-  --wide: calc(var(--unit, 21svh) * 1.95);
-  top: calc(var(--wide) * -0.066);
-  left: calc(var(--wide) / -2);
-  width: var(--wide);
-  aspect-ratio: 300 / 190;
-  opacity: var(--stood);
+.podium > img {
+  max-width: none;
 }
-html.dark .podium-stone > .by-day,
-html:not(.dark) .podium-stone > .by-night {
+html.dark .podium > .by-day,
+html:not(.dark) .podium > .by-night {
   display: none;
 }
-/* What it keeps from the light, on the pavement. */
-.podium-shade {
-  top: calc(var(--unit, 21svh) * 0.72);
-  left: calc(var(--unit, 21svh) * -1.05);
-  width: calc(var(--unit, 21svh) * 2.6);
-  height: calc(var(--unit, 21svh) * 0.56);
-  border-radius: 50%;
-  background: radial-gradient(closest-side, #4a1c3ad9, #4a1c3a80 60%, #4a1c3a00);
-  opacity: var(--stood);
-}
-html.dark .podium-shade {
-  background: radial-gradient(closest-side, #05031acc, #05031a66 55%, #05031a00);
-}
-/* The light between the two. */
-.podium-light {
-  top: calc(var(--unit, 21svh) * -0.34);
-  left: calc(var(--unit, 21svh) * -0.62);
-  width: calc(var(--unit, 21svh) * 1.24);
-  height: calc(var(--unit, 21svh) * 0.5);
-  background: radial-gradient(closest-side, #ffe3a8e6, #ffb96a66 45%, #ffb96a00);
-  opacity: var(--on);
-}
 .beside {
-  opacity: clamp(0, calc(var(--on) * 2.5), 1);
-  bottom: calc(var(--unit, 21svh) * 0.09);
-  left: calc(var(--u) * -14);
+  top: 1.6%;
+  left: calc(50% - var(--u) * 14);
   width: calc(var(--u) * 28);
   aspect-ratio: 634 / 1366;
+  opacity: clamp(0, calc(var(--down) * 4), 1);
   transform-style: preserve-3d;
-  transform: translateY(calc((1 - var(--on)) * -12svh)) rotateY(calc(15deg + (1 - var(--on)) * 70deg));
-}
-[data-motion="full"] .beside {
-  animation: beside-floats 6.5s ease-in-out infinite alternate;
-}
-@keyframes beside-floats {
-  from {
-    translate: 0 0;
-  }
-  to {
-    translate: 0 calc(var(--u) * -1.3);
-  }
+  transform: translateY(calc((1 - var(--down)) * -7svh)) rotateY(calc(15deg + (1 - var(--down)) * 75deg));
 }
 
 /* -------------------------------------------------------------- the thirty */

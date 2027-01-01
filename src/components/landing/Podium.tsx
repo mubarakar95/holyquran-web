@@ -1,20 +1,19 @@
 import Image from "next/image";
-import type { CSSProperties, Ref } from "react";
+import type { CSSProperties } from "react";
 
 /** What it shows, in public/landing/devices, one picture for each theme: a page of the mushaf first, as the one that lies open beside it. */
 export const SCREENS = ["front-mushaf", "front-words", "front-lessons"];
 const THEMES = ["light", "creme", "dark"];
+const HOURS = ["day", "night"];
+/** The picture of the stand is wider than the window is high. */
+const WHOLE = "(min-width: 1024px) 1500px, 100vw";
 const SIZES = "(min-width: 1024px) 20vw, 42vw";
 
-/** The phone beside the mushaf, over a carved stand like its own: tools/palace/podium.mjs cuts that out of the same picture. */
-export default function Podium({ at, ref }: { at: number; ref: Ref<HTMLDivElement> }) {
+/** The phone beside the mushaf, in the gold holder of a marble stand among roses: tools/palace/stand.mjs makes its two pictures. */
+export default function Podium({ at }: { at: number }) {
   return (
-    <div ref={ref} aria-hidden className="podium">
-      <span className="podium-shade" />
-      <span className="podium-stone">
-        {["day", "night"].map((t) => <Image key={t} src={`/landing/palace/podium-${t}.webp`} alt="" fill sizes="(min-width: 1024px) 30vw, 50vw" className={`by-${t}`} draggable={false} />)}
-      </span>
-      <span className="podium-light" />
+    <div aria-hidden className="podium">
+      {HOURS.map((t) => <Image key={t} src={`/landing/palace/stand-${t}.webp`} alt="" fill sizes={WHOLE} className={`by-${t}`} draggable={false} />)}
       <span className="beside">
         <span className="device-body">
           {Array.from({ length: 7 }, (_, i) => <i key={i} className="device-edge" style={{ "--i": i / 6 } as CSSProperties} />)}
@@ -28,6 +27,8 @@ export default function Podium({ at, ref }: { at: number; ref: Ref<HTMLDivElemen
           </span>
         </span>
       </span>
+      {/* The lip of its holder is in front of it. */}
+      {HOURS.map((t) => <Image key={t} src={`/landing/palace/holder-${t}.webp`} alt="" fill sizes={WHOLE} className={`by-${t}`} draggable={false} />)}
     </div>
   );
 }
