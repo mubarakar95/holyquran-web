@@ -3,7 +3,7 @@ import { studio } from "@/components/journey/film/kit";
 import { clamp, ease, lerp, some } from "@/components/journey/film/time";
 import { book as mushaf } from "./book";
 import { bobs, BOOK, EYE, FOV, hovers, LOOK, opening, RAISED, SHUT, TALL, turns } from "./seat";
-import { MOST, clear, cloud, depths, drawn, GRID, picture, VERTEX, view, WIDE, type Drawn } from "./view";
+import { most, clear, cloud, depths, drawn, GRID, picture, VERTEX, view, WIDE, type Drawn } from "./view";
 
 /* The palace over the clouds: see view.ts for how its pictures come to have depth. */
 
@@ -257,7 +257,7 @@ export async function palace(canvas: HTMLCanvasElement, cast: Cast) {
     size(w: number, h: number) {
       const was = `${tall}${high < 700}`;
       [wide, high] = [w, h];
-      renderer.setPixelRatio(Math.min(ratio, Math.sqrt(MOST / (w * h))));
+      renderer.setPixelRatio(Math.min(ratio, Math.sqrt(most() / (w * h))));
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
       tall = camera.aspect < 1;

@@ -9,8 +9,17 @@ import { lerp, some } from "@/components/journey/film/time";
  */
 export const GRID = [192, 108] as const;
 export const WIDE = 16 / 9;
-/** The most points that a scene is drawn with, however large the window is. */
-export const MOST = 1.8e6;
+/** The most points that a scene is drawn with, however large the window is. A device that cannot keep up is given fewer. */
+const MOST = 1.8e6;
+const LEAST = 0.45e6;
+let fine = MOST;
+export const most = () => fine;
+/** Draws with fewer points from now on. Tells whether there were any to spare. */
+export function coarser() {
+  if (fine <= LEAST) return false;
+  fine = Math.max(LEAST, fine * 0.65);
+  return true;
+}
 export const VERTEX = `varying vec2 v; void main() { v = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
 
 /** Where a picture was taken from. */

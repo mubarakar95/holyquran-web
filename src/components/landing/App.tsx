@@ -23,7 +23,7 @@ const MORE: [QalamName, string][] = [["globe", `${MANY} languages`], ["download"
 const STAYS = 4200;
 /** Of how many sheets the edge of one is made. */
 const EDGE = 7;
-const SIZES = { front: "(min-width: 1024px) 20vw, 42vw", back: "(min-width: 1024px) 19vw, 40vw", duo: "(min-width: 1024px) 46vw, 92vw" };
+const SIZES = { front: "(min-width: 1024px) 20vw, 42vw", duo: "(min-width: 1024px) 46vw, 92vw" };
 
 /** The garden gate. The app stands in it, on a phone and on one that opens like a book, to be taken along: tools/palace/bake-devices.mjs makes them. */
 export default function App({ full, shown }: { full: boolean; shown: boolean }) {
@@ -50,7 +50,7 @@ export default function App({ full, shown }: { full: boolean; shown: boolean }) 
   }, [inside, full]);
 
   /** What one shows, and over that its picture, in which the glass is left out. */
-  const face = (name: "front" | "back" | "duo", of: string[] = [], on = 0) => near && (
+  const face = (name: "front" | "duo", of: string[] = [], on = 0) => near && (
     <>
       {of.map((s, i) => (
         <span key={s} className="device-screen" data-on={i === on || undefined}>
@@ -74,23 +74,20 @@ export default function App({ full, shown }: { full: boolean; shown: boolean }) 
         {full && <Petals />}
 
         <div ref={stage} aria-hidden className="devices">
-          {/* It comes shut, with a surah on its outer screen, and is opened like a book. */}
+          {/* It comes half open, and is laid flat. */}
           <span className="device device-duo">
             <span className="device-body">
               <span className="duo-half duo-right">{edge}<span className="duo-in"><span>{wide}</span></span></span>
               <span className="duo-half duo-left">
                 {edge}
                 <span className="duo-in"><span>{wide}</span></span>
-                <span className="duo-out"><span>{face("duo", ["fold"])}</span></span>
               </span>
             </span>
           </span>
-          {/* It rises with its back to the reader, and turns round. */}
           <span className="device device-phone">
             <span className="device-body">
               {edge}
               <span className="phone-front">{face("front", SCREENS.map((s) => s.of), at % SCREENS.length)}</span>
-              <span className="phone-back">{face("back")}</span>
             </span>
           </span>
           <span key={screen.of} className="app-tag"><i><Qalam name={screen.icon} size={20} /></i>{screen.name}</span>

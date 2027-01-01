@@ -8,6 +8,7 @@ import { usePlaces } from "@/components/site/SiteNav";
 import { HOME } from "@/lib/site";
 import { SURAHS } from "@/lib/surahs";
 import { RECITERS } from "@/lib/types";
+import { measures, standing } from "./place";
 import { sound, useSound, type Place } from "./sound";
 
 /** What each place of the page is about. */
@@ -40,15 +41,19 @@ export default function Bar({ at }: { at: Place }) {
   const here = CHAPTERS.findIndex(([p]) => p === at);
 
   useEffect(() => {
-    let was = window.scrollY;
+    const done = measures();
+    let was = standing().y;
     const scroll = () => {
-      const y = window.scrollY;
+      const { y, tall } = standing();
       if (Math.abs(y - was) < 12) return;
-      setShut(y > was && y > window.innerHeight * 0.5);
+      setShut(y > was && y > tall * 0.5);
       was = y;
     };
     window.addEventListener("scroll", scroll, { passive: true });
-    return () => window.removeEventListener("scroll", scroll);
+    return () => {
+      done();
+      window.removeEventListener("scroll", scroll);
+    };
   }, []);
 
   // The glass is as wide as what it holds.
@@ -71,7 +76,7 @@ export default function Bar({ at }: { at: Place }) {
   };
 
   return (
-    <header className="bar" data-on={heard.on || undefined}>
+    <header className="bar" data-on={heard.on || undefined} data-waits={heard.waits || undefined}>
       <a href="#top" className="bar-glass bar-name wordmark"><Logo /></a>
 
       <div
@@ -98,10 +103,11 @@ export default function Bar({ at }: { at: Place }) {
         <button
           type="button"
           data-sound
+          data-hears
           className="bar-sound"
           aria-pressed={heard.on}
           aria-label="Recitation and sounds"
-          title={heard.on ? `Turn the sound off. ${nameOf(heard.key)}, ${RECITERS[heard.by].name}` : "Turn the sound on"}
+          title={heard.on ? `Turn the sound off. ${nameOf(heard.key)}, ${RECITERS[heard.by].name}` : heard.waits ? "The sound begins when you press anywhere" : "Turn the sound on"}
           onClick={() => sound.set(!heard.on)}
         >
           {[0.5, 0.85, 1, 0.7, 0.4].map((k, i) => <i key={i} style={{ "--k": k, "--i": i } as React.CSSProperties} />)}

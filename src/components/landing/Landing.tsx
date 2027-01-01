@@ -118,6 +118,8 @@ export default function Landing({ words, easy, pair, pairs, cover, heard, said, 
       {film !== "off" && <div className="film-over"><Journey pairs={pairs} cover={cover} easy={easy} opening={opening} onPage={onPage} ready={ready} /></div>}
       <div ref={root} id="top" className="landing" data-at={at} inert={!seen} data-shown={seen || undefined} data-motion={full ? "full" : "calm"} style={auraStyle("clay")}>
         <Bar at={at} />
+        {/* The voice is seen as well as heard: a warm light at the edges, as loud as it is. */}
+        <i aria-hidden data-hears className="voice-light" />
 
         <main>
           <Front full={full} shown={film !== "on"} asleep={!seen} met={met} onReady={onReady} />

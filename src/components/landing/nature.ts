@@ -110,17 +110,11 @@ export function loop(kind: Kind, rate: number) {
   const most = Math.max(...ears.map((x) => x.reduce((m, v) => Math.max(m, Math.abs(v)), 0)));
   return ears.map((x) => x.map((v) => (v / most) * 0.7) as Float32Array<ArrayBuffer>);
 }
-export function nature(ctx: BaseAudioContext, kind: Kind) {
-  const buffer = ctx.createBuffer(2, LONG[kind] * ctx.sampleRate, ctx.sampleRate);
-  loop(kind, ctx.sampleRate).forEach((x, ear) => buffer.copyToChannel(x, ear));
-  return buffer;
-}
 
 /** How a place answers a voice: for how long, in seconds, and how bright it still is then. */
-export function echo(ctx: BaseAudioContext, long: number, bright: number) {
-  const n = Math.floor(long * ctx.sampleRate);
-  const buffer = ctx.createBuffer(2, n, ctx.sampleRate);
-  for (const ear of [0, 1]) {
+export function answer(long: number, bright: number, rate: number) {
+  const n = Math.floor(long * rate);
+  return [0, 1].map((ear) => {
     const roll = dice(401 + ear * 17);
     const x = new Float32Array(n);
     let y = 0;
@@ -128,9 +122,8 @@ export function echo(ctx: BaseAudioContext, long: number, bright: number) {
       const k = i / n;
       y += (roll() * 2 - 1 - y) * (bright * (1 - k * 0.8));
       // It comes a moment after the voice, so that the words stay clear.
-      x[i] = i < ctx.sampleRate * 0.022 ? 0 : y * (1 - k) ** 2 * Math.exp(-k * 4.2);
+      x[i] = i < rate * 0.022 ? 0 : y * (1 - k) ** 2 * Math.exp(-k * 4.2);
     }
-    buffer.copyToChannel(x, ear);
-  }
-  return buffer;
+    return x;
+  });
 }

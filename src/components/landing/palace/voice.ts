@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { ease } from "@/components/journey/film/time";
-import { MOST, clear, drawn, GRID, picture, VERTEX, view, WIDE, type Drawn } from "./view";
+import { most, clear, drawn, GRID, picture, VERTEX, view, WIDE, type Drawn } from "./view";
 
 /*
  * The hall that listens, over the clouds. A voice goes through it as a sheaf
@@ -188,7 +188,7 @@ export async function voice(canvas: HTMLCanvasElement, of: Voice): Promise<Drawn
       shared.night.value = dark ? 1 : 0;
     },
     size(w, h) {
-      renderer.setPixelRatio(Math.min(ratio, Math.sqrt(MOST / (w * h))));
+      renderer.setPixelRatio(Math.min(ratio, Math.sqrt(most() / (w * h))));
       renderer.setSize(w, h, false);
       renderer.getDrawingBufferSize(shared.size.value);
       shared.big.value = w < h ? 0.72 : 0.9;

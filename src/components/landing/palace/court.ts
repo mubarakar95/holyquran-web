@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { studio } from "@/components/journey/film/kit";
 import { ease, lerp, some } from "@/components/journey/film/time";
 import { glazed, pierced } from "./lantern";
-import { MOST, clear, depths, drawn, GRID, picture, VERTEX, view, WIDE, type Drawn } from "./view";
+import { most, clear, depths, drawn, GRID, picture, VERTEX, view, WIDE, type Drawn } from "./view";
 
 /*
  * The water court of the palace. Each voice is a lantern on the pool, and the
@@ -303,7 +303,7 @@ export async function court(canvas: HTMLCanvasElement, cast: CourtCast) {
 
     size(w: number, h: number) {
       [wide, high] = [w, h];
-      renderer.setPixelRatio(Math.min(ratio, Math.sqrt(MOST / (w * h))));
+      renderer.setPixelRatio(Math.min(ratio, Math.sqrt(most() / (w * h))));
       renderer.setSize(w, h, false);
       renderer.getDrawingBufferSize(wet.size.value);
       mirror.setSize(Math.round(wet.size.value.x / 2), Math.round(wet.size.value.y / 2));

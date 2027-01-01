@@ -123,7 +123,7 @@ export default function Voices({ ayahs, full, shown }: { ayahs: Record<string, {
           {RECITERS.map((r, i) => {
             const [face, mine] = [faceOf(i), i === chosen];
             return (
-              <button key={r.id} ref={(el) => void (faces.current[i] = el)} type="button" className="face" data-mine={mine || undefined} aria-pressed={mine} aria-label={`Listen to ${r.name}`} title={r.name} onClick={() => choose(i)}>
+              <button key={r.id} ref={(el) => void (faces.current[i] = el)} type="button" className="face" data-hears={mine || undefined} data-mine={mine || undefined} aria-pressed={mine} aria-label={`Listen to ${r.name}`} title={r.name} onClick={() => choose(i)}>
                 <span className="face-disc">
                   {face
                     ? near && <Image src={`/landing/voices/${face}.webp`} alt="" fill sizes="220px" draggable={false} />
@@ -133,7 +133,7 @@ export default function Voices({ ayahs, full, shown }: { ayahs: Record<string, {
               </button>
             );
           })}
-          <button ref={orb} type="button" className="orb" aria-label={real.reciting ? "Pause the recitation" : "Play the recitation"} onClick={play}>
+          <button ref={orb} type="button" data-hears className="orb" aria-label={real.reciting ? "Pause the recitation" : "Play the recitation"} onClick={play}>
             <svg viewBox="0 0 100 100" aria-hidden>
               <circle cx="50" cy="50" r="46" />
               <circle cx="50" cy="50" r="46" pathLength="1" className="orb-far" />
@@ -143,6 +143,7 @@ export default function Voices({ ayahs, full, shown }: { ayahs: Record<string, {
         </div>
         {/* What is recited goes round the lantern that it comes from. */}
         <div ref={words} className="afloat">
+          <i aria-hidden data-hears className="afloat-glow" />
           <Afloat key={key} of={key} {...ayahs[key]} by={RECITERS[chosen].name} full={full} inside={inside} heard={real.on} lasts={LASTS * 3} />
         </div>
         <Say title={<>Ten voices. <br />One Quran.</>} href={surahHref(surah)} go="Start listening" inert={!inside}>

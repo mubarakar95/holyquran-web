@@ -51,25 +51,34 @@ export default function Hifz({ said: spoken, word, full, shown }: { said: string
     let [frame, was, at] = [0, -1, -1];
     // Each card turns to the reader as it comes to the middle.
     const cards = [...el.children] as HTMLElement[];
+    // Measured apart from that: with every frame it would hold the page up.
+    let [wide, all, from] = [1, 0, 0];
+    let middles: number[] = [];
     const turn = () => {
-      const [wide, from] = [el.clientWidth, el.scrollLeft];
-      for (const card of cards) card.style.setProperty("--d", Math.max(-1, Math.min(1, ((card.offsetLeft - el.offsetLeft + card.offsetWidth / 2 - from) / wide - 0.5) * 1.6)).toFixed(3));
+      from = el.scrollLeft;
+      cards.forEach((card, i) => card.style.setProperty("--d", Math.max(-1, Math.min(1, ((middles[i] - from) / wide - 0.5) * 1.6)).toFixed(2)));
     };
-    turn();
+    const measure = () => {
+      wide = el.clientWidth || 1;
+      all = el.scrollWidth - wide;
+      middles = cards.map((card) => card.offsetLeft - el.offsetLeft + card.offsetWidth / 2);
+      turn();
+    };
+    const sizes = new ResizeObserver(measure);
+    for (const one of [el, ...cards]) sizes.observe(one);
+    measure();
     el.addEventListener("scroll", turn, { passive: true });
-    window.addEventListener("resize", turn);
     const go = () => {
       frame = requestAnimationFrame(go);
       if (!el.parentElement!.hasAttribute("data-on") && was >= 0) return;
       const gone = Math.min(1, Math.max(0, (+scene.style.getPropertyValue("--p") - FROM) / (TO - FROM)));
       if (gone === was) return;
-      const all = el.scrollWidth - el.clientWidth;
       // A hand may have moved it since.
-      if (was < 0 || Math.abs(el.scrollLeft - at) > 2) at = was < 0 ? gone * all : el.scrollLeft;
+      if (was < 0 || Math.abs(from - at) > 2) at = was < 0 ? gone * all : from;
       else at += (gone - was) * all;
       if (gone === 0 || gone === 1) at = gone * all;
       at = Math.min(all, Math.max(0, at));
-      el.scrollLeft = at;
+      if (at !== from) el.scrollLeft = at;
       was = gone;
     };
     frame = requestAnimationFrame(go);
@@ -78,7 +87,7 @@ export default function Hifz({ said: spoken, word, full, shown }: { said: string
     return () => {
       cancelAnimationFrame(frame);
       el.removeEventListener("scroll", turn);
-      window.removeEventListener("resize", turn);
+      sizes.disconnect();
       seen.disconnect();
     };
   }, [near]);

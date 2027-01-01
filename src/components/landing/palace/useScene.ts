@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
-import type { Drawn } from "./view";
+import { boxOf, measures, standing } from "../place";
+import { coarser, type Drawn } from "./view";
 
 interface Options<T extends Drawn> {
   scene: RefObject<HTMLElement | null>;
@@ -16,6 +17,10 @@ interface Options<T extends Drawn> {
   /** How far into the scene its second part begins. */
   half: number;
 }
+
+/** Over how many frames it is told whether the device keeps up, and how long each may take, in milliseconds. */
+const FRAMES = 50;
+const SLOW = 23;
 
 /** One scene is made at a time. Many at once would hold the page up. */
 let line: Promise<unknown> = Promise.resolve();
@@ -61,15 +66,25 @@ export function useScene<T extends Drawn>({ scene, canvas, full, wanted, asleep 
     let it: T | undefined;
     let [gone, frame, seen, was, begun, p, wasFull] = [false, 0, false, 0, 0, -1, true];
     const hand = { x: 0, y: 0 };
+    /** How long the last frames took, and how many they were. */
+    let [spent, many] = [0, 0];
     const draw = (now: number) => {
       frame = 0;
       if (gone || !it || !seen) return;
       const past = Math.min(0.05, (now - was) / 1000);
+      // A long stop is something else, such as the next scene being made.
+      if (now - was < 120) {
+        spent += now - was;
+        if (++many === FRAMES) {
+          if (spent / many > SLOW && coarser()) it.size(view.clientWidth, view.clientHeight);
+          spent = many = 0;
+        }
+      }
       was = now;
       if (!sleeps.current) begun ||= now;
       const calm = !moves.current;
-      const { top, height } = el.getBoundingClientRect();
-      const to = Math.min(1, Math.max(0, -top / Math.max(1, height - window.innerHeight)));
+      const { top, height } = boxOf(el);
+      const to = Math.min(1, Math.max(0, -top / Math.max(1, height - standing().tall)));
       const still = calm && !wasFull && to === p && !it.busy?.();
       p = p < 0 || calm ? to : p + (to - p) * Math.min(1, past * 6);
       wasFull = !calm;
@@ -101,6 +116,7 @@ export function useScene<T extends Drawn>({ scene, canvas, full, wanted, asleep 
       e.preventDefault();
       setState("flat");
     };
+    const done = measures();
     const made = line.then(() => (gone ? null : make(view, el)));
     line = made.catch(() => {});
     made
@@ -123,6 +139,7 @@ export function useScene<T extends Drawn>({ scene, canvas, full, wanted, asleep 
     view.addEventListener("webglcontextlost", lost);
     return () => {
       gone = true;
+      done();
       live.current = null;
       wake.current = null;
       cancelAnimationFrame(frame);
@@ -144,10 +161,17 @@ export function useInside(scene: RefObject<HTMLElement | null>, half: number) {
   const [inside, setInside] = useState(false);
   useEffect(() => {
     const el = scene.current!;
-    const scroll = () => setInside(-el.getBoundingClientRect().top > (el.offsetHeight - window.innerHeight) * half);
+    const done = measures();
+    const scroll = () => {
+      const { top, height } = boxOf(el);
+      setInside(-top > (height - standing().tall) * half);
+    };
     scroll();
     window.addEventListener("scroll", scroll, { passive: true });
-    return () => window.removeEventListener("scroll", scroll);
+    return () => {
+      done();
+      window.removeEventListener("scroll", scroll);
+    };
   }, [scene, half]);
   return inside;
 }

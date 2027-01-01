@@ -122,7 +122,8 @@ export default function Journey({ pairs, cover, easy, opening, onPage, ready }: 
     if (bare && document.documentElement.dataset.film === "off") return;
     const own = (sounds.current = score());
     const wake = (e: Event) => (e.target as Element | null)?.closest?.("[data-sound]") || own.wake();
-    const asks = ["pointerup", "click", "keyup"] as const;
+    own.wake();
+    const asks = ["pointerdown", "pointerup", "touchend", "click", "keydown"] as const;
     asks.forEach((e) => window.addEventListener(e, wake, { passive: true }));
     const hide = () => own.rest(document.hidden);
     document.addEventListener("visibilitychange", hide);
@@ -258,7 +259,8 @@ export default function Journey({ pairs, cover, easy, opening, onPage, ready }: 
       }
       film.draw(scene, trip.share, clock, past);
       const { current: sung } = sounds;
-      if (sung && trip.open) {
+      // The night before the doors is heard as well, or what says that it is on would be silent.
+      if (sung) {
         sung.step(t, clock, film.went, still, recites.current);
         bar.current!.style.setProperty("--voice", sung.level().toFixed(3));
       }

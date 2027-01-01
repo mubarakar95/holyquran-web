@@ -101,15 +101,22 @@ html.dark .scene-view {
   border-radius: calc(clamp(0, (1 - var(--in, 1)) * 6, 1) * 64px) calc(clamp(0, (1 - var(--in, 1)) * 6, 1) * 64px) 0 0;
   box-shadow: 0 -30px 80px -20px #1a0a3a59;
 }
-/* The voice is seen as well as heard: a warm light at the edges, as loud as it is. */
-.landing::after {
-  content: "";
+/* A warm light at the edges. What follows the voice says so, as [data-hears], and sound.ts tells it alone: told to the page, it would all be styled anew with every frame. */
+.voice-light {
   position: fixed;
   inset: 0;
   z-index: 40;
   background: radial-gradient(ellipse 75% 70% at 50% 45%, transparent 62%, #ff9a3d40 100%), linear-gradient(transparent 82%, #ffb45e38);
   opacity: calc(var(--voice, 0) * var(--k));
   pointer-events: none;
+  will-change: opacity;
+}
+/* How far a scene has gone is told to all that is in it. These have no use for it, and stop it here: a page of the mushaf alone is 400 parts that would be styled anew with every frame. */
+:is(.live-page > *, .keep-card, .hifz-count, .hifz-tell .arabic, .feat, .face, .orb, .afloat-ring, .heard-words, .night-know, .landing-foot) {
+  --p: 0;
+  --in: 1;
+  --gone: 0;
+  --turn: 0;
 }
 .glass-card {
   display: block;
@@ -309,7 +316,7 @@ html:not(.dark) .podium > .by-night {
   aspect-ratio: 634 / 1366;
   opacity: clamp(0, calc(var(--down) * 4), 1);
   transform-style: preserve-3d;
-  transform: translateY(calc((1 - var(--down)) * -7svh)) rotateY(calc(15deg + (1 - var(--down)) * 75deg));
+  transform: translateY(calc((1 - var(--down)) * -7svh)) rotateY(calc(15deg + (1 - var(--down)) * 12deg));
 }
 
 /* -------------------------------------------------------------- the thirty */
@@ -1406,8 +1413,7 @@ html.dark .keep-ground {
   inset: -2.6em -9em -2.4em;
   background: radial-gradient(closest-side, #021a1ae0 20%, #021a1a94 58%, #021a1a00);
 }
-.afloat::after {
-  content: "";
+.afloat-glow {
   position: absolute;
   inset: -2.3em -2.4em -1em;
   background: radial-gradient(closest-side, #ffb84a73, #ff9a3d2e 55%, transparent);
@@ -1893,13 +1899,13 @@ html:not(.dark) .app-ground > .by-night {
 .duo-half {
   transform-style: preserve-3d;
 }
-/* It is here first, in the middle, and shows its back. Then it turns round, and goes aside for the other. */
+/* It is here first, in the middle, and then goes aside for the other. Neither is ever seen from behind or from its edge, where a picture is as thin as paper. */
 .device-phone {
   top: calc(var(--u) * 3);
   left: calc(var(--u) * 5);
   width: calc(var(--u) * 32.5);
   aspect-ratio: 634 / 1366;
-  transform: translate3d(calc((1 - var(--a)) * var(--k) * var(--u) * 29), calc(var(--k) * var(--u) * ((1 - var(--come)) * 84 - var(--p, 0) * 3)), 0) scale(calc(1 + (1 - var(--a)) * var(--k) * 0.06)) rotateY(calc((1 - var(--a)) * var(--k) * 198deg)) rotateZ(calc((1 - var(--a)) * var(--k) * -3deg));
+  transform: translate3d(calc((1 - var(--a)) * var(--k) * var(--u) * 29), calc(var(--k) * var(--u) * ((1 - var(--come)) * 84 - var(--p, 0) * 3)), 0) scale(calc(1 + (1 - var(--a)) * var(--k) * 0.06)) rotateY(calc((1 - var(--a)) * var(--k) * -17deg)) rotateZ(calc((1 - var(--a)) * var(--k) * 2deg));
 }
 /* It stands before the phone, over its right edge, and keeps some light from it. */
 .device-duo::before {
@@ -1916,8 +1922,7 @@ html:not(.dark) .app-ground > .by-night {
   left: calc(var(--u) * 29);
   width: calc(var(--u) * 68);
   aspect-ratio: 1621 / 1188;
-  /* While it is shut only its right half is there, which is in the middle then. */
-  transform: translate3d(calc((1 - var(--o)) * var(--k) * var(--u) * -12), calc(var(--k) * var(--u) * ((1 - var(--b)) * var(--rise, 88) - var(--p, 0) * 1.5)), 0) rotateX(calc((1 - var(--b)) * var(--k) * 24deg)) rotateY(calc((1 - var(--o)) * var(--k) * 24deg));
+  transform: translate3d(0, calc(var(--k) * var(--u) * ((1 - var(--b)) * var(--rise, 88) - var(--p, 0) * 1.5)), 0) rotateX(calc((1 - var(--b)) * var(--k) * 14deg)) rotateY(calc((1 - var(--o)) * var(--k) * -9deg));
 }
 .device-body {
   position: absolute;
@@ -1925,17 +1930,13 @@ html:not(.dark) .app-ground > .by-night {
   transform: rotateY(calc(var(--mx, 0) * 5deg)) rotateX(calc(var(--my, 0) * -3deg));
   transition: transform 0.7s cubic-bezier(0.2, 0.8, 0.3, 1);
 }
-:is(.phone-front, .phone-back, .duo-in, .duo-out) {
+:is(.phone-front, .duo-in) {
   position: absolute;
   inset: 0;
   backface-visibility: hidden;
 }
 .phone-front {
   transform: translateZ(calc(var(--u) * 0.95));
-}
-.phone-back {
-  inset: 0 2%;
-  transform: rotateY(180deg) translateZ(calc(var(--u) * 0.95));
 }
 /* The metal of its edge, sheet by sheet from its back to its front. */
 .device-edge {
@@ -1958,7 +1959,8 @@ html:not(.dark) .app-ground > .by-night {
   right: 50.5%;
   left: 0;
   transform-origin: 100% 50%;
-  transform: rotateY(calc((1 - var(--o)) * var(--k) * 180deg));
+  /* It comes half open, as a book that is held, and is laid flat. */
+  transform: rotateY(calc((1 - var(--o)) * var(--k) * 34deg));
 }
 .duo-half > .device-edge {
   inset: 2% 1.4% 3.6% 0;
@@ -1971,10 +1973,10 @@ html:not(.dark) .app-ground > .by-night {
   border-radius: 13% 0 0 13% / 9% 0 0 9%;
 }
 /* Each half has its share of the whole picture. */
-:is(.duo-in, .duo-out) {
+.duo-in {
   overflow: hidden;
 }
-:is(.duo-in, .duo-out) > span {
+.duo-in > span {
   position: absolute;
   top: 0;
   bottom: 0;
@@ -1986,39 +1988,6 @@ html:not(.dark) .app-ground > .by-night {
 .duo-left > .duo-in > span {
   left: 0;
   width: 202.02%;
-}
-/* Its outer screen has the frame of its right half, with the hinge at its other side. */
-.duo-out {
-  border-radius: 5% 0 0 5% / 3.4% 0 0 3.4%;
-  transform: rotateY(180deg) translateZ(calc(var(--u) * 1.9));
-}
-.duo-out > span {
-  right: 0;
-  width: 198.02%;
-}
-.duo-out .device-screen {
-  inset: 3.7% 2.4% 4% 52.4%;
-  clip-path: polygon(0 0, 88% 0, 97% 2.4%, 100% 8%, 100% 92%, 97% 97.6%, 88% 100%, 0 97%);
-}
-.duo-out::before {
-  content: "";
-  position: absolute;
-  inset: 1.2% auto 4.4% 0;
-  z-index: 2;
-  width: 6.4%;
-  border-radius: 40% 0 0 40% / 2% 0 0 2%;
-  background: linear-gradient(90deg, #75655a, #f6eadb 16%, #c9b7a5 34%, #8a7869 46%, #0a0809 50%);
-}
-.duo-out::after {
-  content: "";
-  position: absolute;
-  top: 6.6%;
-  right: 47%;
-  z-index: 2;
-  width: 3.6%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: radial-gradient(circle at 40% 35%, #34405a, #05060a 60%);
 }
 .device-screen {
   position: absolute;
@@ -2778,7 +2747,7 @@ body:has(.site-player) .landing-foot {
     top: calc(var(--u) * 2);
     left: calc(var(--u) * 5);
     width: calc(var(--u) * 36);
-    transform: translate3d(calc((1 - var(--b)) * var(--k) * var(--u) * 27), calc(var(--k) * var(--u) * ((1 - var(--come)) * 120 + (1 - var(--b)) * 12)), 0) scale(calc(1 + (1 - var(--b)) * var(--k) * 0.24)) rotateY(calc((1 - var(--a)) * var(--k) * 198deg)) rotateZ(calc((1 - var(--a)) * var(--k) * -3deg));
+    transform: translate3d(calc((1 - var(--b)) * var(--k) * var(--u) * 27), calc(var(--k) * var(--u) * ((1 - var(--come)) * 120 + (1 - var(--b)) * 12)), 0) scale(calc(1 + (1 - var(--b)) * var(--k) * 0.24)) rotateY(calc((1 - var(--a)) * var(--k) * -17deg)) rotateZ(calc((1 - var(--a)) * var(--k) * 2deg));
   }
   .device-duo {
     --rise: 140;

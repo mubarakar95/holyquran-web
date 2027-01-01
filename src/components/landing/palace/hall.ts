@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { drawing, studio } from "@/components/journey/film/kit";
 import { clamp, ease, lerp, some } from "@/components/journey/film/time";
-import { MOST, clear, depths, drawn, GRID, picture, VERTEX, view, WIDE, type Drawn } from "./view";
+import { most, clear, depths, drawn, GRID, picture, VERTEX, view, WIDE, type Drawn } from "./view";
 import { TALL, volume } from "./volume";
 
 /*
@@ -231,7 +231,7 @@ export async function hall(canvas: HTMLCanvasElement, cast: HallCast) {
     },
 
     size(w: number, h: number) {
-      renderer.setPixelRatio(Math.min(ratio, Math.sqrt(MOST / (w * h))));
+      renderer.setPixelRatio(Math.min(ratio, Math.sqrt(most() / (w * h))));
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
       tall = camera.aspect < 1;

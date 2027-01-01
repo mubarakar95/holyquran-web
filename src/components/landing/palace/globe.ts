@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { studio } from "@/components/journey/film/kit";
 import { ease, lerp, some } from "@/components/journey/film/time";
-import { MOST, clear, depths, drawn, GRID, picture, VERTEX, view, WIDE, type Drawn } from "./view";
+import { most, clear, depths, drawn, GRID, picture, VERTEX, view, WIDE, type Drawn } from "./view";
 
 /*
  * The open terrace of the palace, with the Earth on its stand: seas of the
@@ -425,7 +425,7 @@ export async function globe(canvas: HTMLCanvasElement, cast: GlobeCast) {
     },
 
     size(w: number, h: number) {
-      renderer.setPixelRatio(Math.min(ratio, Math.sqrt(MOST / (w * h))));
+      renderer.setPixelRatio(Math.min(ratio, Math.sqrt(most() / (w * h))));
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
       tall = camera.aspect < 1;

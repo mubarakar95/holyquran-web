@@ -1,6 +1,7 @@
 import * as THREE from "three";
+import { boxOf, standing } from "../place";
 import { ease, lerp, some } from "@/components/journey/film/time";
-import { MOST, clear, depths, GRID, picture, VERTEX, view, WIDE, type Drawn } from "./view";
+import { most, clear, depths, GRID, picture, VERTEX, view, WIDE, type Drawn } from "./view";
 
 /*
  * The lake at the end of the day. Over it are 114 stars, one for each surah and
@@ -128,7 +129,7 @@ export async function stars(canvas: HTMLCanvasElement, { ayahs, walk, hold }: St
     async theme() {},
 
     size(w: number, h: number) {
-      renderer.setPixelRatio(Math.min(ratio, Math.sqrt(MOST / (w * h))));
+      renderer.setPixelRatio(Math.min(ratio, Math.sqrt(most() / (w * h))));
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
       tall = camera.aspect < 1;
@@ -148,8 +149,8 @@ export async function stars(canvas: HTMLCanvasElement, { ayahs, walk, hold }: St
       camera.lookAt(LOOK.x + sway.x * 0.12, LOOK.y, LOOK.z);
       camera.updateProjectionMatrix();
 
-      const box = hold.getBoundingClientRect();
-      const to = calm ? 1 : Math.min(1, Math.max(0, -box.top / Math.max(1, box.height - window.innerHeight)));
+      const box = boxOf(hold);
+      const to = calm ? 1 : Math.min(1, Math.max(0, -box.top / Math.max(1, box.height - standing().tall)));
       formed = formed < 0 || calm ? to : formed + (to - formed) * Math.min(1, past * 4);
       turned = (turned + (calm ? 0 : past * 0.16)) % LINE;
 

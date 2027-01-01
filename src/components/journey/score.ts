@@ -54,6 +54,7 @@ export function score() {
   const loops = new Map<Loop, { gain: GainNode; loud: number }>();
   let engine: { ctx: AudioContext; all: GainNode; ear: AnalyserNode; data: Float32Array<ArrayBuffer> } | null = null;
   let [was, went, beats, loud, over] = [-1, -99, 0, 0, false];
+  let [wanted, resting] = [false, false];
   let worker: Worker | null = null;
   try {
     worker = new Worker(new URL("./fx.worker.ts", import.meta.url), { type: "module" });
@@ -91,9 +92,12 @@ export function score() {
   const set = (is: boolean, said = true) => {
     if (over) return;
     if (said) wish.write(is ? "on" : "off");
+    wanted = is;
     if (is && !engine) {
       try {
         const ctx = new AudioContext();
+        // It counts as on only once it is heard: most browsers hold it back until the page is pressed.
+        ctx.onstatechange = () => !over && !resting && tell(wanted && ctx.state === "running");
         const [all, ear] = [ctx.createGain(), ctx.createAnalyser()];
         all.gain.value = 0;
         // Loud things at once are held down, and not cut off.
@@ -111,12 +115,12 @@ export function score() {
     if (!engine) return;
     if (is) void engine.ctx.resume();
     engine.all.gain.setTargetAtTime(is ? LOUD : 0, engine.ctx.currentTime, 0.25);
-    tell(is);
+    tell(is && engine.ctx.state === "running");
   };
 
   return {
     set,
-    /** Begins, if the reader has not asked for quiet. It has to follow a press. */
+    /** Begins, if the reader has not asked for quiet. Before any press most browsers hold it back, and each press asks again. */
     wake() {
       if (!on && wish.read() !== "off") set(true, false);
     },
@@ -179,7 +183,9 @@ export function score() {
       return Math.min(1, Math.sqrt(sum / engine.data.length) * 7);
     },
     rest(is: boolean) {
-      if (on && engine) void (is ? engine.ctx.suspend() : engine.ctx.resume());
+      if (!wanted || !engine) return;
+      resting = is;
+      void (is ? engine.ctx.suspend() : engine.ctx.resume());
     },
     /** Goes, slowly enough for what comes after it to come up meanwhile. */
     end(slow = 1.6) {

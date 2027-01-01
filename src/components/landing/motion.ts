@@ -2,6 +2,7 @@
 
 import { useEffect, useSyncExternalStore, type RefObject } from "react";
 import { kept } from "@/lib/reading";
+import { boxOf, measures, standing } from "./place";
 
 const choice = kept<"full" | "calm" | null>("landing-motion", null);
 const QUIET = "(prefers-reduced-motion: reduce)";
@@ -30,19 +31,17 @@ const clamp = (n: number) => Math.min(1, Math.max(0, n));
 /**
  * Tells every [data-track] how far it has come in, as --in, and how far it has
  * then gone, as --p, both from 0 to 1. In full motion the figures ease after
- * the scroll, which is what gives the layers their weight. The first of them
- * is told where the mouse is too, as --x and --y.
+ * the scroll, which is what gives the layers their weight.
  */
 export function useTracks(root: RefObject<HTMLElement | null>, full: boolean) {
   useEffect(() => {
     const tracks = [...root.current!.querySelectorAll<HTMLElement>("[data-track]")].map((el) => ({ el, come: -1, gone: -1 }));
-    const hand = { x: 0, y: 0, atX: 0, atY: 0 };
     let frame = 0;
     const step = () => {
       frame = 0;
       let busy = false;
-      const tall = window.innerHeight;
-      const boxes = tracks.map(({ el }) => el.getBoundingClientRect());
+      const { tall } = standing();
+      const boxes = tracks.map(({ el }) => boxOf(el));
       const near = (at: number, to: number) => {
         if (at < 0 || !full || Math.abs(to - at) < 0.0005) return to;
         busy = true;
@@ -62,31 +61,18 @@ export function useTracks(root: RefObject<HTMLElement | null>, full: boolean) {
         // A scene that is drawn turns from the moment it comes in until it has left.
         progress.set(track.el, come * 0.35 + gone * 0.65);
       });
-      if (full && (Math.abs(hand.x - hand.atX) > 0.002 || Math.abs(hand.y - hand.atY) > 0.002)) {
-        hand.atX += (hand.x - hand.atX) * 0.07;
-        hand.atY += (hand.y - hand.atY) * 0.07;
-        tracks[0].el.style.setProperty("--x", hand.atX.toFixed(3));
-        tracks[0].el.style.setProperty("--y", hand.atY.toFixed(3));
-        busy = true;
-      }
       if (busy) soon();
     };
     const soon = () => void (frame ||= requestAnimationFrame(step));
-    const point = (e: PointerEvent) => {
-      if (e.pointerType !== "mouse" || window.scrollY > window.innerHeight * 2) return;
-      hand.x = (e.clientX / window.innerWidth) * 2 - 1;
-      hand.y = (e.clientY / window.innerHeight) * 2 - 1;
-      soon();
-    };
+    const done = measures();
     step();
     window.addEventListener("scroll", soon, { passive: true });
     window.addEventListener("resize", soon);
-    if (full) window.addEventListener("pointermove", point, { passive: true });
     return () => {
       cancelAnimationFrame(frame);
+      done();
       window.removeEventListener("scroll", soon);
       window.removeEventListener("resize", soon);
-      window.removeEventListener("pointermove", point);
     };
   }, [root, full]);
 }
