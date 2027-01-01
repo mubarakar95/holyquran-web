@@ -4,6 +4,7 @@ import { ahead, STARTS } from "./flight";
 import { ARCHWAY, BROKEN, COMMON, portal, SEEN, wall } from "./gate";
 import { AHEAD, glass } from "./glass";
 import { clear, drawing } from "./kit";
+import { curtain, screens, type Opening } from "./openings";
 import type { Lens } from "./stage";
 import { clamp, ease, lerp, some } from "./time";
 import type { Garden, Moment, Seen } from "./way";
@@ -102,7 +103,7 @@ void main() {
 }`;
 const PLAIN = `varying vec2 vOn; void main() { vOn = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
 
-/** How far the window of the place that you are in has gone, in metres: it breaks at nothing. */
+/** How far what is in the gateway of the place that you are in has gone, in metres: the glass breaks at nothing. */
 export const struck = { went: -99 };
 
 /** What is in the air, over and over, wherever the camera has come to. */
@@ -127,8 +128,8 @@ function motes(many: number, map: THREE.Texture, size: number, colour: string, a
   };
 }
 
-/** What stands at the way out of a place: whose stone it is, what light is on it, and the colours of its window. */
-interface Door { map: THREE.Texture; edge: number[][]; tone: [number, number, number]; back: [number, number, number]; ember?: number; /** The light that comes through it. */ glow: string; tones: string[]; lead: string; shine: number; /** How high the mushaf goes through it. */ heart: number }
+/** What stands at the way out of a place: whose stone it is, what light is on it, and what is in it: a curtain, screens, or a window with its colours. */
+interface Door { map: THREE.Texture; edge: number[][]; tone: [number, number, number]; back: [number, number, number]; ember?: number; /** The light that comes through it. */ glow: string; in: "curtain" | "screens" | { tones: string[]; lead: string; shine: number }; /** How high the mushaf goes through it. */ heart: number }
 
 export interface World {
   scene: THREE.Scene;
@@ -169,13 +170,13 @@ export async function worlds(cast: WorldCast, next: THREE.Texture, small: boolea
     mesh.position.z = -(look.home ?? 0);
     mesh.frustumCulled = false;
     scene.add(mesh);
-    // Its way out is a gateway of stone, with a window in it that opens.
+    // Its way out is a gateway of stone, with something in it that opens.
     const exit = portal(next);
     exit.group.position.z = -look.long - 0.02;
     const skin = { map: { value: door.map }, tone: { value: new THREE.Color(...door.tone) }, back: { value: new THREE.Color(...door.back) }, haze: own.haze, eye: own.eye, ember: { value: door.ember ?? 0 }, thick: own.thick };
     const gateway = new THREE.Mesh(wall(door.edge, 0, 0.98, 0.72, 1), new THREE.ShaderMaterial({ vertexShader: SEEN, fragmentShader: GATEWAY, uniforms: skin, alphaToCoverage: true, side: THREE.DoubleSide }));
     gateway.position.z = -look.long + 1;
-    const pane = glass(next, door.glow, own.haze, own.thick, door.tones, door.lead, door.shine, small, door.edge, door.heart);
+    const pane: Opening = door.in === "curtain" ? curtain(door.glow, own, "#7c0d33", small) : door.in === "screens" ? screens(door.glow, own) : glass(next, door.glow, own.haze, own.thick, door.in.tones, door.in.lead, door.in.shine, small, door.edge, door.heart);
     pane.mesh.position.z = -look.long + 0.55;
     const keep = new THREE.Vector3();
     scene.add(exit.group, gateway, pane.mesh);
@@ -206,7 +207,7 @@ export async function worlds(cast: WorldCast, next: THREE.Texture, small: boolea
 
   // The garden: how it is to begin.
   const morning = (() => {
-    const it = place(garden, { level: 0.556, side: 6.1, vault: 9.6 }, { map: arch, edge: ARCHWAY, tone: [1.05, 0.92, 0.76], back: [0.5, 0.32, 0.2], glow: "#d99a78", tones: ["#ff8fa6", "#ffc46b", "#58b8a8", "#fff0d2", "#e0607e", "#8fd0c0"], lead: "#2a1a10", shine: 0.12, heart: 2.5 }, { haze: "#ffdcae", thick: 0.006, stir: 0.6, wide: 1.1, light: "#fff6ea", home: -2.2, round: 14.7, open: true, long: STARTS.gallery - STARTS.garden });
+    const it = place(garden, { level: 0.556, side: 6.1, vault: 9.6 }, { map: arch, edge: ARCHWAY, tone: [1.05, 0.92, 0.76], back: [0.5, 0.32, 0.2], glow: "#d99a78", in: "curtain", heart: 2.5 }, { haze: "#ffdcae", thick: 0.006, stir: 0.6, wide: 1.1, light: "#fff6ea", home: -2.2, round: 14.7, open: true, long: STARTS.gallery - STARTS.garden });
     const petal = new THREE.Shape();
     petal.moveTo(0, -0.5);
     petal.bezierCurveTo(0.5, -0.3, 0.45, 0.35, 0.08, 0.5);
@@ -266,7 +267,7 @@ export async function worlds(cast: WorldCast, next: THREE.Texture, small: boolea
 
   // The library: what was learned, and what is left of it.
   const sands = (() => {
-    const it = place(library, { level: 0.602, side: 7.4, vault: 11.5 }, { map: ruin, edge: BROKEN, tone: [0.5, 0.56, 0.78], back: [1.3, 0.14, 0.08], ember: 0.7, glow: "#c8140a", tones: ["#c01c1c", "#7d0d1a", "#e0432a", "#5a0f3a", "#ff7a3a"], lead: "#070308", shine: 0.06, heart: 4.7 }, { haze: "#0b1322", thick: 0.004, light: "#e6ecff", home: -2, round: 12.3, long: STARTS.red - STARTS.library });
+    const it = place(library, { level: 0.602, side: 7.4, vault: 11.5 }, { map: ruin, edge: BROKEN, tone: [0.5, 0.56, 0.78], back: [1.3, 0.14, 0.08], ember: 0.7, glow: "#c8140a", in: "screens", heart: 4.7 }, { haze: "#0b1322", thick: 0.004, light: "#e6ecff", home: -2, round: 12.3, long: STARTS.red - STARTS.library });
     const words = cast.once.map((text, i) => {
       const own = { map: { value: said(text, 150) }, on: { value: 0 }, gone: { value: 0 } };
       const mesh = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 0.934), new THREE.ShaderMaterial({ vertexShader: PLAIN, fragmentShader: SANDED, uniforms: own, transparent: true, depthWrite: false }));
@@ -312,7 +313,7 @@ export async function worlds(cast: WorldCast, next: THREE.Texture, small: boolea
 
   // The red halls, where there is nobody, and something whispers all the same.
   const whispers = (() => {
-    const it = place(red, { level: 0.603, side: 4.9, vault: 7.6 }, { map: arch, edge: ARCHWAY, tone: [0.42, 0.075, 0.06], back: [0.03, 0.07, 0.3], glow: "#7d6cc0", tones: ["#2b55c8", "#3f8be0", "#7fd0ea", "#4a3fb0", "#ffd28a"], lead: "#060414", shine: 0.12, heart: 4.7 }, { haze: "#3a0303", thick: 0.004, stir: 0.45, wide: 6, light: "#ffffff", home: -1.6, round: 10.4, long: STARTS.lake - STARTS.red });
+    const it = place(red, { level: 0.603, side: 4.9, vault: 7.6 }, { map: arch, edge: ARCHWAY, tone: [0.42, 0.075, 0.06], back: [0.03, 0.07, 0.3], glow: "#7d6cc0", in: { tones: ["#2b55c8", "#3f8be0", "#7fd0ea", "#4a3fb0", "#ffd28a"], lead: "#060414", shine: 0.12 }, heart: 4.7 }, { haze: "#3a0303", thick: 0.004, stir: 0.45, wide: 6, light: "#ffffff", home: -1.6, round: 10.4, long: STARTS.lake - STARTS.red });
     const smokes = Array.from({ length: small ? 9 : 16 }, (_, i) => {
       const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 1), new THREE.MeshBasicMaterial({ map: cloud(i * 37 + 5), color: i % 2 ? "#5c0805" : "#060001", transparent: true, depthWrite: false }));
       mesh.renderOrder = 5;

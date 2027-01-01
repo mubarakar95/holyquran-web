@@ -1,12 +1,12 @@
 import { useSyncExternalStore } from "react";
 import { wish } from "@/components/landing/sound";
-import { clamp, DOOR, PLACES } from "./film/time";
+import { clamp, DOOR, DRAWN, FOLDED, PLACES } from "./film/time";
 import { rateOf, type Loop, type Name, type Once } from "./fx";
 
 /*
  * What is heard as the film goes on. Each place has its own air, which runs
  * over into the next one, and what happens is heard when it is come to: the
- * doors, the pages, the glass, the lantern. It is on until the reader says
+ * doors, the pages, the curtain, the screens, the glass, the lantern. It is on until the reader says
  * otherwise, and what they said is the same for the page that comes after it.
  */
 
@@ -121,7 +121,7 @@ export function score() {
       if (!on && wish.read() !== "off") set(true, false);
     },
     doors: () => play("doors", 0.9),
-    /** Follows the film. `struck` is how far the glass before you has gone, and `under` is whether something else is listened to. */
+    /** Follows the film. `struck` is how far what is in the gateway before you has gone, and `under` is whether something else is listened to. */
     step(t: number, time: number, struck: number, calm: boolean, under: boolean) {
       const by = was < 0 ? 0 : t - was;
       const [from, glass] = [was, went];
@@ -158,9 +158,16 @@ export function score() {
       if (!by || Math.abs(by) > 0.35 || calm) return;
       for (const m of MARKS) if ((from < m.at && t >= m.at) || (m.back && from >= m.at && t < m.at)) play(m.what, m.loud, 0.94 + ((m.at * 7.3) % 0.12));
       if (by > 0 && glass > -90 && struck > -90) {
-        if (glass < -2.3 && struck >= -2.3) play("crack", 0.42);
-        if (glass < -1 && struck >= -1) play("crack", 0.6, 1.12);
-        if (glass < 0 && struck >= 0) play("shatter", 0.95, 0.94 + (t % 1) * 0.1);
+        // Each gateway opens in its own way.
+        if (t < PLACES.garden[1] + 0.1) {
+          if (glass < DRAWN[0] && struck >= DRAWN[0]) play("drape", 0.8);
+        } else if (t < PLACES.library[1] + 0.1) {
+          if (glass < FOLDED[0] && struck >= FOLDED[0]) play("screen", 0.8);
+        } else {
+          if (glass < -2.3 && struck >= -2.3) play("crack", 0.42);
+          if (glass < -1 && struck >= -1) play("crack", 0.6, 1.12);
+          if (glass < 0 && struck >= 0) play("shatter", 0.95, 0.94 + (t % 1) * 0.1);
+        }
       }
     },
     /** How loud it is at this moment, from 0 to 1. */

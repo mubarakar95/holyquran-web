@@ -1,8 +1,8 @@
 /*
- * Cuts the carved stand out of the picture of the front page, with the step that
- * it is on, so that the phone beside the mushaf has one like it: `node
- * tools/palace/podium.mjs`. Its outline was read off the picture, five times as
- * large.
+ * Cuts the carved stand out of the picture of the front page, with the two steps
+ * that it is on, so that the phone beside the mushaf has one like it: `node
+ * tools/palace/podium.mjs`. Its outline was read off the picture, three times
+ * as large and from its dot at 1000, 900.
  */
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -10,10 +10,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const DIR = "public/landing/palace";
-const [X, Y, W, H] = [1130, 915, 300, 190];
+const [X, Y, W, H] = [1088, 915, 384, 226];
 /** It is made larger once here, and with care, and not by the browser. */
 const UP = 2;
-const LINE = [[247, 99], [266, 70], [345, 66], [560, 52], [935, 52], [1155, 66], [1224, 70], [1252, 99], [1224, 158], [1178, 206], [1152, 228], [1155, 576], [1192, 612], [1378, 620], [1426, 696], [1414, 838], [1035, 892], [456, 890], [88, 828], [82, 686], [127, 615], [318, 605], [349, 572], [349, 230], [312, 186]].map(([x, y]) => [(x / 5) * UP, (y / 5) * UP]);
+const LINE = [[538, 104], [550, 87], [597, 85], [726, 76], [951, 76], [1083, 85], [1124, 87], [1141, 104], [1124, 140], [1097, 169], [1081, 182], [1083, 391], [1105, 412], [1217, 417], [1246, 463], [1244, 499], [1360, 498], [1397, 548], [1394, 655], [1090, 704], [592, 704], [287, 652], [285, 566], [330, 493], [438, 491], [438, 463], [466, 414], [581, 408], [599, 388], [599, 183], [577, 157]].map(([x, y]) => [(x / 3 + 1000 - X) * UP, (y / 3 + 900 - Y) * UP]);
 const inside = (x, y) => LINE.reduce((is, [a, b], i) => {
   const [c, d] = LINE[(i + 1) % LINE.length];
   return b > y !== d > y && x < ((c - a) * (y - b)) / (d - b) + a ? !is : is;

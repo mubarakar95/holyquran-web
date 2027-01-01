@@ -19,8 +19,8 @@ export const STARTS = { garden: gone(11.02), gallery: gone(25), library: gone(12
 /** The table of the stand, and how its mushaf is seen: from how near, and looking how far down. */
 export const REHAL = { z: -5.4, big: 1.55 };
 const NEAR = [[1, 8.6], [1.5, 6.9], [1.9, 5.7], [2.4, 5.15], [3.15, 4.8], [3.5, 4.75]] as const;
-/** On a tall screen: close behind the doors first, and then back and up as it opens, for it is wide then. */
-const NEAR_TALL = [[1, 12.5], [1.5, 8.6], [1.9, 5.4], [2.3, 6.4], [2.7, 7.8], [3.15, 7.8], [3.5, 7.6]] as const;
+/** On a tall screen: never so near that the mushaf on its board is cut off at the side, and back and up as it opens, for it is wide then. */
+const NEAR_TALL = [[1, 12.5], [1.5, 8.9], [1.9, 6.6], [2.3, 6.4], [2.7, 7.8], [3.15, 7.8], [3.5, 7.6]] as const;
 const TIP = [[1, 0.06], [1.5, 0.24], [1.9, 0.44], [2.4, 0.7], [3.1, 0.78], [3.75, 0.36]] as const;
 
 /** `start` is how far off it begins, and `low` how high the mushaf lies. */

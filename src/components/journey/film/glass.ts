@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import { ARCHWAY, AT, FOOT, MID } from "./gate";
-import { drawing } from "./kit";
+import { ARCHWAY } from "./gate";
+import { shaped } from "./openings";
 import { clamp, some } from "./time";
 
 /*
@@ -207,15 +207,7 @@ export function glass(behind: THREE.Texture, glow: string, haze: { value: THREE.
   }
   const g = new THREE.BufferGeometry();
   for (const [name, wide] of [["position", 3], ["normal", 3], ["middle", 2], ["seed", 4], ["rim", 2]] as const) g.setAttribute(name, new THREE.Float32BufferAttribute(lists[name], wide));
-  const shape = drawing(256, 320, (pen) => {
-    pen.fillStyle = "#000";
-    pen.fillRect(0, 0, 256, 320);
-    pen.fillStyle = "#fff";
-    const line = edge.map(([x, y]) => [(MID - x) * AT, (FOOT - y) * AT]);
-    pen.beginPath();
-    for (const [x, y] of [...line.map(([x, y]) => [-x, y]).reverse(), ...line]) pen.lineTo((x / 6.4 + 0.5) * 256, (1 - y / 8) * 320);
-    pen.fill();
-  }, false);
+  const shape = shaped(edge);
   const own = { map: { value: behind }, shape: { value: shape }, went: { value: -9 }, crack: { value: 0 }, time: { value: 0 }, clear: { value: 0 }, glow: { value: new THREE.Color(glow) }, haze, thick, wide: { value: 1.6 }, heart: { value: heart }, half_: { value: new THREE.Vector2(ACROSS, UPWARD) }, tones: { value: Array.from({ length: 6 }, (_, i) => new THREE.Color(tones[i % tones.length])) }, shine: { value: shine }, keep: { value: new THREE.Vector3(0.5, 0.5, 0) }, lead: { value: new THREE.Color(leading) } };
   const none = new THREE.DataTexture(new Uint8Array(4), 1, 1);
   none.needsUpdate = true;

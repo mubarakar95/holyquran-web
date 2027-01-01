@@ -7,7 +7,7 @@ import { dice, loop, low, note, soft, type Kind } from "@/components/landing/nat
 
 /** What goes on as long as you are in a place, and what is heard once. */
 export const LOOPS = ["wind", "fountain", "lapping", "birds", "crickets", "room", "sand", "dread", "murmur"] as const;
-export const ONCE = ["doors", "page", "shut", "crack", "shatter", "gust", "kindle", "beat"] as const;
+export const ONCE = ["doors", "page", "shut", "crack", "shatter", "drape", "screen", "gust", "kindle", "beat"] as const;
 export type Loop = (typeof LOOPS)[number];
 export type Once = (typeof ONCE)[number];
 export type Name = Loop | Once;
@@ -15,7 +15,7 @@ export type Name = Loop | Once;
 export const rateOf = (name: Name) => ((LOOPS as readonly string[]).includes(name) ? 32000 : 44100);
 
 const TAU = Math.PI * 2;
-const LONG: Record<Exclude<Name, Kind>, number> = { sand: 9, dread: 12, murmur: 14, doors: 4.6, page: 0.75, shut: 0.6, crack: 0.9, shatter: 3.2, gust: 2.2, kindle: 2.4, beat: 0.5 };
+const LONG: Record<Exclude<Name, Kind>, number> = { sand: 9, dread: 12, murmur: 14, doors: 4.6, page: 0.75, shut: 0.6, crack: 0.9, shatter: 3.2, drape: 2.6, screen: 2.8, gust: 2.2, kindle: 2.4, beat: 0.5 };
 const bell = (x: number) => Math.exp(-x * x);
 
 /** Leaves only what is higher than `hz`. */
@@ -143,6 +143,38 @@ function side(name: Exclude<Name, Kind>, rate: number, ear: number): Float32Arra
     // First all of it at once, and then what comes down on the stone.
     ring(x, rate, roll, ear, 90, () => roll() ** 2.4 * 0.7, 0.3);
     ring(x, rate, roll, ear, 120, () => 0.45 + roll() ** 1.5 * 2.2, 0.15);
+    return x;
+  }
+  if (name === "drape") {
+    // Heavy cloth goes by, fold after fold, and its rings run along the rail.
+    const [deep, thin] = [low(soft(n, air), 700, rate), high(low(white(n, air), 5200, rate), 1300, rate)];
+    for (let i = 0; i < n; i++) {
+      const t = at(i);
+      const go = Math.min(1, t / 0.35) * Math.max(0, 1 - t / 2.5) ** 0.8;
+      const fold = 0.55 + 0.45 * Math.sin(t * 11 + Math.sin(t * 5.3) * 2 + ear * 0.4);
+      x[i] = (deep[i] * 0.9 + thin[i] * 0.34 * fold) * go;
+    }
+    for (let i = 0; i < 26; i++) {
+      const [when, hz] = [0.06 + (i / 26) * 1.7 + roll() * 0.05, 2100 + roll() * 1900];
+      note(x, rate, when, 0.09, () => hz, (k) => 0.05 * Math.min(1, k * 40) * (1 - k) ** 3);
+    }
+    return x;
+  }
+  if (name === "screen") {
+    // A latch, then light wood that turns and knocks as it comes to the stone.
+    const body = low(white(n, air), 1500, rate);
+    let turn = 0;
+    for (let i = 0; i < n; i++) {
+      const t = at(i);
+      const swing = Math.min(1, t / 0.5) * Math.max(0, 1 - t / 2.2);
+      turn += (34 + 16 * Math.sin(t * 3.1 + ear) + 8 * Math.sin(t * 9.7)) / rate;
+      const slip = Math.exp(-(turn % 1) * 11) * (0.5 + 0.5 * Math.sin(Math.floor(turn) * 7.3));
+      x[i] = body[i] * 0.16 * swing + slip * swing * (body[i] * 0.9 + Math.sin(t * TAU * 420) * 0.12 + Math.sin(t * TAU * 655) * 0.05);
+    }
+    for (const [t, hz, loud] of [[0.02, 620, 0.35], [0.1, 480, 0.4], [2.02, 210, 0.9], [2.13, 245, 0.6]]) {
+      note(x, rate, t, 0.16, (k) => hz * (1 - k * 0.25), (k) => loud * 0.55 * Math.min(1, k * 50) * (1 - k) ** 4);
+      note(x, rate, t, 0.04, () => hz * 3.7, (k) => loud * 0.16 * (1 - k) ** 2);
+    }
     return x;
   }
   if (name === "gust") {

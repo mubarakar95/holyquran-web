@@ -228,8 +228,18 @@ export async function book(family: string, name: string[], ayahs: string[], cup 
       });
       stack.color.set(dark ? "#3a4258" : "#f3e6cd");
     },
-    /** How steeply its left half has come to lie. */
-    tilt: (open: number) => cup * ease(0.25, 1, clamp(open / 0.72)),
+    /**
+     * How it lies on the left board of a stand, however far it is open: by how
+     * much it leans, and how far its middle is from over the valley. It turns
+     * about the joint by its spine, which stays where it is.
+     */
+    lies(open: number) {
+      const turned = clamp(open / 0.72);
+      const lean = cup - cup * ease(0.25, 1, turned);
+      const apart = D * 0.3;
+      const [x, z] = [lerp(W / 2, 0, ease(0, 1, turned)) - lerp(0, apart, ease(0, 0.7, turned)), -lerp(D / 2, 0.05, turned)];
+      return { lean, x: -apart - (x * Math.cos(lean) + z * Math.sin(lean)), z: -0.05 - (z * Math.cos(lean) - x * Math.sin(lean)) };
+    },
     /** `open` is from 0 to 1, and `glow` is how much light comes off its pages. */
     update(open: number, glow: number) {
       lamp.intensity = glow * 0.5;

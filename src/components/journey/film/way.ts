@@ -49,6 +49,9 @@ const CLEAR = 0.66;
 /** Its spine, which it leans about. */
 const ALONG = new THREE.Vector3(0, 1, 0);
 const leans = new THREE.Quaternion();
+const off = new THREE.Vector3();
+/** How far the stand is turned, and the mushaf with it: you come to it from the side that its cover is on. */
+const turned = (film: number) => (ease(1.15, 2, film) - 1) * 0.5;
 /** What is behind the first arch, and the last one: another place. */
 const [FIRST, LAST] = [-11.02, -111.02];
 const BOOK_Z = [[4.12, -20], [4.8, -37], [5.6, -64], [6.4, -95], [7, -124], [7.8, -152], [9.6, -186], [DOOR, -190], [11.1, -166], [11.9, -157], [12.6, -156.5]] as const;
@@ -562,7 +565,6 @@ export async function way(renderer: THREE.WebGLRenderer, cast: WayCast, small: b
       const lift = ease(2.86, 3.3, film);
       const up = ease(3.24, 3.86, film);
       const wide_ = ease(1.72, 2.62, film) * (1 - ease(3.2, 3.62, film));
-      const turned = (ease(1.15, 2, film) - 1) * 0.62;
       const { away, height } = pose.book;
       const g = mushaf.group;
       const float = Math.sin(time * 0.9) * 0.05 * live;
@@ -572,9 +574,15 @@ export async function way(renderer: THREE.WebGLRenderer, cast: WayCast, small: b
       g.position.set(Math.sin(time * 0.5) * 0.04 * live, height + float, -away).applyQuaternion(eye.quaternion).add(eye.position);
       if (up < 1) {
         const lies = (stand_.top + 0.075 + lift * CLEAR) * REHAL.big;
-        g.position.lerp(spot.set(0, lies, REHAL.z + (to ? STARTS.garden : 0)), 1 - up);
-        turnTo.setFromEuler(euler.set(-Math.PI / 2, turned, 0, "YXZ"));
-        if (film < 2.9) turnTo.multiply(leans.setFromAxisAngle(ALONG, CUP - mushaf.tilt(wide_)));
+        spot.set(0, lies, REHAL.z + (to ? STARTS.garden : 0));
+        turnTo.setFromEuler(euler.set(-Math.PI / 2, turned(film), 0, "YXZ"));
+        if (film < 2.9) {
+          // Its spine is down in the valley, and its back is on the board.
+          const { lean, x: aside, z: over } = mushaf.lies(wide_);
+          spot.add(off.set(aside, 0, over).multiplyScalar(REHAL.big).applyQuaternion(turnTo));
+          turnTo.multiply(leans.setFromAxisAngle(ALONG, lean));
+        }
+        g.position.lerp(spot, 1 - up);
         g.quaternion.slerp(turnTo, 1 - up);
         euler.order = "XYZ";
         size = lerp(REHAL.big, size, up);
@@ -596,7 +604,7 @@ export async function way(renderer: THREE.WebGLRenderer, cast: WayCast, small: b
       }
       g.scale.setScalar(size);
       mushaf.update(wide_, lerp(0.05, dark ? 0.6 : 0.66, wide_));
-      air.set(eye.position, pose.far, time * live, Math.max(between(1.2, 1.9, 3.9, 4.4, film) * 0.5, between(3.9, 4.5, 6.1, 7.2, film) * 0.9, cast.bare ? ease(14.5, 15.1, film) * (1 - part) * 0.6 : 0), [PLACES.garden[1], PLACES.library[1], PLACES.red[1]].reduce((n, at) => Math.max(n, between(at - 0.45, at - 0.12, at + 0.2, at + 0.85, film)), 0) * live);
+      air.set(eye.position, pose.far, time * live, Math.max(between(1.2, 1.9, 3.9, 4.4, film) * 0.5, between(3.9, 4.5, 6.1, 7.2, film) * 0.9, cast.bare ? ease(14.5, 15.1, film) * (1 - part) * 0.6 : 0), between(PLACES.red[1] - 0.45, PLACES.red[1] - 0.12, PLACES.red[1] + 0.2, PLACES.red[1] + 0.85, film) * live);
       const lost = between(8.1, 9.7, 10.55, 11.1, t);
       const { x: bx, y: by, z: bz } = g.position;
       aura.position.set(bx, by, bz - 0.5 * size);
@@ -666,7 +674,7 @@ export async function way(renderer: THREE.WebGLRenderer, cast: WayCast, small: b
       wood_.color.copy(now.shade).lerp(now.sun, 0.62).multiplyScalar(lerp(1.15, 0.9, ease(3.9, 4.6, t)));
       bushes.color.copy(wood_.color);
       carved.color.copy(wood_.color).multiplyScalar(0.62);
-      seat.rotation.y = (1 - ease(1.15, 2, t)) * 0.95;
+      seat.rotation.y = turned(t);
       risen.material.uniforms.on.value = between(1.85, 2.4, 3.15, 3.5, t) * 0.55;
       const lost = between(8.1, 9.7, 10.55, 11.1, t);
 

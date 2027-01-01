@@ -15,6 +15,9 @@ export const BEHIND = 6.6;
 
 /** When you come into each place on the way, and out of it. Before, between and after them there is the palace. */
 export const PLACES = { garden: [4.1, 5.5], library: [8.3, 9.5], red: [9.5, 11.3] } as const;
+/** From where until where the curtain is drawn and the screens are folded, in metres. The mushaf is in the gateway at 3.5. */
+export const DRAWN = [-7, 1.9] as const;
+export const FOLDED = [-8, 1] as const;
 /** The palace keeps a clock of its own, which stands still while you are elsewhere. */
 export function palace(t: number) {
   const keys = [[0, 0], [4.1, 4.1], [4.9, 4.12], [5.5, 4.16], [8.3, 7], [8.301, 7.95], [10.8, 7.98], [11.3, 8.1], [END, END - 3.2]];

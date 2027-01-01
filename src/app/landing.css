@@ -271,7 +271,9 @@ html.dark .front-open::before {
 /* The phone hangs over a carved stand as the mushaf does. palace/scene.ts tells where that is: the middle of its rim, and how large a step is there. */
 .podium {
   --on: clamp(0, (var(--p, 0) - 0.42) * 5, 1);
-  --high: min(var(--unit, 21svh) * 2.45, var(--sy, 71svh) - 98px);
+  /* The stand is there before the phone comes to it, and once the tree is out of its way. */
+  --stood: clamp(0, (var(--p, 0) - 0.41) * 14, 1);
+  --high: min(var(--unit, 21svh) * 2.7, var(--sy, 71svh) - 98px);
   --u: calc(var(--high) / 60.3);
   position: absolute;
   top: var(--sy, 71svh);
@@ -279,34 +281,38 @@ html.dark .front-open::before {
   width: 0;
   height: 0;
   perspective: calc(var(--u) * 170);
-  opacity: var(--on);
   pointer-events: none;
 }
 .podium > * {
   position: absolute;
 }
 .podium-stone {
-  --wide: calc(var(--unit, 21svh) * 1.95);
-  top: calc(var(--wide) * -0.066);
+  --wide: calc(var(--unit, 21svh) * 2.5);
+  top: calc(var(--wide) * -0.0516);
   left: calc(var(--wide) / -2);
   width: var(--wide);
-  aspect-ratio: 300 / 190;
+  aspect-ratio: 384 / 226;
+  opacity: var(--stood);
 }
 html.dark .podium-stone > .by-day,
 html:not(.dark) .podium-stone > .by-night {
   display: none;
 }
-/* What it keeps from the light, on the pavement. */
+/* What it keeps from the light: dark close under its steps, and softer on the side away from the sun. */
 .podium-shade {
-  top: calc(var(--unit, 21svh) * 0.72);
-  left: calc(var(--unit, 21svh) * -1.05);
-  width: calc(var(--unit, 21svh) * 2.6);
-  height: calc(var(--unit, 21svh) * 0.56);
-  border-radius: 50%;
-  background: radial-gradient(closest-side, #4a1c3ad9, #4a1c3a80 60%, #4a1c3a00);
+  top: calc(var(--unit, 21svh) * 0.86);
+  left: calc(var(--unit, 21svh) * -1.34);
+  width: calc(var(--unit, 21svh) * 2.95);
+  height: calc(var(--unit, 21svh) * 0.66);
+  background:
+    radial-gradient(closest-side, #3b1c22e6, #3b1c2299 62%, #3b1c2200) 0 0 / 91% 92% no-repeat,
+    radial-gradient(closest-side, #5a33406b, #5a334000) 100% 100% / 78% 84% no-repeat;
+  opacity: var(--stood);
 }
 html.dark .podium-shade {
-  background: radial-gradient(closest-side, #05031acc, #05031a66 55%, #05031a00);
+  background:
+    radial-gradient(closest-side, #05031aeb, #05031a99 62%, #05031a00) 0 0 / 91% 92% no-repeat,
+    radial-gradient(closest-side, #05031a80, #05031a00) 100% 100% / 78% 84% no-repeat;
 }
 /* The light between the two. */
 .podium-light {
@@ -315,14 +321,16 @@ html.dark .podium-shade {
   width: calc(var(--unit, 21svh) * 1.24);
   height: calc(var(--unit, 21svh) * 0.5);
   background: radial-gradient(closest-side, #ffe3a8e6, #ffb96a66 45%, #ffb96a00);
+  opacity: var(--on);
 }
 .beside {
+  opacity: clamp(0, calc(var(--on) * 2.5), 1);
   bottom: calc(var(--unit, 21svh) * 0.09);
   left: calc(var(--u) * -14);
   width: calc(var(--u) * 28);
   aspect-ratio: 634 / 1366;
   transform-style: preserve-3d;
-  transform: translateY(calc((1 - var(--on)) * -12svh)) rotateY(calc(-15deg - (1 - var(--on)) * 70deg));
+  transform: translateY(calc((1 - var(--on)) * -12svh)) rotateY(calc(15deg + (1 - var(--on)) * 70deg));
 }
 [data-motion="full"] .beside {
   animation: beside-floats 6.5s ease-in-out infinite alternate;
