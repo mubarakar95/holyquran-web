@@ -19,6 +19,8 @@ export interface Take {
   /** Every word that was recited, once it is over. */
   words: Looked[];
   reason?: Reason;
+  /** It belongs to a lesson of hifz, which shows it in its own place. */
+  lesson?: boolean;
 }
 
 let now: Take | null = null;
@@ -66,16 +68,16 @@ const plain = (all: Mistake[]) => all.filter((m) => isWord(m.kind) || !all.some(
 let ending: ReturnType<typeof setTimeout> | undefined;
 
 /** Asks first where the checker has not been fetched yet. */
-export function offerTake(passage: Passage) {
-  if (known.read() || !canRecite()) startTake(passage);
-  else show({ passage, status: "asking", share: 0, current: null, furthest: null, mistakes: [], words: [] });
+export function offerTake(passage: Passage, lesson = false) {
+  if (known.read() || !canRecite()) startTake(passage, lesson);
+  else show({ passage, lesson, status: "asking", share: 0, current: null, furthest: null, mistakes: [], words: [] });
 }
 
 /** Call it from a press. */
-export function startTake(passage: Passage) {
+export function startTake(passage: Passage, lesson = false) {
   clearTimeout(ending);
   hush();
-  show({ passage, status: "loading", share: 0, current: null, furthest: null, mistakes: [], words: [] });
+  show({ passage, lesson, status: "loading", share: 0, current: null, furthest: null, mistakes: [], words: [] });
   recite(passage, (e) => {
     if (e.type === "level") return loudness.ears.forEach((ear) => ear(e.level));
     if (!now) return;

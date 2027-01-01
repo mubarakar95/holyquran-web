@@ -14,7 +14,7 @@ import Analysis from "./Analysis";
 import { usePlayer } from "./Player";
 import ReciteMarks from "./ReciteMarks";
 
-const REASONS: Record<Reason, string> = {
+export const REASONS: Record<Reason, string> = {
   denied: "Allow the microphone for this site, then try again",
   microphone: "No microphone could be used",
   unsupported: "This browser cannot do it. Try a newer one",
@@ -41,7 +41,7 @@ export default function Recite() {
   return (
     <>
       <ReciteMarks />
-      {take && !book && <ReciteBar className="site-player" />}
+      {take && !take.lesson && !book && <ReciteBar className="site-player" />}
     </>
   );
 }

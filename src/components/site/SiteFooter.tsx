@@ -7,7 +7,7 @@ import Logo from "./Logo";
 /** Where the foot of a page leads. */
 export const COLUMNS: { title: string; links: [string, string][] }[] = [
   { title: "Read", links: [["All surahs", `${HOME}#surahs`], ["Mushaf", "/mushaf"], ["Search", "/search"], ["Bookmarks", "/bookmarks"]] },
-  { title: "Learn by heart", links: [["Vocabulary", "/learn"], ["Similar verses", "/mushtabihat"], ["Juz 30", "/juz/30"], ["Juz 29", "/juz/29"]] },
+  { title: "Learn by heart", links: [["My hifz", "/hifz"], ["Vocabulary", "/learn"], ["Similar verses", "/mushtabihat"], ["Juz 30", "/juz/30"], ["Juz 29", "/juz/29"]] },
   {
     title: "Often read",
     links: [...[18, 36, 56, 67].map((n): [string, string] => [SURAHS[n - 1].name, surahHref(n)]), ["Ayat al-Kursi", surahHref(2, 255)]],

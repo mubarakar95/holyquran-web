@@ -29,6 +29,7 @@ export function usePlaces(): Place[] {
   const places: Omit<Place, "here">[] = [
     { href: HOME, label: "Quran", icon: "ornament", tint: TINTS.fresh, within: /^\/(home|surah|juz|search)/, note: last ? `At ${last}` : "114 surahs" },
     { href: "/mushaf", label: "Mushaf", icon: "mushaf", tint: TINTS.teal, within: /^\/(mushaf|page)/, note: page && page > 1 ? `Page ${page}` : "604 pages" },
+    { href: "/hifz", label: "Hifz", icon: "target", tint: TINTS.plum, within: /^\/hifz/, note: "By heart" },
     { href: "/ai", label: "AI", icon: "spark", tint: TINTS.rose, within: /^\/ai/, note: "It listens" },
     { href: "/learn", label: "Learn", icon: "cards", tint: TINTS.older, within: /^\/learn/, note: "Words, quiz" },
     { href: "/mushtabihat", label: "Similar verses", icon: "compare", tint: TINTS.plum, within: /^\/mushtabihat/, note: "Side by side" },
@@ -43,7 +44,7 @@ export default function SiteNav() {
     <nav aria-label="Site" className="site-nav">
       {usePlaces().map((p) => (
         <Link key={p.href} href={p.href} aria-current={p.here ? "page" : undefined}>
-          <Qalam name={p.icon} size={21} className="max-[1339px]:hidden" nuqta={p.here ? "var(--mid)" : undefined} />
+          <Qalam name={p.icon} size={21} className="max-[1679px]:hidden" nuqta={p.here ? "var(--mid)" : undefined} />
           <span>
             {p.label} <small>{p.note}</small>
           </span>

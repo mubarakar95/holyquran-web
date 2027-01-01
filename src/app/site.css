@@ -53,7 +53,9 @@ html[data-ml="off"] .in-ml {
   }
 }
 
+/* Before the sky, which would cover it on a phone. */
 .site-footer {
+  position: relative;
   color: var(--foreground);
   background: #131417;
 }
@@ -1586,6 +1588,12 @@ html.dark :is(.site, .journey-foot) {
 }
 @media (min-width: 1280px) and (max-width: 1499px) {
   .stage-head:has(.to-mushaf) > :is(svg, .dots) {
+    display: none;
+  }
+}
+/* Seven tabs and the search leave no room for what is told under them. */
+@media (min-width: 1024px) and (max-width: 1239px) {
+  .site-nav small {
     display: none;
   }
 }

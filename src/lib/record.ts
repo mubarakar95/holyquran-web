@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { kept } from "./reading";
+import { ayahsOfPage, PAGES } from "./pages";
 import { globalAyah, SURAHS } from "./surahs";
 
 /** Which ayahs have been read, and how many on each day, kept in the reader's own browser. */
@@ -49,6 +50,23 @@ export function markRead(keys: string[]) {
   }
   if (!more) return;
   record.write({ all: pack(all), today: pack(today), day, days: { ...now.days, [day]: (now.days[day] ?? 0) + more } });
+}
+
+/** How many pages of the mushaf were read today, each to its end. */
+export function usePagesToday() {
+  const { day, today } = record.use();
+  return useMemo(() => {
+    if (day !== dayName()) return 0;
+    const bits = unpack(today);
+    let n = 0;
+    for (let page = 1; page <= PAGES; page++) {
+      const [from, until] = ayahsOfPage(page);
+      let at = from;
+      while (at < until && has(bits, at - 1)) at++;
+      if (at === until) n++;
+    }
+    return n;
+  }, [day, today]);
 }
 
 export function useRecord() {

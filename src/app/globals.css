@@ -2,6 +2,7 @@
 @import "./glass.css" layer(components);
 @import "./site.css" layer(components);
 @import "./recite.css" layer(components);
+@import "./hifz.css" layer(components);
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {

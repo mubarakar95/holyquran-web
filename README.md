@@ -13,6 +13,7 @@ A website for reading, hearing and memorising the Quran, with translations in 25
 - **Listen** to 10 reciters, with repeat and playback speed. The mushaf also has Malayalam audio.
 - **Recite, and have each word checked.** A speech model runs in the browser, follows the voice across the page and marks words that were left out, added or changed. It can hide the text until it is recited. No sound leaves the device.
 - **Learn the words** with flash cards and quizzes, by surah, juz or page.
+- **Learn by heart** with a plan for a surah, a juz or the whole Quran: new lessons each day, what you hold brought back before it fades, and a check of every word you recite from memory.
 - **Tell similar verses apart** by practising 324 pairs of ayahs that are easily confused when reciting from memory.
 - **Search** in Arabic, English and Malayalam, or go straight to a place by typing `2:255` or `juz 30`.
 - **Keep your place.** Bookmarks, settings and reading progress stay in the browser, with no account.

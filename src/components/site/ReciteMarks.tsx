@@ -7,7 +7,7 @@ import { after, isOpen, loudness, nameOf, useHidden, useTake, type Take } from "
 import type { Word } from "@/lib/recite";
 
 /** `sound` is the right word, with a slip in how it was said. */
-type Mark = "now" | "said" | "sound" | "wrong" | "missed" | "hidden";
+export type Mark = "now" | "said" | "sound" | "wrong" | "missed" | "hidden";
 const MARKS: Mark[] = ["hidden", "said", "now", "sound", "missed", "wrong"];
 
 /*
@@ -22,7 +22,7 @@ function inText({ surah, ayah, word }: Word) {
 }
 
 /** What there is to say of a word, if anything. */
-function markOf(word: Word, take: Take, hide: boolean): Mark | undefined {
+export function markOf(word: Word, take: Take, hide: boolean): Mark | undefined {
   const { passage, furthest, current, mistakes } = take;
   if (word.surah !== passage.surah || word.ayah < passage.from || word.ayah > passage.to) return;
   const slips = mistakes.filter((m) => after(word, m.at) >= 0 && after(word, m.to) <= 0);

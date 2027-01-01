@@ -15,7 +15,7 @@ import SayWords from "./SayWords";
 import SiteFooter from "./SiteFooter";
 import SiteHeader from "./SiteHeader";
 
-const AURAS: Record<string, AuraName> = { ai: "clay", search: "sky", bookmarks: "orchid", learn: "sage", mushtabihat: "orchid" };
+const AURAS: Record<string, AuraName> = { hifz: "orchid", ai: "clay", search: "sky", bookmarks: "orchid", learn: "sage", mushtabihat: "orchid" };
 
 function openAt(path: string, last: string | null): Open | null {
   const [, place, id] = path.split("/");

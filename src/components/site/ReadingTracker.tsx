@@ -37,12 +37,28 @@ export default function ReadingTracker() {
       },
       { rootMargin: "-18% 0px -30% 0px" },
     );
-    document.querySelectorAll("[data-ayah]").forEach((row) => seen.observe(row));
+    // The last ayahs cannot be scrolled up to the middle. They count once the end is reached.
+    const shown = new Set<string>();
+    const ending = new Map<string, number>();
+    const inView = new IntersectionObserver(
+      (rows) => rows.forEach(({ target, isIntersecting }) => shown[isIntersecting ? "add" : "delete"]((target as HTMLElement).dataset.ayah!)),
+      { threshold: 0.6 },
+    );
+    const atEnd = () => {
+      const text = document.getElementById("text");
+      // The part of the page that scrolls, or on a phone the page, which goes on below the text.
+      if (text && /auto|scroll/.test(getComputedStyle(text).overflowY)) return text.scrollTop + text.clientHeight >= text.scrollHeight - 4;
+      const last = [...document.querySelectorAll("[data-ayah]")].at(-1);
+      return !!last && last.getBoundingClientRect().bottom <= innerHeight;
+    };
+    document.querySelectorAll("[data-ayah]").forEach((row) => (seen.observe(row), inView.observe(row)));
     const count = window.setInterval(() => {
       if (document.hidden) return;
-      const read = [...since].filter(([, at]) => performance.now() - at > DWELL).map(([key]) => key);
+      if (!atEnd()) ending.clear();
+      else for (const key of shown) if (!since.has(key) && !ending.has(key)) ending.set(key, performance.now());
+      const read = [...since, ...ending].filter(([, at]) => performance.now() - at > DWELL).map(([key]) => key);
       if (!read.length) return;
-      read.forEach((key) => since.set(key, Infinity));
+      read.forEach((key) => (since.has(key) ? since : ending).set(key, Infinity));
       markRead(read);
     }, 700);
 
@@ -50,6 +66,7 @@ export default function ReadingTracker() {
       clearTimeout(timer);
       clearInterval(count);
       seen.disconnect();
+      inView.disconnect();
       document.removeEventListener("scroll", scrolled, heard);
     };
   }, []);
