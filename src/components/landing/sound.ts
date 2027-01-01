@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore, type RefObject } from "react";
-import { kept } from "@/lib/reading";
 import { RECITERS } from "@/lib/types";
 import type { Kind } from "./nature";
 import type { Asked, Worked } from "./nature.worker";
@@ -71,7 +70,21 @@ const next = (voice: number) => (voice + 1) % VOICES.length;
 export const faceOf = (voice: number) => VOICES[voice][1];
 
 /** Said by the reader once, and kept. It is on until then. */
-export const wish = kept<"on" | "off" | null>("landing-sound", null);
+/** What the reader asked for. It is for this visit: the next one begins with the sound on again. */
+export const wish = {
+  read() {
+    try {
+      return sessionStorage.getItem("sound");
+    } catch {
+      return null;
+    }
+  },
+  write(to: "on" | "off") {
+    try {
+      sessionStorage.setItem("sound", to);
+    } catch {}
+  },
+};
 /** How loud the voice is, how loud nature is beside it, and how much of nature is left while it recites. */
 const [VOICE, NATURE, UNDER] = [0.85, 0.5, 0.36];
 /** The breath between two ayahs, and between two times that a passage is heard, in seconds. */

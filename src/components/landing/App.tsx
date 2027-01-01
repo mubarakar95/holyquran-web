@@ -22,8 +22,8 @@ const WIDE = ["duo-pages", "duo-surah"];
 const MORE: [QalamName, string][] = [["globe", `${MANY} languages`], ["download", "Recitations kept offline"]];
 const STAYS = 4200;
 /** Of how many sheets the edge of one is made. */
-const EDGE = 7;
-const SIZES = { front: "(min-width: 1024px) 20vw, 42vw", duo: "(min-width: 1024px) 46vw, 92vw" };
+const EDGE = 9;
+const SIZES = { out: "(min-width: 1024px) 23vw, 46vw", front: "(min-width: 1024px) 20vw, 42vw", duo: "(min-width: 1024px) 46vw, 92vw" };
 
 /** The garden gate. The app stands in it, on a phone and on one that opens like a book, to be taken along: tools/palace/bake-devices.mjs makes them. */
 export default function App({ full, shown }: { full: boolean; shown: boolean }) {
@@ -74,14 +74,19 @@ export default function App({ full, shown }: { full: boolean; shown: boolean }) 
         {full && <Petals />}
 
         <div ref={stage} aria-hidden className="devices">
-          {/* It comes half open, and is laid flat. */}
+          {/* It comes shut, with a surah on its outer screen, and is opened like a book. */}
           <span className="device device-duo">
             <span className="device-body">
-              <span className="duo-half duo-right">{edge}<span className="duo-in"><span>{wide}</span></span></span>
+              <span className="duo-half duo-right">{edge}<i className="duo-wall" /><span className="duo-in"><span>{wide}</span></span></span>
               <span className="duo-half duo-left">
                 {edge}
+                <i className="duo-wall" />
                 <span className="duo-in"><span>{wide}</span></span>
+                <span className="duo-out">
+                  <span className="duo-glass">{near && THEMES.map((t) => <Image key={t} src={`/landing/devices/fold-${t}.webp`} alt="" fill sizes={SIZES.out} className={`in-${t}`} draggable={false} />)}</span>
+                </span>
               </span>
+              <i className="duo-hinge" />
             </span>
           </span>
           <span className="device device-phone">

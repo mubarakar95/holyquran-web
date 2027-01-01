@@ -1912,7 +1912,7 @@ html:not(.dark) .app-ground > .by-night {
   --l-a: calc(var(--l-a0) * var(--l-a0) * (3 - 2 * var(--l-a0)));
   --l-b0: clamp(0, calc((var(--l-p, 0) - 0.15) * 7), 1);
   --l-b: calc(1 - (1 - var(--l-b0)) * (1 - var(--l-b0)));
-  --l-o0: clamp(0, calc((var(--l-p, 0) - 0.3) * 6), 1);
+  --l-o0: clamp(0, calc((var(--l-p, 0) - 0.3) * 4), 1);
   --l-o: calc(var(--l-o0) * var(--l-o0) * (3 - 2 * var(--l-o0)));
   position: absolute;
   top: 54%;
@@ -1934,7 +1934,7 @@ html:not(.dark) .app-ground > .by-night {
 .duo-half {
   transform-style: preserve-3d;
 }
-/* It is here first, in the middle, and then goes aside for the other. Neither is ever seen from behind or from its edge, where a picture is as thin as paper. */
+/* It is here first, in the middle, and then goes aside for the other. It is never seen from behind or from its edge, where a picture is as thin as paper. */
 .device-phone {
   --l-p: inherit;
   top: calc(var(--u) * 3);
@@ -1959,7 +1959,8 @@ html:not(.dark) .app-ground > .by-night {
   left: calc(var(--u) * 29);
   width: calc(var(--u) * 68);
   aspect-ratio: 1621 / 1188;
-  transform: translate3d(0, calc(var(--k) * var(--u) * ((1 - var(--l-b)) * var(--rise, 88) - var(--l-p, 0) * 1.5)), 0) rotateX(calc((1 - var(--l-b)) * var(--k) * 14deg)) rotateY(calc((1 - var(--l-o)) * var(--k) * -9deg));
+  /* While it is shut only its right half is there, which comes to the middle then. It is turned a little, so that how thick it is can be seen. */
+  transform: translate3d(calc((1 - var(--l-o)) * var(--k) * var(--u) * -13), calc(var(--k) * var(--u) * ((1 - var(--l-b)) * var(--rise, 88) - var(--l-p, 0) * 1.5)), 0) rotateX(calc((1 - var(--l-b)) * var(--k) * 14deg)) rotateY(calc((1 - var(--l-o)) * var(--k) * 26deg));
 }
 .device-body {
   position: absolute;
@@ -1967,7 +1968,7 @@ html:not(.dark) .app-ground > .by-night {
   transform: rotateY(calc(var(--mx, 0) * 5deg)) rotateX(calc(var(--my, 0) * -3deg));
   transition: transform 0.7s cubic-bezier(0.2, 0.8, 0.3, 1);
 }
-:is(.phone-front, .duo-in) {
+:is(.phone-front, .duo-in, .duo-out) {
   position: absolute;
   inset: 0;
   backface-visibility: hidden;
@@ -1996,8 +1997,7 @@ html:not(.dark) .app-ground > .by-night {
   right: 50.5%;
   left: 0;
   transform-origin: 100% 50%;
-  /* It comes half open, as a book that is held, and is laid flat. */
-  transform: rotateY(calc((1 - var(--l-o)) * var(--k) * 34deg));
+  transform: rotateY(calc((1 - var(--l-o)) * var(--k) * 180deg));
 }
 .duo-half > .device-edge {
   inset: 2% 1.4% 3.6% 0;
@@ -2008,6 +2008,90 @@ html:not(.dark) .app-ground > .by-night {
 .duo-left > .device-edge {
   inset: 2% 0 3.6% 1.4%;
   border-radius: 13% 0 0 13% / 9% 0 0 9%;
+}
+/* Its sides are walls of metal and not only sheets, so that it is as solid from the side as it is from the front. */
+.duo-wall,
+.duo-hinge {
+  position: absolute;
+  top: 9%;
+  bottom: 10.6%;
+  width: calc(var(--u) * 1.8);
+  background: linear-gradient(90deg, #6f5e52, #f3e6d6 22%, #b9a592 50%, #e9dac7 78%, #6f5e52);
+}
+.duo-right > .duo-wall {
+  right: calc(1.4% - var(--u) * 0.9);
+  transform: translateZ(calc(var(--u) * -1)) rotateY(90deg);
+}
+.duo-left > .duo-wall {
+  left: calc(1.4% - var(--u) * 0.9);
+  transform: translateZ(calc(var(--u) * -1)) rotateY(90deg);
+}
+/* The spine, which is there as long as it is not flat. */
+.duo-hinge {
+  top: 2%;
+  bottom: 3.6%;
+  left: calc(49.8% - var(--u) * 1.9);
+  width: calc(var(--u) * 3.8);
+  border-radius: calc(var(--u) * 1);
+  transform: rotateY(90deg) scaleX(calc(clamp(0, 1 - var(--l-o) * 1.5, 1) * var(--k)));
+}
+/* Light comes in as it opens. */
+.duo-in::after {
+  content: "";
+  position: absolute;
+  inset: 1.5% 1.5% 1.5% 0;
+  border-radius: 0 12% 12% 0 / 0 8% 8% 0;
+  background: #14050fcc;
+  opacity: calc((1 - var(--l-o)) * var(--k));
+}
+.duo-left > .duo-in::after {
+  inset: 1.5% 0 1.5% 1.5%;
+  border-radius: 12% 0 0 12% / 8% 0 0 8%;
+}
+/* Its outer screen: metal, a black rim, and the glass. */
+.duo-out {
+  inset: 1.6% 0 3.2% 1%;
+  border-radius: 4% 13% 13% 4% / 3% 9% 9% 3%;
+  background: linear-gradient(100deg, #f6eadb, #a08c79 30%, #efe0ce 62%, #85735f);
+  transform: rotateY(180deg) translateZ(calc(var(--u) * 1.95));
+}
+.duo-out::before {
+  content: "";
+  position: absolute;
+  inset: 0.9% 1.3%;
+  border-radius: 4% 12% 12% 4% / 3% 8.4% 8.4% 3%;
+  background: #0b070a;
+}
+.duo-glass {
+  position: absolute;
+  inset: 2.4% 3.6%;
+  overflow: hidden;
+  border-radius: 3% 10% 10% 3% / 2.2% 7% 7% 2.2%;
+}
+.duo-glass > img {
+  object-fit: cover;
+  object-position: 50% 0;
+}
+/* The eye of its camera, and the sky, which goes over the glass as it turns. */
+.duo-glass::before {
+  content: "";
+  position: absolute;
+  top: 2.2%;
+  left: 50%;
+  z-index: 2;
+  width: 4.6%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #34405a, #05060a 60%);
+  translate: -50% 0;
+}
+.duo-glass::after {
+  content: "";
+  position: absolute;
+  inset: 0 -100%;
+  z-index: 1;
+  background: linear-gradient(105deg, #fff0 40%, #ffffff5c 48%, #ffffff1f 54%, #fff0 60%);
+  translate: calc(var(--l-o) * 120% - 30%) 0;
 }
 /* Each half has its share of the whole picture. */
 .duo-in {
@@ -2073,7 +2157,7 @@ html.dark .device-shell {
   white-space: nowrap;
   background: linear-gradient(#fffaf5f5, #ffe6dcf0);
   box-shadow: 0 20px 36px -14px #2a0f1ecc, inset 0 0 0 1px #fff;
-  opacity: clamp(0, calc((var(--l-p, 0) - 0.44) * 12), 1);
+  opacity: clamp(0, calc((var(--l-p, 0) - 0.54) * 12), 1);
   translate: -50% 0;
   animation: word-in 0.6s;
 }

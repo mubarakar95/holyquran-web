@@ -21,6 +21,7 @@ import Gate from "./Gate";
 import Hold from "./Hold";
 import { ride, type Ride } from "./ride";
 import { score, useScore, type Score } from "./score";
+import SoundTip from "@/components/landing/SoundTip";
 import Signs, { useDoors, type Door } from "./Signs";
 import Thread from "./Thread";
 import Words, { Letters, Pair } from "./Words";
@@ -79,7 +80,8 @@ export default function Journey({ pairs, cover, easy, opening, onPage, ready }: 
   const ring = useRef<HTMLButtonElement>(null);
   const bar = useRef<HTMLElement>(null);
   const sounds = useRef<Score | null>(null);
-  const heard = useScore();
+  const sounding = useScore();
+  const heard = sounding === "on";
   const foot = useRef<HTMLElement>(null);
   const made = useRef<Film | null>(null);
   const going = useRef<Ride | null>(null);
@@ -490,12 +492,13 @@ export default function Journey({ pairs, cover, easy, opening, onPage, ready }: 
 
         {!bare && <div ref={signs} className="posts-view"><Signs doors={doors} on={(arrived && !footed) || flat} picked={picked} onPick={setPicked} onEnter={into} /></div>}
 
-        <header ref={bar} className="bar journey-top" data-on={heard || undefined} style={auraStyle("clay")}>
+        <header ref={bar} className="bar journey-top" data-on={heard || undefined} data-waits={sounding === "waits" || undefined} style={auraStyle("clay")}>
           <Link href="/" className="bar-glass bar-name wordmark"><Logo /></Link>
           <Thread ref={ruler} part={part} to={bare ? "The Quran" : undefined} onSeek={(at) => going.current?.seek(moment(at, knots(END)))} />
           <div className="bar-glass bar-end">
-            <button type="button" data-sound className="bar-sound" aria-pressed={heard} aria-label="Sounds of the film" title={heard ? "Turn the sound off" : "Turn the sound on"} onClick={() => sounds.current?.set(!heard)}>
+            <button type="button" data-sound className="bar-sound" aria-pressed={sounding !== "off"} aria-label="Sounds of the film" title={heard ? "Turn the sound off" : sounding === "waits" ? "The sound begins when you press anywhere" : "Turn the sound on"} onClick={() => sounds.current?.set(!heard)}>
               {[0.5, 0.85, 1, 0.7, 0.4].map((k, i) => <i key={i} style={{ "--k": k } as CSSProperties} />)}
+              {sounding === "waits" && <SoundTip />}
             </button>
             <button type="button" className="bar-sound bar-motion" aria-pressed={full} aria-label="Motion" title={full ? "Motion is on. Press for pictures that keep still" : "Motion is off. Press for the film to move"} onClick={() => setFull(!full)}>
               <Qalam name="layers" size={20} nuqta="var(--bar-gold)" />

@@ -41,12 +41,14 @@ const LOUD = 0.72;
 
 const listeners = new Set<() => void>();
 let on = false;
-const tell = (is: boolean) => {
-  if (is === on) return;
-  on = is;
+/** It is to be heard, and the browser holds it back until the page is pressed. */
+let waits = false;
+const tell = (is: boolean, held = false) => {
+  if (is === on && held === waits) return;
+  [on, waits] = [is, held];
   listeners.forEach((f) => f());
 };
-export const useScore = () => useSyncExternalStore((f) => (listeners.add(f), () => void listeners.delete(f)), () => on, () => false);
+export const useScore = () => useSyncExternalStore((f) => (listeners.add(f), () => void listeners.delete(f)), () => (on ? "on" : waits ? "waits" : "off"), () => "waits");
 
 export function score() {
   const kept = new Map<Name, Float32Array<ArrayBuffer>[]>();
@@ -97,7 +99,7 @@ export function score() {
       try {
         const ctx = new AudioContext();
         // It counts as on only once it is heard: most browsers hold it back until the page is pressed.
-        ctx.onstatechange = () => !over && !resting && tell(wanted && ctx.state === "running");
+        ctx.onstatechange = () => !over && !resting && tell(wanted && ctx.state === "running", wanted && ctx.state !== "running");
         const [all, ear] = [ctx.createGain(), ctx.createAnalyser()];
         all.gain.value = 0;
         // Loud things at once are held down, and not cut off.
@@ -115,7 +117,7 @@ export function score() {
     if (!engine) return;
     if (is) void engine.ctx.resume();
     engine.all.gain.setTargetAtTime(is ? LOUD : 0, engine.ctx.currentTime, 0.25);
-    tell(is && engine.ctx.state === "running");
+    tell(is && engine.ctx.state === "running", is && engine.ctx.state !== "running");
   };
 
   return {

@@ -10,6 +10,7 @@ import { SURAHS } from "@/lib/surahs";
 import { RECITERS } from "@/lib/types";
 import { measures, standing } from "./place";
 import { sound, useSound, type Place } from "./sound";
+import SoundTip from "./SoundTip";
 
 /** What each place of the page is about. */
 const CHAPTERS: [Place, string][] = [
@@ -105,12 +106,13 @@ export default function Bar({ at }: { at: Place }) {
           data-sound
           data-hears
           className="bar-sound"
-          aria-pressed={heard.on}
+          aria-pressed={heard.on || heard.waits}
           aria-label="Recitation and sounds"
           title={heard.on ? `Turn the sound off. ${nameOf(heard.key)}, ${RECITERS[heard.by].name}` : heard.waits ? "The sound begins when you press anywhere" : "Turn the sound on"}
           onClick={() => sound.set(!heard.on)}
         >
           {[0.5, 0.85, 1, 0.7, 0.4].map((k, i) => <i key={i} style={{ "--k": k, "--i": i } as React.CSSProperties} />)}
+          {heard.waits && <SoundTip />}
         </button>
         <Link href={HOME} className="lit-btn springy bar-open" aria-label="Open the Quran"><span>Open<em> the Quran</em></span><Bead icon="arrowRight" size={36} /></Link>
       </div>
