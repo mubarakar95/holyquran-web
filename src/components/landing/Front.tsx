@@ -7,7 +7,7 @@ import { inSurahHref, surahHref } from "@/lib/search";
 import { SURAHS } from "@/lib/surahs";
 import { AYAHS, NAME } from "./palace/name";
 import { useScene } from "./palace/useScene";
-import Phone, { SCREENS } from "./Phone";
+import Podium, { SCREENS } from "./Podium";
 import { Go } from "./Say";
 
 /** How long each screen stays on the phone. */
@@ -29,10 +29,14 @@ interface Props {
 export default function Front({ full, shown, asleep, met, onReady }: Props) {
   const root = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLDivElement>(null);
+  const podium = useRef<HTMLDivElement>(null);
   const make = useCallback(async (view: HTMLCanvasElement, scene: HTMLElement) => {
     const { palace } = await import("./palace/scene");
+    const stand = (x: number, y: number, unit: number) => {
+      for (const [name, of] of [["--sx", x], ["--sy", y], ["--unit", unit]] as const) podium.current?.style.setProperty(name, `${of.toFixed(1)}px`);
+    };
     const letters = (of: string) => getComputedStyle(scene.querySelector(of)!).fontFamily;
-    return palace(view, { family: letters(".arabic"), name: NAME, ayahs: AYAHS, title: TITLE, face: letters("h1"), met: () => met.current });
+    return palace(view, { family: letters(".arabic"), name: NAME, ayahs: AYAHS, title: TITLE, face: letters("h1"), met: () => met.current, stand });
   }, [met]);
   const { state, inside } = useScene({ scene: root, canvas, full, wanted: shown, asleep, make, half: 0.42 });
   useEffect(() => {
@@ -60,7 +64,7 @@ export default function Front({ full, shown, asleep, met, onReady }: Props) {
         <div className="front-first" inert={inside}>
           <h1>{TITLE[0]} <br />{TITLE[1]}</h1>
           <div className="front-ask">
-            <p>Read it, hear it, understand its words, and keep it by heart.</p>
+            <p>Read it, hear it, and learn it by heart, with an AI that listens as you recite.</p>
             <Go href={last ? inSurahHref(last) : surahHref(1)}>{last ? `Continue at ${SURAHS[+last.split(":")[0] - 1].name}` : "Start reading"}</Go>
           </div>
         </div>
@@ -70,8 +74,8 @@ export default function Front({ full, shown, asleep, met, onReady }: Props) {
             <h2>Open it <br />anywhere.</h2>
             <p>114 surahs on 604 pages, laid out as the mushaf is printed.</p>
           </div>
-          <div className="front-device"><Phone at={at} /></div>
         </div>
+        <Podium ref={podium} at={at} />
       </div>
     </section>
   );

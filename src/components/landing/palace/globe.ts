@@ -125,14 +125,12 @@ const written = (tongues: GlobeCast["tongues"]) => {
     pen.textBaseline = "middle";
     tongues.forEach(({ name, says, rtl, font }, row) => says.forEach((text, col) => {
       const [x, y] = [(col + 0.5) * CELL_W, (row + 0.5) * CELL_H];
-      let size = 66;
-      const face = () => `650 ${size}px ${font}`;
-      pen.font = face();
-      while (pen.measureText(text).width > CELL_W - 140 && size > 30) {
-        size -= 2;
-        pen.font = face();
-      }
-      const w = Math.max(230, pen.measureText(text).width + 116);
+      // It is measured once, as large as it may be, and is made smaller by as much as it is too wide.
+      pen.font = `650 66px ${font}`;
+      const long = pen.measureText(text).width;
+      const size = Math.max(30, Math.floor(66 * Math.min(1, (CELL_W - 140) / long)));
+      pen.font = `650 ${size}px ${font}`;
+      const w = Math.max(230, (long * size) / 66 + 116);
       const [left, top, high] = [x - w / 2, y - 78, 150];
       // A plate with a cusp at each end, as over the opening of a surah.
       const plate = (by: number) => {
@@ -172,7 +170,7 @@ const written = (tongues: GlobeCast["tongues"]) => {
       pen.fillText(name, x, top + 37);
       pen.direction = rtl ? "rtl" : "ltr";
       pen.fillStyle = "#35093a";
-      pen.font = face();
+      pen.font = `650 ${size}px ${font}`;
       pen.fillText(text, x, top + 90);
     }));
   });

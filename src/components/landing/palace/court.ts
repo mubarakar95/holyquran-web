@@ -321,7 +321,8 @@ export async function court(canvas: HTMLCanvasElement, cast: CourtCast) {
       const go = ease(0.1, 0.4, p);
       camera.position.set(sway.x * 0.35, lerp(EYE.y, 2.2, go) - sway.y * 0.12 + (calm ? 0 : Math.sin(now * 0.3) * 0.03), EYE.z + (1 - come) * 0.2 - ease(0, 0.6, p) * 2.6);
       // Beside the lanterns there is room for what is said.
-      const aside = tall || camera.aspect < 1.2 ? 0 : 1;
+      // On a less wide screen they go farther, as they take more of it.
+      const aside = tall ? 0 : Math.max(1, (0.1 + Math.min(0.24, Math.max(0, 1.6 - camera.aspect) * 0.44)) * 6.1 * camera.aspect);
       camera.lookAt(sway.x * 0.15, lerp(LOOK.y, tall ? -0.75 : 0.28, go), 0);
       camera.updateProjectionMatrix();
       camera.updateMatrixWorld();

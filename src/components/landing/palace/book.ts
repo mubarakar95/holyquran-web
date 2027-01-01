@@ -228,6 +228,8 @@ export async function book(family: string, name: string[], ayahs: string[], cup 
       });
       stack.color.set(dark ? "#3a4258" : "#f3e6cd");
     },
+    /** How steeply its left half has come to lie. */
+    tilt: (open: number) => cup * ease(0.25, 1, clamp(open / 0.72)),
     /** `open` is from 0 to 1, and `glow` is how much light comes off its pages. */
     update(open: number, glow: number) {
       lamp.intensity = glow * 0.5;

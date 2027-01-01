@@ -46,6 +46,9 @@ const LAMP = new THREE.Vector3(0, 0, -139);
 const DOOR = 10.4;
 /** How far the mushaf goes up from its stand before it is shut: more than the boards are high. */
 const CLEAR = 0.66;
+/** Its spine, which it leans about. */
+const ALONG = new THREE.Vector3(0, 1, 0);
+const leans = new THREE.Quaternion();
 /** What is behind the first arch, and the last one: another place. */
 const [FIRST, LAST] = [-11.02, -111.02];
 const BOOK_Z = [[4.12, -20], [4.8, -37], [5.6, -64], [6.4, -95], [7, -124], [7.8, -152], [9.6, -186], [DOOR, -190], [11.1, -166], [11.9, -157], [12.6, -156.5]] as const;
@@ -554,12 +557,12 @@ export async function way(renderer: THREE.WebGLRenderer, cast: WayCast, small: b
       const live = calm ? 0 : 1;
       const slim = clamp((1.5 - eye.aspect) / 1.05);
       if (company.parent !== (to ?? all)) (to ?? all).add(company);
-      // First it lies on its stand, where it is opened. Then it rises from it, and goes ahead.
+      // First it leans on the left board of its stand, where it is opened: its other half goes over to the right one. Then it rises from it, and goes ahead.
       // It goes straight up while it is open, until it is clear of the boards, and is shut in the air. Only then does it turn, and go on.
       const lift = ease(2.86, 3.3, film);
       const up = ease(3.24, 3.86, film);
       const wide_ = ease(1.72, 2.62, film) * (1 - ease(3.2, 3.62, film));
-      const turned = (1 - ease(1.15, 2, film)) * 0.95;
+      const turned = (ease(1.15, 2, film) - 1) * 0.62;
       const { away, height } = pose.book;
       const g = mushaf.group;
       const float = Math.sin(time * 0.9) * 0.05 * live;
@@ -568,9 +571,11 @@ export async function way(renderer: THREE.WebGLRenderer, cast: WayCast, small: b
       let { size } = pose.book;
       g.position.set(Math.sin(time * 0.5) * 0.04 * live, height + float, -away).applyQuaternion(eye.quaternion).add(eye.position);
       if (up < 1) {
-        const lies = (stand_.top + 0.075 + (1 - wide_) * 0.22 + lift * CLEAR) * REHAL.big;
+        const lies = (stand_.top + 0.075 + lift * CLEAR) * REHAL.big;
         g.position.lerp(spot.set(0, lies, REHAL.z + (to ? STARTS.garden : 0)), 1 - up);
-        g.quaternion.slerp(turnTo.setFromEuler(euler.set(-Math.PI / 2, turned, 0, "YXZ")), 1 - up);
+        turnTo.setFromEuler(euler.set(-Math.PI / 2, turned, 0, "YXZ"));
+        if (film < 2.9) turnTo.multiply(leans.setFromAxisAngle(ALONG, CUP - mushaf.tilt(wide_)));
+        g.quaternion.slerp(turnTo, 1 - up);
         euler.order = "XYZ";
         size = lerp(REHAL.big, size, up);
       }

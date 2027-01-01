@@ -211,15 +211,16 @@ html.dark :is(.front-first, .front-second) {
   width: min(900px, 100vw);
   padding: 90px 24px clamp(34px, 7svh, 72px);
   text-align: center;
-  background: radial-gradient(ellipse 50% 62% at 50% 66%, #fbe6d8f2 20%, #fbe6d8a6 55%, #fbe6d800);
+  background: radial-gradient(ellipse 50% 62% at 50% 66%, #fbe6d8f5 38%, #fbe6d8b0 66%, #fbe6d800);
   translate: -50% calc(clamp(0, var(--p, 0) * 6, 1) * 90px);
   opacity: calc(1 - var(--p, 0) * 7);
 }
 html.dark .front-ask {
-  background: radial-gradient(ellipse 50% 62% at 50% 66%, #171638eb 20%, #17163899 55%, #17163800);
+  background: radial-gradient(ellipse 50% 62% at 50% 66%, #171638f0 38%, #171638a6 66%, #17163800);
 }
 .landing .front-ask > p {
   margin: 0;
+  text-wrap: balance;
   font-size: clamp(17px, 1.4vw, 22px);
   font-weight: 500;
   line-height: 1.4;
@@ -267,46 +268,74 @@ html.dark .front-open::before {
   line-height: 1.45;
   color: inherit;
 }
-/* It hangs in the air as the mushaf does, turned a little toward it. */
-.front-device {
-  --u: min(0.62vw, 1.03svh);
+/* The phone hangs over a carved stand as the mushaf does. palace/scene.ts tells where that is: the middle of its rim, and how large a step is there. */
+.podium {
+  --on: clamp(0, (var(--p, 0) - 0.42) * 5, 1);
+  --high: min(var(--unit, 21svh) * 2.45, var(--sy, 71svh) - 98px);
+  --u: calc(var(--high) / 60.3);
   position: absolute;
-  top: calc(47% + 20px);
-  left: calc(50% + min(34vw, 600px));
+  top: var(--sy, 71svh);
+  left: var(--sx, 84vw);
+  width: 0;
+  height: 0;
   perspective: calc(var(--u) * 170);
-  translate: -50% calc(-50% + (1 - var(--on)) * 40svh);
+  opacity: var(--on);
+  pointer-events: none;
+}
+.podium > * {
+  position: absolute;
+}
+.podium-stone {
+  --wide: calc(var(--unit, 21svh) * 1.95);
+  top: calc(var(--wide) * -0.066);
+  left: calc(var(--wide) / -2);
+  width: var(--wide);
+  aspect-ratio: 300 / 190;
+}
+html.dark .podium-stone > .by-day,
+html:not(.dark) .podium-stone > .by-night {
+  display: none;
+}
+/* What it keeps from the light, on the pavement. */
+.podium-shade {
+  top: calc(var(--unit, 21svh) * 0.72);
+  left: calc(var(--unit, 21svh) * -1.05);
+  width: calc(var(--unit, 21svh) * 2.6);
+  height: calc(var(--unit, 21svh) * 0.56);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #4a1c3ad9, #4a1c3a80 60%, #4a1c3a00);
+}
+html.dark .podium-shade {
+  background: radial-gradient(closest-side, #05031acc, #05031a66 55%, #05031a00);
+}
+/* The light between the two. */
+.podium-light {
+  top: calc(var(--unit, 21svh) * -0.34);
+  left: calc(var(--unit, 21svh) * -0.62);
+  width: calc(var(--unit, 21svh) * 1.24);
+  height: calc(var(--unit, 21svh) * 0.5);
+  background: radial-gradient(closest-side, #ffe3a8e6, #ffb96a66 45%, #ffb96a00);
 }
 .beside {
-  position: relative;
+  bottom: calc(var(--unit, 21svh) * 0.09);
+  left: calc(var(--u) * -14);
   width: calc(var(--u) * 28);
   aspect-ratio: 634 / 1366;
   transform-style: preserve-3d;
-  transform: rotateY(calc(-17deg - (1 - var(--on)) * 50deg)) rotateZ(1.5deg);
+  transform: translateY(calc((1 - var(--on)) * -12svh)) rotateY(calc(-15deg - (1 - var(--on)) * 70deg));
 }
 [data-motion="full"] .beside {
   animation: beside-floats 6.5s ease-in-out infinite alternate;
 }
 @keyframes beside-floats {
   from {
-    translate: 0 calc(var(--u) * 0.6);
+    translate: 0 0;
   }
   to {
-    translate: 0 calc(var(--u) * -0.6);
+    translate: 0 calc(var(--u) * -1.3);
   }
 }
-/* What it keeps from the light, on the pavement. */
-.beside-shade {
-  position: absolute;
-  top: 112%;
-  left: -22%;
-  width: 144%;
-  height: 11%;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, #4a1c3a80, #4a1c3a00);
-}
-html.dark .beside-shade {
-  background: radial-gradient(closest-side, #05031a99, #05031a00);
-}
+
 /* -------------------------------------------------------------- the thirty */
 
 /* A round hall that the thirty parts of the mushaf turn in: palace/hall.ts draws it. */
@@ -578,7 +607,7 @@ html.dark .beside-shade {
 }
 /* What the mushaf can do, on cards bound as its cover is. They float over it, and go round like a ring. */
 .feats {
-  --card: clamp(250px, 23vw, 360px);
+  --card: clamp(216px, min(19.5vw, 35svh), 360px);
   --lie: 0;
   position: absolute;
   top: calc(46% + min(74svh, (63vw - 110px) / 1.2734) / 2);
@@ -684,7 +713,7 @@ html.dark .beside-shade {
 .feat-head {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: min(12px, calc(var(--card) * 0.036));
 }
 .feat-head > i {
   flex: none;
@@ -702,7 +731,7 @@ html.dark .beside-shade {
   min-width: 0;
 }
 .feat-head b {
-  font-size: calc(var(--card) * 0.05);
+  font-size: max(13px, calc(var(--card) * 0.05));
   font-weight: 650;
   line-height: 1.2;
   letter-spacing: -0.02em;
@@ -711,7 +740,7 @@ html.dark .beside-shade {
 .feat-head small {
   overflow: hidden;
   color: #ffdcb4;
-  font-size: calc(var(--card) * 0.039);
+  font-size: max(11px, calc(var(--card) * 0.039));
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -1812,7 +1841,10 @@ html.dark .words-first {
   position: absolute;
   bottom: max(18px, 2.6svh);
   left: 50%;
+  padding: 6px 16px;
+  border-radius: 100px;
   color: #4a1240;
+  background: #fbe6d8d9;
   font-size: 16px;
   font-weight: 650;
   letter-spacing: -0.01em;
@@ -1822,6 +1854,7 @@ html.dark .words-first {
 }
 html.dark .said-name {
   color: #ffdca0;
+  background: #14102ab8;
 }
 @media (min-width: 1024px) {
   .said-name,
@@ -1886,15 +1919,25 @@ html:not(.dark) .app-ground > .by-night {
 }
 /* It is here first, in the middle, and shows its back. Then it turns round, and goes aside for the other. */
 .device-phone {
-  top: calc(var(--u) * 7);
-  left: calc(var(--u) * 2);
-  width: calc(var(--u) * 31.5);
+  top: calc(var(--u) * 3);
+  left: calc(var(--u) * 5);
+  width: calc(var(--u) * 32.5);
   aspect-ratio: 634 / 1366;
-  transform: translate3d(calc((1 - var(--a)) * var(--k) * var(--u) * 32), calc(var(--k) * var(--u) * ((1 - var(--come)) * 84 - var(--p, 0) * 3)), 0) scale(calc(1 + (1 - var(--a)) * var(--k) * 0.06)) rotateY(calc((1 - var(--a)) * var(--k) * 198deg)) rotateZ(calc((1 - var(--a)) * var(--k) * -3deg));
+  transform: translate3d(calc((1 - var(--a)) * var(--k) * var(--u) * 29), calc(var(--k) * var(--u) * ((1 - var(--come)) * 84 - var(--p, 0) * 3)), 0) scale(calc(1 + (1 - var(--a)) * var(--k) * 0.06)) rotateY(calc((1 - var(--a)) * var(--k) * 198deg)) rotateZ(calc((1 - var(--a)) * var(--k) * -3deg));
+}
+/* It stands before the phone, over its right edge, and keeps some light from it. */
+.device-duo::before {
+  content: "";
+  position: absolute;
+  inset: -4% 50% -10% -16%;
+  background: radial-gradient(closest-side, #1a0618b3 45%, #1a061800);
+  opacity: var(--o);
+  transform: translateZ(calc(var(--u) * -3));
 }
 .device-duo {
-  top: calc(var(--u) * 17);
-  left: calc(var(--u) * 33);
+  z-index: 1;
+  top: calc(var(--u) * 20);
+  left: calc(var(--u) * 29);
   width: calc(var(--u) * 68);
   aspect-ratio: 1621 / 1188;
   /* While it is shut only its right half is there, which is in the middle then. */
@@ -2032,8 +2075,9 @@ html.dark .device-shell {
 }
 .app-tag {
   position: absolute;
-  top: calc(var(--u) * 70);
-  left: calc(var(--u) * 18);
+  z-index: 2;
+  top: calc(var(--u) * 72);
+  left: calc(var(--u) * 17);
   display: flex;
   align-items: center;
   gap: 10px;
@@ -2065,8 +2109,8 @@ html.dark .app-tag {
   background: linear-gradient(120deg, #35093a, #c2461f);
 }
 .app-tag-0 {
-  top: calc(var(--u) * 12);
-  left: calc(var(--u) * 52);
+  top: calc(var(--u) * 15);
+  left: calc(var(--u) * 78);
 }
 .app-tag-1 {
   top: calc(var(--u) * 67);
@@ -2128,12 +2172,12 @@ html.dark .get-how {
   pointer-events: none;
 }
 /* None comes before an ayah. */
-:is(.scene-twins, .scene-words) .app-petals {
+:is(.scene-twins, .scene-words, .scene-listen) .app-petals {
   -webkit-mask-image: linear-gradient(90deg, #000 28%, transparent 36% 88%, #000 94%);
   mask-image: linear-gradient(90deg, #000 28%, transparent 36% 88%, #000 94%);
 }
 @media (max-aspect-ratio: 1/1) {
-  :is(.scene-twins, .scene-words) .app-petals {
+  :is(.scene-twins, .scene-words, .scene-listen) .app-petals {
     display: none;
   }
 }
@@ -2149,6 +2193,151 @@ html.dark .get-how {
 @keyframes petal {
   to {
     transform: translate(-16vw, 110svh) rotate(680deg);
+  }
+}
+
+/* ------------------------------------------------------ the AI that listens */
+
+/* A hall over the clouds, with a voice that goes through it: palace/voice.ts draws it. */
+.scene-listen {
+  height: 380svh;
+}
+.scene-listen .scene-view {
+  isolation: isolate;
+}
+.listen-first {
+  --gone: clamp(0, calc((var(--p, 0) - 0.06) * 9), 1);
+  position: absolute;
+  inset: 0 0 auto;
+  padding: calc(84px + 3svh) 20px 110px;
+  text-align: center;
+  color: #fff6ea;
+  background: radial-gradient(ellipse 58% 76% at 50% 42%, #2a0f1ed1, #2a0f1e8c 50%, transparent 76%);
+  opacity: calc(1 - var(--gone));
+  translate: 0 calc(var(--gone) * var(--k) * -60px);
+  pointer-events: none;
+}
+.landing .listen-first > h2 {
+  margin: 0;
+  font: 700 min(7vw, 11svh) / 0.96 var(--font-sans, system-ui), sans-serif;
+  letter-spacing: -0.052em;
+  color: inherit;
+}
+.landing .listen-first > h2 > br {
+  display: none;
+}
+.landing .listen-first > p {
+  margin: 14px 0 0;
+  font-size: clamp(16px, 1.5vw, 22px);
+  color: inherit;
+}
+.heard {
+  --on: clamp(0, calc((var(--p, 0) - 0.12) * 9), 1);
+  position: absolute;
+  top: 38%;
+  left: 67%;
+  display: grid;
+  justify-items: center;
+  gap: 2.2svh;
+  width: 62vw;
+  color: #fff6ea;
+  opacity: var(--on);
+  translate: -50% calc(-50% + (1 - var(--on)) * var(--k) * 60px);
+}
+.heard::before {
+  content: "";
+  position: absolute;
+  inset: -24% -6%;
+  z-index: -1;
+  background: radial-gradient(closest-side, #230c20e6 20%, #230c20a8 58%, #230c2000);
+}
+.landing .heard-words {
+  font-size: min(5.1vw, 10.5svh);
+  line-height: 1.9;
+  text-align: center;
+}
+.landing .heard-words > p {
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  white-space: nowrap;
+}
+.heard-words span {
+  display: inline-block;
+  margin-inline: 0.13em;
+  color: #fff6ea80;
+  transition: color 0.35s, text-shadow 0.5s, scale 0.5s cubic-bezier(0.2, 1.5, 0.4, 1);
+}
+/* A word that was heard is of gold, raised as the letters in the other halls are. */
+.heard-words [data-said] {
+  color: #fffbee;
+  text-shadow: 0 0.014em #ffd68c, 0 0.028em #f0b45a, 0 0.042em #d08a35, 0 0.056em #a3611f, 0 0.2em 0.3em #0009;
+}
+.heard-words [data-now] {
+  scale: 1.12;
+  text-shadow: 0 0.014em #ffd68c, 0 0.028em #f0b45a, 0 0.042em #d08a35, 0 0.056em #a3611f, 0 0 0.5em #ffab3dcc, 0 0.2em 0.3em #0009;
+}
+.heard-words [data-slip] {
+  color: #ffb3a3;
+  background: linear-gradient(#ff6a55 0 0) 50% 90% / 88% 3px no-repeat;
+}
+.heard-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.heard-kinds > li {
+  padding: 8px 16px;
+  border-radius: 100px;
+  font-size: clamp(14px, 1.1vw, 17px);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+  color: #fff6eacc;
+  background: #2b1029b3;
+  box-shadow: inset 0 0 0 1px #ffe3b833;
+  transition: background 0.35s, color 0.35s, scale 0.5s cubic-bezier(0.2, 1.5, 0.4, 1);
+}
+.heard-kinds > [data-on] {
+  color: #fff;
+  background: #b93a2a;
+  box-shadow: inset 0 0 0 1px #ffc2a8, 0 10px 24px -8px #000a;
+  scale: 1.07;
+}
+@media (max-width: 1023px) and (max-aspect-ratio: 1/1) {
+  .heard {
+    top: 35%;
+    left: 50%;
+    width: 100vw;
+  }
+  .landing .heard-words {
+    font-size: min(10.4vw, 7.4svh);
+  }
+  .heard-kinds {
+    max-width: 340px;
+  }
+}
+@media (min-width: 640px) and (max-width: 1023px) and (max-aspect-ratio: 1/1) {
+  .heard-kinds {
+    max-width: none;
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  .landing .listen-first > h2 {
+    font-size: min(15.4vw, 112px);
+  }
+  .landing .listen-first > h2 > br {
+    display: inline;
+  }
+}
+@media (max-height: 619px) and (min-aspect-ratio: 1/1) {
+  .heard-kinds > li {
+    padding: 4px 10px;
+    font-size: 12px;
   }
 }
 
@@ -2436,10 +2625,10 @@ body:has(.site-player) .landing-foot {
 
 /* It is a journey on every screen, so it keeps its height and holds the window. */
 @media (max-width: 1023px), (max-height: 619px) {
-  .landing .scene:is(.scene-front, .scene-parts, .scene-hifz, .scene-voices, .scene-words, .scene-app, .scene-twins) {
+  .landing .scene:is(.scene-front, .scene-parts, .scene-hifz, .scene-voices, .scene-words, .scene-listen, .scene-app, .scene-twins) {
     height: 340svh;
   }
-  .landing :is(.scene-front, .scene-parts, .scene-hifz, .scene-voices, .scene-words, .scene-app, .scene-twins, .scene-end) > .scene-view {
+  .landing :is(.scene-front, .scene-parts, .scene-hifz, .scene-voices, .scene-words, .scene-listen, .scene-app, .scene-twins, .scene-end) > .scene-view {
     position: sticky;
     height: 100svh;
   }
@@ -2471,7 +2660,7 @@ body:has(.site-player) .landing-foot {
     margin-top: 12px;
     font-size: 16px;
   }
-  .landing .front-device {
+  .podium {
     display: none;
   }
 }
@@ -2602,7 +2791,7 @@ body:has(.site-player) .landing-foot {
   .app-ground {
     translate: -50% -9svh;
   }
-  /* The one that opens lies before the two others. */
+  /* The one that opens lies before the phone, over its lower part. */
   .devices {
     --u: min(1.06vw, (100svh - 88px - 244px) / 100);
     top: calc(88px + var(--u) * 51);
@@ -2610,17 +2799,16 @@ body:has(.site-player) .landing-foot {
     height: calc(var(--u) * 102);
   }
   .device-phone {
-    top: 0;
-    left: calc(var(--u) * 33);
-    width: calc(var(--u) * 34);
-    transform: translate3d(0, calc(var(--k) * var(--u) * ((1 - var(--come)) * 120 + (1 - var(--b)) * 14)), 0) scale(calc(1 + (1 - var(--b)) * var(--k) * 0.32)) rotateY(calc((1 - var(--a)) * var(--k) * 198deg)) rotateZ(calc((1 - var(--a)) * var(--k) * -3deg));
+    top: calc(var(--u) * 2);
+    left: calc(var(--u) * 5);
+    width: calc(var(--u) * 36);
+    transform: translate3d(calc((1 - var(--b)) * var(--k) * var(--u) * 27), calc(var(--k) * var(--u) * ((1 - var(--come)) * 120 + (1 - var(--b)) * 12)), 0) scale(calc(1 + (1 - var(--b)) * var(--k) * 0.24)) rotateY(calc((1 - var(--a)) * var(--k) * 198deg)) rotateZ(calc((1 - var(--a)) * var(--k) * -3deg));
   }
   .device-duo {
     --rise: 140;
-    z-index: 1;
-    top: calc(var(--u) * 42);
-    left: calc(var(--u) * 9);
-    width: calc(var(--u) * 82);
+    top: calc(var(--u) * 44);
+    left: calc(var(--u) * 20);
+    width: calc(var(--u) * 76);
   }
   .app-tag {
     display: none;
@@ -2761,6 +2949,12 @@ body:has(.site-player) .landing-foot {
   .afloat-told > i {
     display: inline;
   }
+  .feats {
+    --card: min(21vw, 190px);
+  }
+  .feat-head small {
+    display: none;
+  }
   .keep {
     inset: 74px 0 12px;
     gap: 8px;
@@ -2804,4 +2998,77 @@ body:has(.site-player) .landing-foot {
     width: 52%;
     height: 100%;
   }
+}
+
+/* A small phone: the card stays over the page, and off the words under it. */
+@media (max-width: 1023px) and (max-height: 700px) and (max-aspect-ratio: 1/1) {
+  .feats {
+    --card: min(54vw, 210px);
+    top: calc(92px + 25svh + min(50svh, (100vw - 6px) / 1.456) / 2 - 14px);
+  }
+  :is(.parts-page, .hifz-page) {
+    top: calc(78px + 25svh);
+  }
+  .landing :is(.app-say, .scene-twins .say) > p {
+    display: none;
+  }
+  .landing :is(.app-say, .scene-twins .say) > h2 {
+    margin-bottom: 16px;
+  }
+  .feats {
+    translate: 0 -26px;
+  }
+  .devices {
+    --u: min(1.06vw, (100svh - 80px - 190px) / 100);
+    top: calc(80px + var(--u) * 51);
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  .front-ask {
+    background: radial-gradient(ellipse 78% 62% at 50% 62%, #fbe6d8fa 42%, #fbe6d8b3 68%, #fbe6d800);
+  }
+  html.dark .front-ask {
+    background: radial-gradient(ellipse 78% 62% at 50% 62%, #171638f2 42%, #171638a6 68%, #17163800);
+  }
+}
+@media (max-height: 619px) and (min-aspect-ratio: 1/1) {
+  .heard {
+    top: 51%;
+    gap: 4px;
+  }
+  .landing .heard-words {
+    font-size: min(4.6vw, 12svh);
+    line-height: 1.75;
+  }
+}
+@media (max-width: 1180px) and (min-aspect-ratio: 1/1) {
+  .landing .scene-twins .say > p {
+    max-width: 25vw;
+  }
+}
+/* A very wide desk, where one sits farther off. */
+@media (min-width: 2000px) and (min-height: 1000px) {
+  .landing .say {
+    width: 27vw;
+  }
+  .landing .say > h2 {
+    font-size: min(4.5vw, 9svh);
+  }
+  .landing :is(.say, .front-ask, .front-open, .keep-say) > p {
+    font-size: min(1.1vw, 32px);
+  }
+  .landing .heard-kinds > li {
+    font-size: 22px;
+  }
+}
+/* A desk that is low: what is recited is seen down to its name. */
+@media (min-width: 1024px) and (min-height: 620px) and (max-height: 760px) {
+  .afloat {
+    top: calc(var(--y, 72svh) + 0.9em);
+    font-size: clamp(30px, min(3.3vw, 6svh), 46px);
+  }
+}
+/* Nothing is put in its place before the scene is there. */
+[data-state="waits"] .faces {
+  visibility: hidden;
 }

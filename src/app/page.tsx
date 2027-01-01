@@ -29,7 +29,7 @@ const one = async (surah: number, number: number) => {
 
 export default async function FirstPage() {
   const [easy, fatihah, baqarah] = await Promise.all([one(54, 17), getAyahs(1), getAyahs(2, 1, 5)]);
-  const heard = Object.fromEntries(await Promise.all([...COURT.flat(), "17:1"].map(async (key) => {
+  const heard = Object.fromEntries(await Promise.all([...COURT.flat(), "17:1", "96:1", "96:2"].map(async (key) => {
     const [surah, ayah] = key.split(":").map(Number);
     const { arabic, en } = await one(surah, ayah);
     return [key, { arabic, en }] as const;

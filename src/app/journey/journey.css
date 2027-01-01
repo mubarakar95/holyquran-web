@@ -997,11 +997,11 @@ body:has(.site-player) .foot-name {
   z-index: 10;
   color: #fffaf0;
   background: linear-gradient(transparent 58%, #1a0714b8);
-  transition: background-color 0.9s;
+  transition: background-color 0.9s 0.4s;
 }
 /* The picture comes up out of the dark once all of it is there. */
 .gate:not([data-ready]) {
-  background-color: #1d0818;
+  background-color: #1a0716;
 }
 .gate-in {
   position: absolute;
@@ -1043,19 +1043,107 @@ body:has(.site-player) .foot-name {
 .gate-open:active {
   scale: 0.97;
 }
-.gate-open:disabled {
-  background: #3a0d2ccc;
-  cursor: progress;
+@property --share {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
 }
-/* How much of it has come. */
-.gate-open:disabled::before {
+.gate {
+  transition: background-color 0.9s 0.4s, --share 0.7s cubic-bezier(0.3, 0.6, 0.3, 1);
+}
+/* While it comes there is the name, unlit, and the light that fills it. */
+.gate-wait {
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, #6e1c2c, #c9642e);
-  content: "";
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 30px;
+  overflow: hidden;
+  pointer-events: none;
+  transition: opacity 0.7s 0.45s, visibility 0s 1.2s;
+}
+.gate-wait > * {
+  position: relative;
+}
+.gate[data-ready] .gate-wait {
+  opacity: 0;
+  visibility: hidden;
+}
+.gate-glow {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(150vw, 1100px);
+  aspect-ratio: 1.7;
+  background: radial-gradient(closest-side, #ff9a4a59, #a3264f33 46%, transparent);
+  opacity: calc(0.25 + var(--share, 0) * 0.75);
+  translate: -50% -56%;
+  transition: opacity 0.6s;
+}
+.gate-name {
+  width: min(70vw, 460px);
+  transition: scale 1.1s cubic-bezier(0.5, 0, 0.2, 1) 0.3s;
+}
+.gate[data-ready] .gate-name {
+  scale: 1.16;
+}
+.gate-name > .logo {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.gate-name > .logo,
+.gate-name > .logo * {
+  fill: #ffe9cf2b;
+}
+.gate-name > .logo + .logo {
+  position: absolute;
+  inset: 0;
+  --to: calc(var(--share, 0) * 110%);
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(var(--to) - 10%), transparent var(--to));
+  mask-image: linear-gradient(90deg, #000 calc(var(--to) - 10%), transparent var(--to));
+}
+.gate-name > .logo + .logo,
+.gate-name > .logo + .logo * {
+  fill: #ffe3b0;
+}
+.gate-line {
+  width: min(44vw, 240px);
+  height: 3px;
+  border-radius: 3px;
+  background: #ffe9cf24;
+}
+.gate-line > i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #c9642e, #ffd98f);
+  box-shadow: 0 0 14px #ff9a4a;
   transform: scaleX(var(--share, 0));
   transform-origin: 0 50%;
-  transition: transform 0.5s;
+}
+.gate-said {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: #ffe3c4;
+}
+.journey:has(.gate:not([data-ready])) .journey-top {
+  opacity: 0;
+}
+.gate:not([data-ready]) :is(.gate-open, .gate-in > p) {
+  visibility: hidden;
+}
+.gate:not([data-ready]) .gate-more > :first-child {
+  display: none;
+}
+.gate-in > * {
+  transition: opacity 0.6s 0.7s, translate 0.8s 0.7s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+.gate:not([data-ready]) :is(.gate-open, .gate-in > p) {
+  opacity: 0;
+  translate: 0 24px;
 }
 .gate-open > * {
   position: relative;

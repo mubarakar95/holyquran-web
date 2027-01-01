@@ -31,6 +31,10 @@ export default function AboutPage() {
     <div className="leaf">
     <article className="prose main-scroll scrolls" tabIndex={0}>
       <p>{SITE_DESCRIPTION}</p>
+      <p>
+        In our address, .si stands for superintelligence, put to one good use: helping people learn the Quran. Today that is an AI that follows a recitation word by word and marks a slip.
+        It runs on your own device, and it can be wrong, so keep reciting to a teacher. It does not explain or interpret the Quran.
+      </p>
 
       <div className="prose-columns">
       <section>

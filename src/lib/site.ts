@@ -1,7 +1,7 @@
 export const SITE_NAME = "HolyQuran AI";
 
 export const SITE_DESCRIPTION =
-  "Read, search and listen to the Holy Quran with translations in 25 languages, word-by-word meanings, a 15-line mushaf and tools for learning it by heart.";
+  "Read, listen to and memorise the Holy Quran: translations in 25 languages, word-by-word meanings, a 15-line mushaf, and an AI that listens as you recite and marks your slips.";
 
 const host = process.env.NEXT_PUBLIC_SITE_URL || process.env.VERCEL_PROJECT_PRODUCTION_URL || "http://localhost:3000";
 

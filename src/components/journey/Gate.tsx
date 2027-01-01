@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import Logo from "@/components/site/Logo";
 import { HOME } from "@/lib/site";
 
 interface Props {
@@ -15,7 +16,7 @@ interface Props {
   onMotion: (full: boolean) => void;
 }
 
-/** The way in: the doors of the palace, and a button that opens them. */
+/** The way in: the name of the site, which fills with light while the film comes, and then the doors of the palace, and a button that opens them. */
 export default function Gate({ share, full, quiet, onOpen, onSkip, onMotion }: Props) {
   const ready = share >= 1;
   const [going, setGoing] = useState(false);
@@ -26,9 +27,15 @@ export default function Gate({ share, full, quiet, onOpen, onSkip, onMotion }: P
   };
   return (
     <div className="gate" data-ready={ready || undefined} data-going={going || undefined} style={{ "--share": share } as React.CSSProperties} onWheel={(e) => e.deltaY > 8 && open()}>
+      <div className="gate-wait" role="progressbar" aria-label="The film is being made ready" aria-valuenow={Math.round(Math.min(1, share) * 100)} aria-hidden={ready || undefined}>
+        <span className="gate-glow" />
+        <span className="gate-name"><Logo /><Logo /></span>
+        <span className="gate-line"><i /></span>
+        <span className="gate-said">Lighting the lamps</span>
+      </div>
       <div className="gate-in">
         <button type="button" className="gate-open" disabled={!ready} onClick={open}>
-          <span>{ready ? "Open the doors" : "Lighting the lamps"}</span>
+          <span>Open the doors</span>
           <i aria-hidden>
             <svg viewBox="0 0 24 24"><path d="M5 12h13M12.5 6.5 18 12l-5.5 5.5" /></svg>
           </i>

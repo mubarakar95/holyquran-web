@@ -16,6 +16,7 @@ import Bar from "./Bar";
 import End from "./End";
 import Front from "./Front";
 import Hifz from "./Hifz";
+import Listen from "./Listen";
 import { useMotion, useTracks } from "./motion";
 import Parts from "./Parts";
 import { useHeard } from "./sound";
@@ -25,6 +26,8 @@ import Words from "./Words";
 
 const ANSWERS: [string, string][] = [
   ["Does it cost anything?", "No. Every surah, translation and recitation here is free to use."],
+  ["What does the .si stand for?", "For us, superintelligence, put to one good use: helping you learn the Quran. Today that is an AI that follows your recitation word by word and marks a slip. It does not explain or interpret the Quran. For that, turn to people of knowledge."],
+  ["Is my voice sent anywhere?", "No. The AI runs in your own browser, and what it hears never leaves your device. It can be wrong, so keep reciting to a teacher as well."],
   ["Do I need an account?", "Not to read, listen, search or bookmark. You can sign in under Learn and Similar verses if you want your progress there kept on more than one device."],
   ["Whose translations are these?", `The English is by ${EDITIONS.en.by}. There are ${MANY} languages, and the name of each translator is under About and sources. A translation carries meanings of the Quran, not the Quran itself.`],
   ["What do you keep about me?", "Your bookmarks, settings and the place you reached stay in your own browser. They leave it only if you sign in to save your progress."],
@@ -34,6 +37,8 @@ const FOOT: [string, [string, string][]][] = [
   ["Learn", [["Words", "/learn"], ["Similar verses", "/mushtabihat"], ["Bookmarks", "/bookmarks"]]],
   ["Often read", [["Al-Kahf", surahHref(18)], ["Ya-Sin", surahHref(36)], ["Al-Mulk", surahHref(67)], ["Ar-Rahman", surahHref(55)]]],
 ];
+/** What is recited where the AI listens. */
+const LISTENED = ["96:1", "96:2"];
 /** That the film has been seen in this tab. page.tsx reads it before anything is drawn. */
 const SEEN = "film-seen";
 
@@ -123,6 +128,8 @@ export default function Landing({ words, easy, pair, pairs, cover, heard, said, 
 
           <Voices ayahs={heard} full={full} shown={seen} />
 
+          <Listen ayahs={LISTENED.map((key) => ({ key, arabic: heard[key].arabic }))} full={full} shown={seen} />
+
           <Words words={words} full={full} shown={seen} />
 
           <Twins pair={pair} pairs={pairs} full={full} shown={seen} />
@@ -142,7 +149,7 @@ export default function Landing({ words, easy, pair, pairs, cover, heard, said, 
               <footer className="landing-foot">
                 <div>
                   <Logo className="foot-name" />
-                  <p>The Quran in Arabic, with its meaning in {MANY} languages.</p>
+                  <p>The Quran in Arabic, with its meaning in {MANY} languages, and an AI that listens as you learn it by heart.</p>
                   <button type="button" onClick={again}>Watch the film again</button>
                   <button type="button" aria-pressed={full} onClick={() => setFull(!full)}>Motion is {full ? "on" : "off"}</button>
                   <Link href="/journey#city" prefetch={false}>See the city</Link>

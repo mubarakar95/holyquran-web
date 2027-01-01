@@ -13,7 +13,7 @@ import { COURT } from "./passages";
  * are never heard at once. Nature grows quiet while the Quran is recited.
  */
 
-export type Place = "palace" | "hall" | "school" | "court" | "terrace" | "arches" | "garden" | "lake";
+export type Place = "palace" | "hall" | "school" | "court" | "iwan" | "terrace" | "arches" | "garden" | "lake";
 
 interface Heard {
   /** Who recites here, of RECITERS. In the court it is the one that was chosen. */
@@ -39,6 +39,8 @@ export const PLACES: Record<Place, Heard> = {
   school: { by: 6, ayahs: [...run(112, 1, 4), ...run(113, 1, 5), ...run(114, 1, 6)], day: { room: 0.36, wind: 0.2, birds: 0.14 }, night: { room: 0.36, wind: 0.2, crickets: 0.22 }, echo: [2.6, 0.4, 0.22] },
   // Every voice in its turn, each with an ayah of its own.
   court: { by: null, ayahs: [], day: { lapping: 0.5, fountain: 0.3, birds: 0.3 }, night: { lapping: 0.55, fountain: 0.26, crickets: 0.22 }, echo: [1.8, 0.5, 0.17] },
+  // "Recite in the name of your Lord", where a recitation is listened to.
+  iwan: { by: 7, ayahs: ["96:1", "96:2"], day: { wind: 0.5, room: 0.24, birds: 0.14 }, night: { wind: 0.5, room: 0.24, crickets: 0.12 }, echo: [2.9, 0.44, 0.23] },
   // The words that are on the Earth.
   terrace: { by: 9, ayahs: ["94:5"], day: { wind: 0.55, birds: 0.42 }, night: { wind: 0.5, crickets: 0.3 }, echo: [0.9, 0.5, 0.1] },
   // The two that are nearly the same.
