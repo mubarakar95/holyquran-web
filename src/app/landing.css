@@ -1999,24 +1999,38 @@ html:not(.dark) .app-ground > .by-night {
   transform-origin: 100% 50%;
   transform: rotateY(calc((1 - var(--l-o)) * var(--k) * 180deg));
 }
-/* Its edge is one band of metal that goes round each half, drawn by App.tsx: a bright bevel at both sides, and brushed between. --d is how far it is turned from the light. */
+/* Its edge is one band of polished metal that goes round each half, drawn by App.tsx. Across it is what a rounded edge mirrors: the sky, a dark horizon, and the ground. --d and --w are how dark it is and how much it shines where a piece begins, and --d2 and --w2 where it ends. */
 .duo-metal,
 .duo-spine > i {
+  --lit:
+    linear-gradient(90deg, rgb(255 250 242 / var(--w)), rgb(255 250 242 / var(--w2))),
+    linear-gradient(90deg, rgb(30 13 22 / calc(var(--d) + var(--dimmed, 0))), rgb(30 13 22 / calc(var(--d2) + var(--dimmed, 0))));
   position: absolute;
-  background: linear-gradient(rgb(36 16 26 / calc(var(--d) + var(--dimmed, 0))) 0 0), linear-gradient(#41342d, #fff5e6 8%, #e9d8c2 15%, #8f7b69 22%, #a8937e 38%, #c9b59f 52%, #9c8773 68%, #857160 79%, #e6d4be 86%, #fff1de 93%, #372b25);
+  background: var(--lit), linear-gradient(#1b1311, #6f6056 3%, #fffaf3 8%, #eadccb 15%, #b8a695 27%, #77675b 40%, #594b42 47%, #8e7c6e 54%, #cebdab 66%, #e9dbca 76%, #a39181 86%, #fff4e6 92%, #75665b 97%, #1b1311);
   backface-visibility: visible;
 }
 html.dark .devices {
   --dimmed: 0.16;
 }
-/* The seams of its aerials, as there are on the edge of any phone. */
-.duo-long::after {
+/* A gleam that runs along it as it is opened, and the seams of its aerials, which are of nearly the same colour as the metal. */
+.duo-long {
+  overflow: hidden;
+}
+.duo-long::before {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, #0000 7%, #e7d9c8 7% 8%, #0000 8% 92%, #e7d9c8 92% 93%, #0000 93%);
+  background: linear-gradient(90deg, #fff0 20%, #fffaf0a6 46%, #fffaf0d9 50%, #fffaf08c 55%, #fff0 82%);
+  translate: calc((var(--l-o) * 1.5 - 0.6) * 100%) 0;
 }
-/* The spine follows the half that opens, half as far. */
+.duo-long::after {
+  content: "";
+  position: absolute;
+  inset: 4% 0;
+  background: linear-gradient(90deg, #0000 8%, #5d4f46 8% 8.12%, #c9b9a8 8.12% 8.88%, #5d4f46 8.88% 9%, #0000 9% 91%, #5d4f46 91% 91.12%, #c9b9a8 91.12% 91.88%, #5d4f46 91.88% 92%, #0000 92%);
+  opacity: 0.75;
+}
+/* The spine follows the half that opens, half as far. Once that is open it lies a little behind the glass: as far off as that, its edges would be seen through it as lines. */
 .duo-spine {
   position: absolute;
   top: calc(var(--u) * 0.35);
@@ -2024,12 +2038,12 @@ html.dark .devices {
   left: 50%;
   width: 0;
   transform-style: preserve-3d;
-  transform: rotateY(calc(90deg * (1 - var(--l-o)) * var(--k) - 90deg));
+  transform: translateZ(calc(var(--u) * var(--l-o) * -0.5)) rotateY(calc(90deg * (1 - var(--l-o)) * var(--k) - 90deg));
 }
 .duo-spine > i {
   top: 0;
   bottom: 0;
-  background: linear-gradient(rgb(36 16 26 / calc(var(--d) + var(--dimmed, 0))) 0 0), linear-gradient(#41342d, #fff5e6 0.5%, #c2ad97 1.4% 98.6%, #fff1de 99.5%, #372b25);
+  background: var(--lit), linear-gradient(#1b1311, #fff8ee 0.4%, #cdbba8 1.3%, #bba996 30%, #d8c8b6 52%, #b5a390 75%, #cdbba8 98.7%, #fff4e6 99.6%, #1b1311);
 }
 /* Light comes in as it opens. It is the picture itself that is dark, and not something over it, which would be seen round its corners. */
 .duo-in {
@@ -2038,7 +2052,7 @@ html.dark .devices {
 /* Its outer screen: metal, a black rim, and the glass. */
 .duo-out {
   border-radius: calc(var(--u) * 0.5) calc(var(--u) * 6.1) calc(var(--u) * 6.1) calc(var(--u) * 0.5);
-  background: linear-gradient(115deg, #fdf6ec, #b5a492 24%, #efe3d3 46%, #a89785 72%, #e9dccb);
+  background: conic-gradient(from 20deg, #fffaf2, #cbb9a7 9%, #8a796b 20%, #d9c9b7 29%, #fff6ea 35%, #a69484 43%, #75665a 55%, #c8b7a5 66%, #fffaf2 73%, #b9a796 81%, #93826f 91%, #fffaf2);
   transform: rotateY(180deg) translateZ(calc(var(--u) * 1.75));
 }
 html.dark .duo-out {
@@ -2092,9 +2106,14 @@ html.dark .duo-out {
   top: 0;
   bottom: 0;
 }
+/* It goes a little under the other one, so that the two are one glass, with no seam where they meet. */
+.duo-right > .duo-in {
+  left: calc(var(--u) * -0.12 * var(--l-o));
+  transform: translateZ(calc(var(--u) * -0.02));
+}
 .duo-right > .duo-in > span {
   right: 0;
-  width: 200%;
+  width: calc(var(--u) * 68);
 }
 .duo-left > .duo-in > span {
   left: 0;
@@ -2872,9 +2891,10 @@ body:has(.site-player) .landing-foot {
   }
   .device-duo {
     --rise: 140;
-    top: calc(var(--u) * 44);
-    left: calc(var(--u) * 20);
-    width: calc(var(--u) * 76);
+    top: calc(var(--u) * 46.9);
+    left: calc(var(--u) * 24);
+    /* Its metal is measured for the width that it has, so it is made larger as a whole. */
+    scale: 1.118;
   }
   .app-tag {
     display: none;

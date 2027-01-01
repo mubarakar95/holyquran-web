@@ -23,6 +23,8 @@ interface Heard {
   ayahs: string[];
   /** Whether it is heard once, and then rests until the page comes back. */
   once?: true;
+  /** Whether its ayahs run on from one into the next, as they were recited. */
+  flows?: true;
   /** How loud each sound is by day and by night. */
   day: Partial<Record<Kind, number>>;
   night: Partial<Record<Kind, number>>;
@@ -42,7 +44,7 @@ export const PLACES: Record<Place, Heard> = {
   // "Recite in the name of your Lord", where a recitation is listened to.
   iwan: { by: 7, ayahs: ["96:1", "96:2"], day: { wind: 0.5, room: 0.24, birds: 0.14 }, night: { wind: 0.5, room: 0.24, crickets: 0.12 }, echo: [2.9, 0.44, 0.23] },
   // The words that are on the Earth.
-  terrace: { by: 9, ayahs: TERRACE, day: { wind: 0.55, birds: 0.42 }, night: { wind: 0.5, crickets: 0.3 }, echo: [0.9, 0.5, 0.1] },
+  terrace: { by: 9, ayahs: TERRACE, flows: true, day: { wind: 0.55, birds: 0.42 }, night: { wind: 0.5, crickets: 0.3 }, echo: [0.9, 0.5, 0.1] },
   // The two that are nearly the same.
   arches: { by: 8, ayahs: ["12:22", "28:14"], day: { room: 0.4, fountain: 0.22, birds: 0.12 }, night: { room: 0.4, fountain: 0.2, crickets: 0.12 }, echo: [2.8, 0.42, 0.22] },
   // "Recite the Quran in a measured way", wherever one is, and on to "this is a reminder".
@@ -88,6 +90,8 @@ export const wish = {
 const [VOICE, NATURE, UNDER] = [0.85, 0.5, 0.36];
 /** The breath between two ayahs, and between two times that a passage is heard, in seconds. */
 const [BREATH, REST] = [0.45, 1.4];
+/** Where ayahs run on: how long before the end of one the next is set to begin, by how much they are laid over each other, and the breath before another surah. */
+const [AHEAD, OVER, TURN] = [0.6, 0.03, 0.35];
 /** How long one has to stay in a place before its voice begins. One who only passes hears nothing of it. */
 const STAYS = 0.3;
 /** How many windows a second is a hurry. */
@@ -128,6 +132,8 @@ interface Channel {
   source: AudioBufferSourceNode | null;
   /** Lets it begin and end without a click. */
   edge: GainNode | null;
+  /** What is set to follow it without a pause, and when. */
+  then: { source: AudioBufferSourceNode; edge: GainNode; begun: number; at: number } | null;
   /** Which ayah it is at, when that began, and how long it is, by the clock of the sound. */
   at: number;
   begun: number;
@@ -235,7 +241,7 @@ function channel(of: Place): Channel {
   gain.connect(all);
   gain.connect(ear);
   gain.connect(wet).connect(room).connect(all);
-  const made: Channel = { gain, source: null, edge: null, at: 0, begun: 0, long: 0, after: 0, since: 0, waits: false, share: 0 };
+  const made: Channel = { gain, source: null, edge: null, then: null, at: 0, begun: 0, long: 0, after: 0, since: 0, waits: false, share: 0 };
   voices.set(of, made);
   return made;
 }
@@ -258,12 +264,43 @@ function bring(url: string) {
 
 /** Lets a voice go. */
 function still(of: Channel, over = 0.25) {
-  const { source, edge } = of;
-  of.source = of.edge = null;
+  const { source, edge, then } = of;
+  of.source = of.edge = of.then = null;
+  if (then) {
+    then.source.onended = null;
+    then.edge.gain.cancelScheduledValues(0);
+    to(then.edge.gain, 0, over);
+    then.source.stop(engine!.ctx.currentTime + over * 1.6);
+  }
   if (!source || !edge) return;
   source.onended = null;
   to(edge.gain, 0, over);
   source.stop(engine!.ctx.currentTime + over * 1.6);
+}
+
+/** What comes when an ayah has been heard. */
+function ends(of: Place, c: Channel) {
+  const mine = engine!;
+  const { ctx } = mine;
+  const ayahs = ayahsOf(of);
+  const [source, url] = [c.source!, urlOf(of, c.at)];
+  source.onended = () => {
+    if (c.source !== source) return;
+    // Another is set to follow it, and only waits for its breath.
+    if (c.then) return;
+    c.source = c.edge = null;
+    // What has been heard of a long passage is let go of: kept whole, it would be many megabytes.
+    if (ayahs.length > 8) mine.ayahs.delete(url);
+    c.at = (c.at + 1) % ayahs.length;
+    const whole = c.at === 0;
+    c.after = !whole ? ctx.currentTime + BREATH : PLACES[of].once ? Infinity : ctx.currentTime + REST;
+    // In the court the next voice begins with its own.
+    if (whole && of === "court") {
+      c.after = ctx.currentTime + 1.6;
+      tell({ voice: next(now.voice) });
+    }
+    mix();
+  };
 }
 
 async function recite(of: Place) {
@@ -283,21 +320,7 @@ async function recite(of: Place) {
     edge.gain.setTargetAtTime(1, ctx.currentTime, 0.03);
     source.connect(edge).connect(c.gain);
     Object.assign(c, { source, edge, begun: ctx.currentTime, long: buffer.duration });
-    source.onended = () => {
-      if (c.source !== source) return;
-      c.source = c.edge = null;
-      // What has been heard of a long passage is let go of: kept whole, it would be many megabytes.
-      if (ayahs.length > 8) mine.ayahs.delete(url);
-      c.at = (c.at + 1) % ayahs.length;
-      const whole = c.at === 0;
-      c.after = !whole ? ctx.currentTime + BREATH : PLACES[of].once ? Infinity : ctx.currentTime + REST;
-      // In the court the next voice begins with its own.
-      if (whole && of === "court") {
-        c.after = ctx.currentTime + 1.6;
-        tell({ voice: next(now.voice) });
-      }
-      mix();
-    };
+    ends(of, c);
     source.start();
     tell({ failed: false });
     if (i + 1 < ayahs.length) void bring(urlOf(of, i + 1)).catch(() => {});
@@ -314,6 +337,45 @@ async function recite(of: Place) {
   } finally {
     c.waits = false;
   }
+}
+
+/** Sets the next ayah to begin in the very moment that this one ends. They were cut out of one recitation, so together they are that again. */
+async function follow(of: Place, c: Channel) {
+  const mine = engine!;
+  const { ctx } = mine;
+  const { source, at } = c;
+  const ayahs = ayahsOf(of);
+  const next = (at + 1) % ayahs.length;
+  let buffer: AudioBuffer;
+  try {
+    buffer = await bring(urlOf(of, next));
+  } catch {
+    return;
+  }
+  if (engine !== mine || c.source !== source || c.then || !now.on || now.held) return;
+  const same = ayahs[next].split(":")[0] === ayahs[at].split(":")[0] || next === 0;
+  const begun = c.begun + c.long + (same ? -OVER : TURN);
+  // It came too late for that, and begins as any other does.
+  if (begun < ctx.currentTime + 0.02) return;
+  const [after, edge] = [ctx.createBufferSource(), ctx.createGain()];
+  after.buffer = buffer;
+  edge.gain.value = 0;
+  edge.gain.setValueAtTime(0, begun);
+  edge.gain.linearRampToValueAtTime(1, begun + OVER);
+  after.connect(edge).connect(c.gain);
+  after.start(begun);
+  c.then = { source: after, edge, begun, at: next };
+}
+/** The one that was set to follow is the one that is heard now. */
+function pass(of: Place, c: Channel) {
+  const { ctx, ayahs } = engine!;
+  const { then, source } = c;
+  if (!then || ctx.currentTime < then.begun) return;
+  if (source) source.onended = null;
+  if (ayahsOf(of).length > 8) ayahs.delete(urlOf(of, c.at));
+  Object.assign(c, then, { then: null, long: then.source.buffer!.duration });
+  ends(of, c);
+  void bring(urlOf(of, (c.at + 1) % ayahsOf(of).length)).catch(() => {});
 }
 
 /** Sets everything by where the page stands. */
@@ -338,6 +400,8 @@ function mix() {
       c.after = 0;
       return;
     }
+    if (c.then) pass(of, c);
+    else if (c.source && PLACES[of].flows && c.begun + c.long - t < AHEAD) void follow(of, c);
     if (c.source) voice = Math.max(voice, share);
     else if (share > 0.2 && !now.held && !c.waits && t >= c.after && t - c.since > STAYS && performance.now() > hurry) void recite(of);
   });

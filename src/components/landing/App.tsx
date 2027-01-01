@@ -17,7 +17,7 @@ const SCREENS: { of: string; icon: QalamName; name: string }[] = [
   { of: "front-words", icon: "headphones", name: `${RECITERS.length} reciters` },
 ];
 /** What the one that opens shows, as wide as a mushaf is. */
-const WIDE = ["open-pages", "open-surah"];
+const WIDE = ["glass-pages", "glass-surah"];
 /** And what goes with it. */
 const MORE: [QalamName, string][] = [["globe", `${MANY} languages`], ["download", "Recitations kept offline"]];
 const STAYS = 4200;
@@ -26,22 +26,27 @@ const EDGE = 7;
 /** Half of the one that opens, in steps of --u: how wide and high it is, how round its corners are, and how thick. */
 const [HALF, TALL, ROUND, THICK] = [34, 48.99, 6.1, 1.75];
 /** Of how many flat pieces a corner is made, and the spine. */
-const [CORNER, SPINE] = [7, 9];
+const [CORNER, SPINE] = [9, 11];
 const px = (n: number) => `calc(var(--u) * ${n.toFixed(3)})`;
-/** A strip of metal from one point of the outline to the next, as broad as the half is thick. `a` is the way it goes: what faces up is bright, and what faces down is dark. */
-const strip = ([x, y]: number[], [x2, y2]: number[], key: number, side: 1 | -1) => {
-  const [long, a] = [Math.hypot(x2 - x, y2 - y) + 0.08, Math.atan2(y2 - y, x2 - x)];
-  const shade = 0.22 - 0.2 * Math.cos(a) * side + 0.1 * Math.abs(Math.sin(a));
-  return <i key={key} className={`duo-metal${long > 20 ? " duo-long" : ""}`} style={{ width: px(long), height: px(THICK), left: px((x + x2 - long) / 2), top: px((y + y2 - THICK) / 2), "--d": Math.max(0, shade).toFixed(3), transform: `translateZ(${px(-THICK / 2)}) rotateZ(${a.toFixed(4)}rad) rotateX(90deg)` } as CSSProperties} />;
-};
-/** Round the three free sides of a half, from the hinge and back to it. `side` is 1 for the right one, whose hinge is at its left, and -1 for the left one. */
+const peak = (a: number, to: number, wide: number) => Math.exp(-(((a - to) / wide) ** 2));
+/** How dark polished metal is that goes this way, and how much it shines. Going right it lies on top, and faces the light. */
+const dark = (a: number) => 0.2 - 0.19 * Math.cos(a) + 0.12 * Math.sin(a) ** 2;
+const shine = (a: number) => 0.62 * peak(a, 0.62, 0.3) + 0.4 * peak(a, 2.45, 0.26);
+/** The light on a piece, which runs over into that of the next, so that none of them is seen by itself. */
+const lit = (a: number, b: number, d = dark, w = shine) => Object.fromEntries([["--d", d(a)], ["--d2", d(b)], ["--w", w(a)], ["--w2", w(b)]].map(([k, v]) => [k, (v as number).toFixed(3)]));
+/** Round the three free sides of a half, from the hinge and back to it: strips of metal, as broad as the half is thick. `side` is 1 for the right one, whose hinge is at its left, and -1 for the left one. */
 const rim = (side: 1 | -1) => {
+  // Each point, and which way the outline goes there.
   const corner = (cy: number, from: number) => Array.from({ length: CORNER + 1 }, (_, i) => {
     const a = from + (i / CORNER) * (Math.PI / 2);
-    return [HALF - ROUND + Math.cos(a) * ROUND, cy + Math.sin(a) * ROUND];
+    return [HALF - ROUND + Math.cos(a) * ROUND, cy + Math.sin(a) * ROUND, a + Math.PI / 2];
   });
-  const way = [[0, 0], ...corner(ROUND, -Math.PI / 2), ...corner(TALL - ROUND, 0), [0, TALL]].map(([x, y]) => (side > 0 ? [x, y] : [HALF - x, y]));
-  return way.slice(1).map((to, i) => strip(way[i], to, i, side));
+  const way = [[0, 0, 0], ...corner(ROUND, -Math.PI / 2), ...corner(TALL - ROUND, 0), [0, TALL, Math.PI]].map(([x, y, a]) => [side > 0 ? x : HALF - x, y, a]);
+  return way.slice(1).map(([x2, y2, b], i) => {
+    const [x, y, a] = way[i];
+    const long = Math.hypot(x2 - x, y2 - y) + 0.08;
+    return <i key={i} className={`duo-metal${long > 20 ? " duo-long" : ""}`} style={{ width: px(long), height: px(THICK), left: px((x + x2 - long) / 2), top: px((y + y2 - THICK) / 2), ...lit(a, b), transform: `translateZ(${px(-THICK / 2)}) rotateZ(${Math.atan2(y2 - y, x2 - x).toFixed(4)}rad) rotateX(90deg)` } as CSSProperties} />;
+  });
 };
 /** The spine: a half round that goes over from one side to the other while it is shut, and lies behind while it is open. */
 const spine = Array.from({ length: SPINE }, (_, i) => {
@@ -49,7 +54,7 @@ const spine = Array.from({ length: SPINE }, (_, i) => {
   const at = (q: number) => [-Math.cos(q) * 0.95, Math.sin(q) * THICK];
   const [[x, z], [x2, z2]] = [at(a), at(b)];
   const long = Math.hypot(x2 - x, z2 - z) + 0.14;
-  return <i key={i} style={{ width: px(long), left: px(-long / 2), "--d": (0.66 * Math.min(1, Math.abs((a + b) / 2 - 0.35) / 1.5) ** 1.3).toFixed(3), transform: `translate3d(${px((x + x2) / 2)}, 0, ${px((z + z2) / 2)}) rotateY(${(-Math.atan2(z2 - z, x2 - x)).toFixed(4)}rad)` } as CSSProperties} />;
+  return <i key={i} style={{ width: px(long), left: px(-long / 2), ...lit(a, b, (q) => 0.12 + 0.62 * Math.min(1, Math.abs(q - 0.5) / 1.7) ** 1.2, (q) => 0.6 * peak(q, 0.55, 0.22) + 0.28 * peak(q, -0.75, 0.2)), transform: `translate3d(${px((x + x2) / 2)}, 0, ${px((z + z2) / 2)}) rotateY(${(-Math.atan2(z2 - z, x2 - x)).toFixed(4)}rad)` } as CSSProperties} />;
 });
 const SIZES = { out: "(min-width: 1024px) 23vw, 46vw", front: "(min-width: 1024px) 20vw, 42vw", duo: "(min-width: 1024px) 46vw, 92vw" };
 
