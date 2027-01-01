@@ -1958,7 +1958,7 @@ html:not(.dark) .app-ground > .by-night {
   top: calc(var(--u) * 20);
   left: calc(var(--u) * 29);
   width: calc(var(--u) * 68);
-  aspect-ratio: 1621 / 1188;
+  aspect-ratio: 1610 / 1160;
   /* While it is shut only its right half is there, which comes to the middle then. It is turned a little, so that how thick it is can be seen. */
   transform: translate3d(calc((1 - var(--l-o)) * var(--k) * var(--u) * -13), calc(var(--k) * var(--u) * ((1 - var(--l-b)) * var(--rise, 88) - var(--l-p, 0) * 1.5)), 0) rotateX(calc((1 - var(--l-b)) * var(--k) * 14deg)) rotateY(calc((1 - var(--l-o)) * var(--k) * 26deg));
 }
@@ -1991,82 +1991,72 @@ html:not(.dark) .app-ground > .by-night {
 }
 .duo-right {
   right: 0;
-  left: 49.5%;
+  left: 50%;
 }
 .duo-left {
-  right: 50.5%;
+  right: 50%;
   left: 0;
   transform-origin: 100% 50%;
   transform: rotateY(calc((1 - var(--l-o)) * var(--k) * 180deg));
 }
-.duo-half > .device-edge {
-  inset: 2% 1.4% 3.6% 0;
-  border-radius: 0 13% 13% 0 / 0 9% 9% 0;
-  background: linear-gradient(100deg, #f1e4d3, #a08c79 30%, #e2d1bd 60%, #7d6b5c);
-  transform: translateZ(calc(var(--u) * (var(--i) * -1.7 - 0.1)));
-}
-.duo-left > .device-edge {
-  inset: 2% 0 3.6% 1.4%;
-  border-radius: 13% 0 0 13% / 9% 0 0 9%;
-}
-/* Its sides are walls of metal and not only sheets, so that it is as solid from the side as it is from the front. */
-.duo-wall,
-.duo-hinge {
+/* Its edge is one band of metal that goes round each half, drawn by App.tsx: a bright bevel at both sides, and brushed between. --d is how far it is turned from the light. */
+.duo-metal,
+.duo-spine > i {
   position: absolute;
-  top: 9%;
-  bottom: 10.6%;
-  width: calc(var(--u) * 1.8);
-  background: linear-gradient(90deg, #6f5e52, #f3e6d6 22%, #b9a592 50%, #e9dac7 78%, #6f5e52);
+  background: linear-gradient(rgb(36 16 26 / calc(var(--d) + var(--dimmed, 0))) 0 0), linear-gradient(#41342d, #fff5e6 8%, #e9d8c2 15%, #8f7b69 22%, #a8937e 38%, #c9b59f 52%, #9c8773 68%, #857160 79%, #e6d4be 86%, #fff1de 93%, #372b25);
+  backface-visibility: visible;
 }
-.duo-right > .duo-wall {
-  right: calc(1.4% - var(--u) * 0.9);
-  transform: translateZ(calc(var(--u) * -1)) rotateY(90deg);
+html.dark .devices {
+  --dimmed: 0.16;
 }
-.duo-left > .duo-wall {
-  left: calc(1.4% - var(--u) * 0.9);
-  transform: translateZ(calc(var(--u) * -1)) rotateY(90deg);
-}
-/* The spine, which is there as long as it is not flat. */
-.duo-hinge {
-  top: 2%;
-  bottom: 3.6%;
-  left: calc(49.8% - var(--u) * 1.9);
-  width: calc(var(--u) * 3.8);
-  border-radius: calc(var(--u) * 1);
-  transform: rotateY(90deg) scaleX(calc(clamp(0, 1 - var(--l-o) * 1.5, 1) * var(--k)));
-}
-/* Light comes in as it opens. */
-.duo-in::after {
+/* The seams of its aerials, as there are on the edge of any phone. */
+.duo-long::after {
   content: "";
   position: absolute;
-  inset: 1.5% 1.5% 1.5% 0;
-  border-radius: 0 12% 12% 0 / 0 8% 8% 0;
-  background: #14050fcc;
-  opacity: calc((1 - var(--l-o)) * var(--k));
+  inset: 0;
+  background: linear-gradient(90deg, #0000 7%, #e7d9c8 7% 8%, #0000 8% 92%, #e7d9c8 92% 93%, #0000 93%);
 }
-.duo-left > .duo-in::after {
-  inset: 1.5% 0 1.5% 1.5%;
-  border-radius: 12% 0 0 12% / 8% 0 0 8%;
+/* The spine follows the half that opens, half as far. */
+.duo-spine {
+  position: absolute;
+  top: calc(var(--u) * 0.35);
+  bottom: calc(var(--u) * 0.35);
+  left: 50%;
+  width: 0;
+  transform-style: preserve-3d;
+  transform: rotateY(calc(90deg * (1 - var(--l-o)) * var(--k) - 90deg));
+}
+.duo-spine > i {
+  top: 0;
+  bottom: 0;
+  background: linear-gradient(rgb(36 16 26 / calc(var(--d) + var(--dimmed, 0))) 0 0), linear-gradient(#41342d, #fff5e6 0.5%, #c2ad97 1.4% 98.6%, #fff1de 99.5%, #372b25);
+}
+/* Light comes in as it opens. It is the picture itself that is dark, and not something over it, which would be seen round its corners. */
+.duo-in {
+  filter: brightness(calc(1 - (1 - var(--l-o)) * var(--k) * 0.72));
 }
 /* Its outer screen: metal, a black rim, and the glass. */
 .duo-out {
-  inset: 1.6% 0 3.2% 1%;
-  border-radius: 4% 13% 13% 4% / 3% 9% 9% 3%;
-  background: linear-gradient(100deg, #f6eadb, #a08c79 30%, #efe0ce 62%, #85735f);
-  transform: rotateY(180deg) translateZ(calc(var(--u) * 1.95));
+  border-radius: calc(var(--u) * 0.5) calc(var(--u) * 6.1) calc(var(--u) * 6.1) calc(var(--u) * 0.5);
+  background: linear-gradient(115deg, #fdf6ec, #b5a492 24%, #efe3d3 46%, #a89785 72%, #e9dccb);
+  transform: rotateY(180deg) translateZ(calc(var(--u) * 1.75));
+}
+html.dark .duo-out {
+  filter: brightness(0.84);
 }
 .duo-out::before {
   content: "";
   position: absolute;
-  inset: 0.9% 1.3%;
-  border-radius: 4% 12% 12% 4% / 3% 8.4% 8.4% 3%;
+  inset: calc(var(--u) * 0.42);
+  border-radius: calc(var(--u) * 0.9) calc(var(--u) * 5.7) calc(var(--u) * 5.7) calc(var(--u) * 0.9);
   background: #0b070a;
+  box-shadow: 0 0 0 calc(var(--u) * 0.07) #4d4038;
 }
 .duo-glass {
   position: absolute;
-  inset: 2.4% 3.6%;
+  inset: calc(var(--u) * 1.5);
   overflow: hidden;
-  border-radius: 3% 10% 10% 3% / 2.2% 7% 7% 2.2%;
+  border-radius: calc(var(--u) * 1.4) calc(var(--u) * 4.7) calc(var(--u) * 4.7) calc(var(--u) * 1.4);
 }
 .duo-glass > img {
   object-fit: cover;
@@ -2104,20 +2094,26 @@ html:not(.dark) .app-ground > .by-night {
 }
 .duo-right > .duo-in > span {
   right: 0;
-  width: 198.02%;
+  width: 200%;
 }
 .duo-left > .duo-in > span {
   left: 0;
-  width: 202.02%;
+  width: 200%;
 }
 .device-screen {
   position: absolute;
   inset: 0;
   opacity: 0;
-  transition: opacity 0.8s;
+  /* The one before stays until the next has come over it, or the garden would be seen through the glass. */
+  transition: opacity 0s 0.8s;
 }
 .device-screen[data-on] {
+  z-index: 1;
   opacity: 1;
+  transition: opacity 0.8s;
+}
+.device-shell {
+  z-index: 2;
 }
 html.dark .device-shell {
   filter: brightness(0.82);

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Landing from "@/components/landing/Landing";
-import { COURT } from "@/components/landing/passages";
+import { COURT, TERRACE } from "@/components/landing/passages";
 import { arabicOf, getAyahs, getWords, PAIRS } from "@/lib/quran";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 import { SURAHS } from "@/lib/surahs";
@@ -11,8 +11,13 @@ import "./landing.css";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
-/** With hardship goes ease. */
-const WORDS = [94, 5] as const;
+/** Each word of an ayah, with its meaning in Malayalam. Where several words have one meaning together, each of them has it. */
+const wordsOf = (key: string) => {
+  const [surah, number] = key.split(":").map(Number);
+  const said = arabicOf(surah, number).split(/\s+/).filter(Boolean);
+  const ml = (getWords(surah, number) ?? []).flatMap((w) => w.arabic.split(" ").map(() => w.ml ?? ""));
+  return { key, words: said.map((arabic, i) => ({ arabic, ml: ml[i] ?? "" })) };
+};
 /** Said of Yusuf, and with one word more of Musa. */
 const PAIR = [[12, 22], [28, 14]] as const;
 
@@ -34,7 +39,7 @@ export default async function FirstPage() {
     const { arabic, en } = await one(surah, ayah);
     return [key, { arabic, en }] as const;
   })));
-  const words = getWords(...WORDS) ?? [];
+  const terrace = TERRACE.map(wordsOf);
   const texts = PAIR.map(([surah, number]) => arabicOf(surah, number).split(" "));
   const pair = PAIR.map(([surah, number], i) => {
     const others = new Set(texts[1 - i].map(bare));
@@ -57,7 +62,7 @@ export default async function FirstPage() {
       <script dangerouslySetInnerHTML={{ __html: FILM_SCRIPT }} />
       <noscript><style>{".film-over{display:none}"}</style></noscript>
       <Landing
-        words={words}
+        terrace={terrace}
         easy={easy}
         pair={pair}
         pairs={PAIRS}

@@ -31,6 +31,8 @@ const [BAND, BROAD, UNDER, LEANS] = [2.86, 1.14, 1.0, 0.2];
 const ARC = 140;
 /** The picture of what is on them: a column for each word, and a row for each language. */
 const [CELL_W, CELL_H] = [540, 192];
+/** As many words as an ayah may have here. */
+const MOST = 5;
 
 const FAR = `varying vec2 v; uniform sampler2D map; uniform float time, night;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -71,17 +73,17 @@ void main() {
 const LAND = `uniform vec3 low, high; varying float gleam; void main() { gl_FragColor = vec4(mix(low, high, gleam * 0.45), 0.62); }`;
 /** A pane, with one word that goes over into the next. */
 const PANE_V = `varying vec2 v; varying float to; void main() { v = uv; vec4 p = modelViewMatrix * vec4(position, 1.0); to = dot(normalize(normalMatrix * vec3(0.0, 0.0, 1.0)), normalize(-p.xyz)); gl_Position = projectionMatrix * p; }`;
-const PANE = `varying vec2 v; varying float to; uniform sampler2D map; uniform vec3 step_; uniform float on, voice;
+const PANE = `varying vec2 v; varying float to; uniform sampler2D map; uniform vec3 step_; uniform float on, voice, seen;
 void main() {
-  vec4 was = texture2D(map, v + vec2(step_.x * 0.25, 0.0)), now = texture2D(map, v + vec2(step_.y * 0.25, 0.0));
+  vec4 was = texture2D(map, v + vec2(step_.x / ${MOST}.0, 0.0)), now = texture2D(map, v + vec2(step_.y / ${MOST}.0, 0.0));
   vec4 c = mix(was, now, step_.z);
   float a = c.a * smoothstep(0.02, 0.42, to) * on;
-  gl_FragColor = vec4(c.rgb / max(c.a, 0.001) * (1.0 + voice * 0.06), a);
+  gl_FragColor = vec4(c.rgb / max(c.a, 0.001) * (1.0 + voice * 0.06), a * seen);
 }`;
 
 const BAND_V = `varying vec2 v; varying vec3 n, e; void main() { v = uv; vec4 p = modelViewMatrix * vec4(position, 1.0); n = normalize(normalMatrix * normal); e = normalize(-p.xyz); gl_Position = projectionMatrix * p; }`;
 /** Enamel with gold in it. The light in it goes from word to word. */
-const ENAMEL = `varying vec2 v; varying vec3 n, e; uniform sampler2D map, tiles; uniform vec3 deep, high, gold; uniform float at, wide, on, voice, time;
+const ENAMEL = `varying vec2 v; varying vec3 n, e; uniform sampler2D map, tiles; uniform vec3 deep, high, gold; uniform float at, wide, on, voice, time, seen;
 void main() {
   float face = dot(normalize(n), normalize(e));
   bool inner = !gl_FrontFacing;
@@ -91,12 +93,12 @@ void main() {
   vec3 c = mix(deep, high, smoothstep(0.0, 1.0, y) * 0.8 + 0.1);
   c = mix(c, gold, texture2D(tiles, vec2(v.x * 40.0, y * 2.0)).r * 0.2);
   float off = abs(turn - at) / wide;
-  float lit = (1.0 - smoothstep(0.62, 1.0, off)) * on;
+  float lit = (1.0 - smoothstep(0.62, 1.0, off)) * on * seen;
   float halo = exp(-off * off * 1.1) * on;
   vec3 fire = mix(vec3(0.64, 0.13, 0.3), vec3(0.98, 0.5, 0.24), smoothstep(-0.1, 1.1, y + (turn - at) / wide * -0.3));
   c = mix(c, fire, lit * 0.94) + fire * halo * (0.22 + voice * 0.35);
   vec4 text = texture2D(map, vec2(turn / ${ARC}.0 + 0.5, y));
-  if (abs(turn) < ${ARC}.0 * 0.5) c = mix(c, mix(text.rgb, vec3(1.0, 0.97, 0.9), lit), text.a);
+  if (abs(turn) < ${ARC}.0 * 0.5) c = mix(c, mix(text.rgb, vec3(1.0, 0.97, 0.9), lit), text.a * seen);
   float edge = min(y, 1.0 - y);
   float line = smoothstep(0.012, 0.0, abs(edge - 0.045)) + smoothstep(0.006, 0.0, abs(edge - 0.068)) * 0.7;
   c = mix(c, gold, clamp(line, 0.0, 1.0) * 0.9);
@@ -108,27 +110,27 @@ void main() {
 }`;
 
 export interface GlobeCast {
-  /** The words of the ayah, what each means in English, its lettering, and the lettering of the page. */
-  ayah: { says: string; means: string }[];
+  /** The ayahs, one after another: their words, what each means in English, and what each means in every one of the languages. */
+  ayahs: { words: { says: string; means: string }[]; tongues: string[][] }[];
+  /** The lettering of the ayahs, and of the page. */
   family: string;
   face: string;
-
-  /** Each language: its name, what each word of the ayah means in it, which way it is written, and its lettering. */
-  tongues: { name: string; says: string[]; rtl: boolean; font: string }[];
+  /** Each language: its name, which way it is written, and its lettering. */
+  tongues: { name: string; rtl: boolean; font: string }[];
   /** How loud the voice is, from 0 to 1. */
   loud: () => number;
 }
 
 /** What is on every pane. Each word is as wide as it is, on glass that is as wide as the word. One language is drawn at a time, so the page goes on between them. */
-const written = async (tongues: GlobeCast["tongues"]) => {
+const written = async ({ tongues, ayahs }: GlobeCast, nth: number) => {
   let pen!: CanvasRenderingContext2D;
-  const map = drawn(CELL_W * 4, CELL_H * tongues.length, (p) => void (pen = p));
+  const map = drawn(CELL_W * MOST, CELL_H * tongues.length, (p) => void (pen = p));
   {
     pen.textAlign = "center";
     pen.textBaseline = "middle";
-    for (const [row, { name, says, rtl, font }] of tongues.entries()) {
+    for (const [row, { name, rtl, font }] of tongues.entries()) {
       await new Promise((r) => setTimeout(r, 12));
-      says.forEach((text, col) => {
+      ayahs[nth].tongues[row].forEach((text, col) => {
       const [x, y] = [(col + 0.5) * CELL_W, (row + 0.5) * CELL_H];
       // It is measured once, as large as it may be, and is made smaller by as much as it is too wide.
       pen.font = `650 66px ${font}`;
@@ -187,7 +189,8 @@ const written = async (tongues: GlobeCast["tongues"]) => {
 /** The middle of a word on the band, in degrees from the front. The first is on the right, and after the last comes the number of the ayah. */
 const middle = (i: number, many: number) => ARC * (0.5 - (i + 0.5) / (many + 0.5));
 /** The ayah in gold, as it goes round the band. */
-const banner = ({ ayah, family, face }: GlobeCast) => {
+const banner = ({ ayahs, family, face }: GlobeCast, nth: number) => {
+  const ayah = ayahs[nth].words;
   const [w, h] = [2560, Math.round((2560 * BROAD) / (BAND * ARC * (Math.PI / 180)))];
   const map = drawn(w, h, (pen) => {
     pen.textAlign = "center";
@@ -230,7 +233,7 @@ export async function globe(canvas: HTMLCanvasElement, cast: GlobeCast) {
     picture("terrace/masks"),
     depths("terrace"),
     ask("terrace/land.bin").then(async (r) => new Int16Array(await r.arrayBuffer())),
-    document.fonts.load(`60px ${cast.family}`, cast.ayah.map((w) => w.says).join(" ")).catch(() => []),
+    document.fonts.load(`60px ${cast.family}`, cast.ayahs.flatMap((a) => a.words.map((w) => w.says)).join(" ")).catch(() => []),
   ]);
 
   const scene = new THREE.Scene();
@@ -325,9 +328,39 @@ export async function globe(canvas: HTMLCanvasElement, cast: GlobeCast) {
   }
   dot.setAttribute("own", new THREE.InstancedBufferAttribute(own, 1));
 
+  /** What is written for an ayah. That of the next one is made while this one is still recited. */
+  const sheets = new Map<number, Promise<{ panes: THREE.Texture; band: THREE.Texture }>>();
+  const manyOf = (nth: number) => cast.ayahs[nth].words.length;
+  const wideOf = (nth: number) => ARC / (manyOf(nth) + 0.5) / 2;
+  let gone = false;
+  const sheetsOf = (nth: number) => {
+    let made = sheets.get(nth);
+    if (!made) {
+      made = (async () => {
+        const panes = await written(cast, nth);
+        await new Promise((r) => setTimeout(r, 12));
+        const band = banner(cast, nth);
+        for (const t of [panes, band]) if (!gone) renderer.initTexture(t);
+        return { panes, band };
+      })();
+      sheets.set(nth, made);
+    }
+    return made;
+  };
+  const drop = (nth: number) => {
+    const made = sheets.get(nth);
+    sheets.delete(nth);
+    void made?.then(({ panes, band }) => (panes.dispose(), band.dispose()));
+  };
+  const first = await sheetsOf(0);
+  /** Which ayah is on it, which is to be, and how much of it can be seen: it fades, and the other comes. */
+  let [now_, next_] = [0, 0];
+  let come_: typeof first | null = null;
+  const seen = { value: 1 };
+
   // The panes, each on a thread of gold from the place under it.
   const step = new THREE.Vector3(0, 0, 1);
-  const pane = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: PANE_V, fragmentShader: PANE, uniforms: { map: { value: await written(cast.tongues) }, step_: { value: step }, voice: voice_, on: { value: 0 } } });
+  const pane = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: PANE_V, fragmentShader: PANE, uniforms: { map: { value: first.panes }, seen, step_: { value: step }, voice: voice_, on: { value: 0 } } });
   const thread = new THREE.CylinderGeometry(0.006, 0.006, 1, 6).rotateX(Math.PI / 2);
   const gold = new THREE.MeshBasicMaterial({ color: "#ffd58c", transparent: true, toneMapped: false });
   const many_ = cast.tongues.length;
@@ -339,7 +372,7 @@ export async function globe(canvas: HTMLCanvasElement, cast: GlobeCast) {
     for (let k = 0; k < position.count; k++) {
       // It bends with the Earth.
       position.setZ(k, -(position.getX(k) ** 2) / (2 * R * OVER));
-      uv.setXY(k, uv.getX(k) / 4, 1 - (row + 1 - uv.getY(k)) / many_);
+      uv.setXY(k, uv.getX(k) / MOST, 1 - (row + 1 - uv.getY(k)) / many_);
     }
     const group = new THREE.Group();
     earth.add(group);
@@ -365,7 +398,7 @@ export async function globe(canvas: HTMLCanvasElement, cast: GlobeCast) {
   tiles.anisotropy = 8;
   const enamel = new THREE.ShaderMaterial({
     transparent: true, side: THREE.DoubleSide, vertexShader: BAND_V, fragmentShader: ENAMEL,
-    uniforms: { map: { value: banner(cast) }, tiles: { value: tiles }, deep: { value: new THREE.Color() }, high: { value: new THREE.Color() }, gold: { value: new THREE.Color("#f3c67c").convertLinearToSRGB() }, at: { value: middle(0, cast.ayah.length) }, wide: { value: ARC / (cast.ayah.length + 0.5) / 2 }, on: { value: 0 }, voice: voice_, time: shared.time },
+    uniforms: { map: { value: first.band }, seen, tiles: { value: tiles }, deep: { value: new THREE.Color() }, high: { value: new THREE.Color() }, gold: { value: new THREE.Color("#f3c67c").convertLinearToSRGB() }, at: { value: middle(0, manyOf(0)) }, wide: { value: wideOf(0) }, on: { value: 0 }, voice: voice_, time: shared.time },
   });
   put(new THREE.CylinderGeometry(BAND, BAND * 0.965, BROAD, 160, 1, true, -Math.PI), enamel, horizon, 3.4);
   for (const way of [-1, 1]) put(new THREE.TorusGeometry(way > 0 ? BAND : BAND * 0.965, 0.036, 10, 160).rotateX(Math.PI / 2), brass, horizon, 3.45).position.y = (way * BROAD) / 2;
@@ -398,7 +431,19 @@ export async function globe(canvas: HTMLCanvasElement, cast: GlobeCast) {
       if (i === step.y) return;
       step.set(step.y, i, 0);
     },
-    busy: () => step.z < 1,
+    /** Which ayah goes round it. */
+    async ayah(nth: number) {
+      if (nth === next_) return;
+      next_ = nth;
+      const made = await sheetsOf(nth);
+      if (gone || next_ !== nth) return;
+      come_ = made;
+      const after = (nth + 1) % cast.ayahs.length;
+      for (const k of [...sheets.keys()]) if (k !== nth && k !== now_ && k !== after) drop(k);
+      // It has the time of this one to be made in.
+      setTimeout(() => !gone && next_ === nth && void sheetsOf(after), 900);
+    },
+    busy: () => step.z < 1 || !!come_ || seen.value < 1,
 
     async theme() {
       const mine = ++asked;
@@ -471,7 +516,20 @@ export async function globe(canvas: HTMLCanvasElement, cast: GlobeCast) {
         line.position.z = -long / 2 - 0.02;
       }
       const { at, on: lit } = enamel.uniforms;
-      const to = middle(step.y, cast.ayah.length);
+      if (come_) {
+        seen.value = calm ? 0 : Math.max(0, seen.value - past * 7);
+        if (!seen.value) {
+          const old = now_;
+          [pane.uniforms.map.value, enamel.uniforms.map.value] = [come_.panes, come_.band];
+          [now_, come_] = [next_, null];
+          step.x = step.y = Math.min(step.y, manyOf(now_) - 1);
+          step.z = 1;
+          enamel.uniforms.wide.value = wideOf(now_);
+          at.value = middle(step.y, manyOf(now_));
+          if (old !== (now_ + 1) % cast.ayahs.length) drop(old);
+        }
+      } else if (seen.value < 1) seen.value = calm ? 1 : Math.min(1, seen.value + past * 5);
+      const to = middle(Math.min(step.y, manyOf(now_) - 1), manyOf(now_));
       at.value = calm ? to : lerp(at.value, to, 1 - Math.exp(-past * 6));
       lit.value = calm ? 1 : ease(0.02, 0.2, p);
       horizon.position.y = -UNDER + (calm ? 0 : Math.sin(now * 0.6) * 0.025);
@@ -501,13 +559,15 @@ export async function globe(canvas: HTMLCanvasElement, cast: GlobeCast) {
     dispose() {
       asked = -1;
       kept.forEach((x) => x.dispose());
-      for (const t of [pane.uniforms.map, enamel.uniforms.map, enamel.uniforms.tiles]) t.value.dispose();
+      gone = true;
+      [...sheets.keys()].forEach(drop);
+      tiles.dispose();
       clear(scene);
       masks.dispose();
       room.dispose();
       renderer.dispose();
     },
-  } satisfies Drawn & { say(i: number): void };
+  } satisfies Drawn & { say(i: number): void; ayah(nth: number): Promise<void> };
   it.size(canvas.clientWidth, canvas.clientHeight);
   await it.theme();
   await renderer.compileAsync(scene, camera).catch(() => {});

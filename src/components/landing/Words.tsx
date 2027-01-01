@@ -8,45 +8,58 @@ import { useScene } from "./palace/useScene";
 import Say from "./Say";
 import Still from "./Still";
 import Petals from "./Petals";
+import meanings from "@/data/terrace-words.json";
+import { nameOf } from "./Bar";
 import { sound, useSound } from "./sound";
 
-/** The words of 94:5 in each language that Quran.com has their meanings in. Those in Malayalam are the site's own. */
-const MEANINGS: Record<string, string[]> = {
-  en: ["So indeed", "with", "the hardship", "(is) ease"],
-  id: ["maka sesungguhnya", "beserta", "kesulitan", "kemudahan"],
-  ur: ["پس یقیناً", "ساتھ", "تنگی کے", "آسانی ہے"],
-  tr: ["muhakkak (vardır)", "beraber", "her güçlükle", "bir kolaylık"],
-  bn: ["অতএব নিশ্চয়ই", "সাথে", "কষ্টের", "স্বস্তি (আছে)"],
-  fa: ["پس همانا", "همراه", "دشواری", "آسانی،آسایش"],
-  hi: ["पस यक़ीनन", "साथ", "तंगी के", "आसानी है"],
-  ta: ["ஆகவே,நிச்சயமாக", "உடன்", "சிரமம்", "இலேசு"],
-};
+/** What each word means in each language that Quran.com has the meanings of words in. Those in Malayalam are the site's own. */
+const MEANINGS: Record<string, Record<string, string[]>> = meanings;
 /** As they come round the Earth. */
 const TONGUES = ["en", "id", "ur", "tr", "bn", "fa", "hi", "ta", "ml"];
 const RTL = ["ur", "fa"];
 const NAMES: Record<string, string> = { en: "English", ml: "മലയാളം", ...Object.fromEntries(LANGUAGES.map((l) => [l.code, l.name])) };
 /** How long each word has. */
 const STAYS = 2600;
-/** How far along the recitation each word of the ayah begins. */
-const SAID = [0, 0.32, 0.46, 0.72];
+/** How far along the recitation each word of an ayah begins: as far as its letters go, and the last one is drawn out. */
+const begins = (words: string[]) => {
+  const long = words.map((w, i) => w.replace(/[^\u0621-\u064a\u0670\u0671\u06e5\u06e6]/g, "").length + [...w].filter((c) => "\u0651\u0653".includes(c)).length * 1.2 + (i === words.length - 1 ? 2 : 0.6));
+  const all = long.reduce((a, b) => a + b, 0);
+  let sum = 0;
+  return long.map((n) => (sum += n) - n).map((n) => (n / all) * 0.96);
+};
+export type Terrace = { key: string; words: { arabic: string; ml: string }[] }[];
 
 /** The open terrace. An ayah goes round the Earth, and what each of its words means floats over it in many languages. */
-export default function Words({ words, full, shown }: { words: { arabic: string; ml: string | null }[]; full: boolean; shown: boolean }) {
+export default function Words({ ayahs, full, shown }: { ayahs: Terrace; full: boolean; shown: boolean }) {
   const root = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLDivElement>(null);
+  /** Which ayah goes round it, and which word of that is lit. */
+  const [nth, setNth] = useState(0);
   const [at, setAt] = useState(0);
+  const { reciting, key } = useSound();
+  const { words } = ayahs[nth];
+  const means = MEANINGS[ayahs[nth].key];
+  // It goes on with the voice. When the page has gone elsewhere, it begins again.
+  const told = Math.max(0, ayahs.findIndex((a) => a.key === key));
+  if (told !== nth) {
+    setNth(told);
+    setAt(0);
+  }
 
   const make = useCallback(async (view: HTMLCanvasElement, scene: HTMLElement): Promise<Globe> => {
     const { globe } = await import("./palace/globe");
     const font = getComputedStyle(scene).fontFamily;
     return globe(view, {
-      ayah: words.map((w, i) => ({ says: w.arabic, means: MEANINGS.en[i] })),
+      ayahs: ayahs.map(({ key, words }) => ({
+        words: words.map((w, i) => ({ says: w.arabic, means: MEANINGS[key].en[i] })),
+        tongues: TONGUES.map((t) => (t === "ml" ? words.map((w) => w.ml) : MEANINGS[key][t])),
+      })),
       family: getComputedStyle(scene.querySelector(".said .arabic")!).fontFamily,
       face: font,
-      tongues: TONGUES.map((t) => ({ name: NAMES[t], says: t === "ml" ? words.map((w) => w.ml ?? "") : MEANINGS[t], rtl: RTL.includes(t), font })),
+      tongues: TONGUES.map((t) => ({ name: NAMES[t], rtl: RTL.includes(t), font })),
       loud: () => sound.level(),
     });
-  }, [words]);
+  }, [ayahs]);
   const { state, inside, live } = useScene({ scene: root, canvas, full, wanted: shown, make, half: 0.22 });
 
   useEffect(() => {
@@ -62,13 +75,14 @@ export default function Words({ words, full, shown }: { words: { arabic: string;
     };
   }, [full, words]);
   // While it is recited, the word that is lit is the one that is said.
-  const { reciting, key } = useSound();
   useEffect(() => {
-    if (!reciting || key !== "94:5") return;
-    const follow = setInterval(() => setAt(SAID.findLastIndex((from) => sound.far() >= from)), 80);
+    if (!reciting || key !== ayahs[nth].key) return;
+    const from = begins(words.map((w) => w.arabic));
+    const follow = setInterval(() => setAt(Math.max(0, from.findLastIndex((f) => sound.far() >= f))), 80);
     return () => clearInterval(follow);
-  }, [reciting, key]);
-  useEffect(() => live.current?.say(at), [at, live, state]);
+  }, [reciting, key, ayahs, nth, words]);
+  useEffect(() => void live.current?.ayah(nth), [nth, live, state]);
+  useEffect(() => live.current?.say(at), [at, nth, live, state]);
 
   return (
     <section ref={root} className="scene scene-words" data-place="terrace" data-track data-state={state}>
@@ -85,13 +99,13 @@ export default function Words({ words, full, shown }: { words: { arabic: string;
           <ol dir="rtl">
             <i aria-hidden />
             {words.map((w, i) => (
-              <li key={i} data-on={i === at || undefined}><span lang="ar" className="arabic">{w.arabic}</span><small dir="ltr">{MEANINGS.en[i]}</small></li>
+              <li key={i} data-on={i === at || undefined}><span lang="ar" className="arabic">{w.arabic}</span><small dir="ltr">{means.en[i]}</small></li>
             ))}
           </ol>
         </div>
-        <span className="said-name">Ash-Sharh 94:5</span>
+        <span className="said-name">{nameOf(ayahs[nth].key)}</span>
         <Say title={<>In your <br />own <br />language.</>} href={surahHref(94)} go="Read in your language" inert={!inside}>
-          The Quran in {MANY} languages, with a meaning for every word in {Object.keys(MEANINGS).length + 1} of them.
+          The Quran in {MANY} languages, with a meaning for every word in {TONGUES.length} of them.
         </Say>
       </div>
     </section>

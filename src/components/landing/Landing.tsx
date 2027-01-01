@@ -22,7 +22,7 @@ import Parts from "./Parts";
 import { useHeard } from "./sound";
 import Twins from "./Twins";
 import Voices from "./Voices";
-import Words from "./Words";
+import Words, { type Terrace } from "./Words";
 
 const ANSWERS: [string, string][] = [
   ["Does it cost anything?", "No. Every surah, translation and recitation here is free to use."],
@@ -44,7 +44,8 @@ const SEEN = "film-seen";
 
 interface Verse { key: string; arabic: string; en: string; ml: string }
 interface Props {
-  words: { arabic: string; ml: string | null }[];
+  /** The ayahs that go round the Earth, word by word. */
+  terrace: Terrace;
   easy: Verse;
   pair: { surah: number; ayah: number; words: { text: string; only: boolean }[] }[];
   /** How many pairs of ayahs are easily mixed up. */
@@ -58,7 +59,7 @@ interface Props {
 }
 
 /** The first page: the film, and then one palace garden from dawn to night, with a part of the site in each hour of it. */
-export default function Landing({ words, easy, pair, pairs, cover, heard, said, opening }: Props) {
+export default function Landing({ terrace, easy, pair, pairs, cover, heard, said, opening }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const [full, setFull] = useMotion();
   const [film, setFilm] = useState<"on" | "near" | "parting" | "off">("on");
@@ -126,13 +127,13 @@ export default function Landing({ words, easy, pair, pairs, cover, heard, said, 
 
           <Parts beside={heard["17:1"]} fatihah={opening[0].ayahs} full={full} shown={seen} />
 
-          <Hifz said={said} word={{ arabic: words[1].arabic, means: "with" }} full={full} shown={seen} />
+          <Hifz said={said} word={{ arabic: terrace[0].words[1].arabic, means: "with" }} full={full} shown={seen} />
 
           <Voices ayahs={heard} full={full} shown={seen} />
 
           <Listen ayahs={LISTENED.map((key) => ({ key, arabic: heard[key].arabic }))} full={full} shown={seen} />
 
-          <Words words={words} full={full} shown={seen} />
+          <Words ayahs={terrace} full={full} shown={seen} />
 
           <Twins pair={pair} pairs={pairs} full={full} shown={seen} />
 

@@ -4,7 +4,7 @@ import { useEffect, useState, useSyncExternalStore, type RefObject } from "react
 import { RECITERS } from "@/lib/types";
 import type { Kind } from "./nature";
 import type { Asked, Worked } from "./nature.worker";
-import { COURT } from "./passages";
+import { COURT, run, TERRACE } from "./passages";
 import { boxOf, measures, standing } from "./place";
 
 /*
@@ -30,10 +30,9 @@ interface Heard {
   echo: [long: number, bright: number, much: number];
 }
 
-const run = (surah: number, from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => `${surah}:${from + i}`);
 export const PLACES: Record<Place, Heard> = {
-  // "We have made the Quran easy to remember", which is what the first screen says.
-  palace: { by: 4, ayahs: ["54:17"], day: { wind: 0.4, fountain: 0.34, birds: 0.42 }, night: { wind: 0.42, fountain: 0.3, crickets: 0.22 }, echo: [1.3, 0.5, 0.14] },
+  // "We have made the Quran easy to remember", which is what the first screen says, and on until it has been said for the last time.
+  palace: { by: 4, ayahs: run(54, 17, 40), day: { wind: 0.4, fountain: 0.34, birds: 0.42 }, night: { wind: 0.42, fountain: 0.3, crickets: 0.22 }, echo: [1.3, 0.5, 0.14] },
   // The first page of the mushaf, which lies open there.
   hall: { by: 3, ayahs: run(1, 1, 7), once: true, day: { room: 0.42, fountain: 0.2, birds: 0.1 }, night: { room: 0.42, fountain: 0.2 }, echo: [3, 0.42, 0.24] },
   // The page that is said from memory. Its words come back as they are recited.
@@ -43,11 +42,11 @@ export const PLACES: Record<Place, Heard> = {
   // "Recite in the name of your Lord", where a recitation is listened to.
   iwan: { by: 7, ayahs: ["96:1", "96:2"], day: { wind: 0.5, room: 0.24, birds: 0.14 }, night: { wind: 0.5, room: 0.24, crickets: 0.12 }, echo: [2.9, 0.44, 0.23] },
   // The words that are on the Earth.
-  terrace: { by: 9, ayahs: ["94:5"], day: { wind: 0.55, birds: 0.42 }, night: { wind: 0.5, crickets: 0.3 }, echo: [0.9, 0.5, 0.1] },
+  terrace: { by: 9, ayahs: TERRACE, day: { wind: 0.55, birds: 0.42 }, night: { wind: 0.5, crickets: 0.3 }, echo: [0.9, 0.5, 0.1] },
   // The two that are nearly the same.
   arches: { by: 8, ayahs: ["12:22", "28:14"], day: { room: 0.4, fountain: 0.22, birds: 0.12 }, night: { room: 0.4, fountain: 0.2, crickets: 0.12 }, echo: [2.8, 0.42, 0.22] },
-  // "Recite the Quran in a measured way", wherever one is.
-  garden: { by: 2, ayahs: ["73:4"], day: { birds: 0.5, wind: 0.3, fountain: 0.2 }, night: { crickets: 0.34, wind: 0.3, fountain: 0.2 }, echo: [0.8, 0.5, 0.09] },
+  // "Recite the Quran in a measured way", wherever one is, and on to "this is a reminder".
+  garden: { by: 2, ayahs: run(73, 4, 19), day: { birds: 0.5, wind: 0.3, fountain: 0.2 }, night: { crickets: 0.34, wind: 0.3, fountain: 0.2 }, echo: [0.8, 0.5, 0.09] },
   // The night, until the break of dawn.
   lake: { by: 1, ayahs: run(97, 1, 5), day: { lapping: 0.6, crickets: 0.32, wind: 0.25 }, night: { lapping: 0.6, crickets: 0.32, wind: 0.25 }, echo: [1.7, 0.45, 0.16] },
 };
@@ -88,7 +87,7 @@ export const wish = {
 /** How loud the voice is, how loud nature is beside it, and how much of nature is left while it recites. */
 const [VOICE, NATURE, UNDER] = [0.85, 0.5, 0.36];
 /** The breath between two ayahs, and between two times that a passage is heard, in seconds. */
-const [BREATH, REST] = [0.45, 3.5];
+const [BREATH, REST] = [0.45, 1.4];
 /** How long one has to stay in a place before its voice begins. One who only passes hears nothing of it. */
 const STAYS = 0.3;
 /** How many windows a second is a hurry. */
@@ -287,6 +286,8 @@ async function recite(of: Place) {
     source.onended = () => {
       if (c.source !== source) return;
       c.source = c.edge = null;
+      // What has been heard of a long passage is let go of: kept whole, it would be many megabytes.
+      if (ayahs.length > 8) mine.ayahs.delete(url);
       c.at = (c.at + 1) % ayahs.length;
       const whole = c.at === 0;
       c.after = !whole ? ctx.currentTime + BREATH : PLACES[of].once ? Infinity : ctx.currentTime + REST;

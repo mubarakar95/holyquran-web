@@ -25,7 +25,7 @@ const CHAPTERS: [Place, string][] = [
   ["lake", "Good to know"],
 ];
 
-const nameOf = (key: string) => {
+export const nameOf = (key: string) => {
   const [s, a] = key.split(":");
   return `${SURAHS[+s - 1].name} ${s}:${a}`;
 };
